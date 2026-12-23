@@ -23,7 +23,17 @@ export NELVI_INTEGRATION_ADMIN_PASSWORD="A1!$(openssl rand -hex 32)"
 export NELVI_INTEGRATION_CHILD_PASSWORD="B2!$(openssl rand -hex 32)"
 export NELVI_INTEGRATION_STATE_FILE="$scratch/persistence-state.json"
 # On failed install/test preserve the isolated evidence; do not guess ownership.
-trap 'status=$?; if (( status != 0 )); then echo "Integration failed; isolated evidence retained: $scratch ($outer)" >&2; fi' EXIT
+# The host manager writes build failures only to its private log; show the end of it in the CI log.
+show_build_logs() {
+  local log
+  for log in "$NELVI_HOME"/management/logs/*.log; do
+    [[ -f $log ]] || continue
+    echo "::group::${log##*/} (last 200 lines)" >&2
+    tail -n 200 "$log" >&2
+    echo "::endgroup::" >&2
+  done
+}
+trap 'status=$?; if (( status != 0 )); then show_build_logs; echo "Integration failed; isolated evidence retained: $scratch ($outer)" >&2; fi' EXIT
 [[ -z $(docker ps -aq --filter "name=^/$outer$") ]]
 for part in engine-data installation-data; do
   [[ -z $(docker volume ls -q --filter "name=^$outer-$part$") ]]

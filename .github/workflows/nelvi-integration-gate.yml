@@ -154,6 +154,16 @@ jobs:
           echo "NELVI_CI_OUTER_ID=$(docker inspect --format '{{.Id}}' nelvi-dind-integration)" >> "$GITHUB_ENV"
           echo "NELVI_CI_INNER_ID=$(docker exec nelvi-dind-integration docker info --format '{{.ID}}')" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/nelvi-probe-bin" >> "$GITHUB_PATH"
+      - name: Show host build logs on failure
+        if: failure()
+        # The host manager writes build failures only to its private log.
+        run: |
+          for log in "$RUNNER_TEMP"/nelvi-home/management/logs/*.log; do
+            [ -f "$log" ] || continue
+            echo "::group::$(basename "$log") (last 200 lines)"
+            tail -n 200 "$log"
+            echo "::endgroup::"
+          done
       - name: Install project-local integration probe dependencies
         run: cd src && npm ci --no-audit --no-fund
       - name: Install the pinned Nexa compiler
