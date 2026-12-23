@@ -191,6 +191,16 @@ func TestRetireInnerReleaseRequiresCompleteManifestAndNoReferences(t *testing.T)
 	for _, mode := range []string{"valid", "extra-file", "changed-file", "referenced"} {
 		t.Run(mode, func(t *testing.T) {
 			root := t.TempDir()
+			// Installed releases are read-only. When the retirement is refused they stay so,
+			// and a non-root user could not remove the temporary directory afterwards.
+			t.Cleanup(func() {
+				filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
+					if err == nil && info.IsDir() {
+						os.Chmod(p, 0700)
+					}
+					return nil
+				})
+			})
 			base := filepath.Join(root, "shared", "releases")
 			testRelease(t, root, release)
 			dir := filepath.Join(base, release)

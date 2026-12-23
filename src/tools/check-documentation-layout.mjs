@@ -11,7 +11,10 @@ const archived=JSON.parse(read('.internal/documentation/ARCHIVE-MANIFEST.json'))
 // English is primary; every page also exists in German (.de.md) and Simplified Chinese (.zh-CN.md).
 const withTranslations=names=>names.flatMap(n=>[n,n.replace(/\.md$/,'.de.md'),n.replace(/\.md$/,'.zh-CN.md')]);
 const allowedDocs=new Set(withTranslations(['README.md','NELVI-FRONTEND-DOCKER-BUILD-CONTRACT.md','NELVI-NDK-BUILD-CONTRACT.md']));
-const entryPoints=withTranslations(['docs/entrypoints/README.md','docs/entrypoints/RELEASE.md','docs/README.md']);
+const entryPoints=withTranslations(['README.md','docs/entrypoints/README.md','docs/entrypoints/RELEASE.md','docs/README.md']);
+// The project README in three languages; AGENTS.md stays internal and is absent from the public repository.
+const rootReadme=withTranslations(['README.md']);
+const allowedRootMarkdown=new Set(['AGENTS.md',...rootReadme]);
 const internalVersion=/\bRC\s*[-_.]?\s*\d+(?:[.-]\d+)*\b|\b1\.0\.0\s*[-.]\s*rc\b/i;
 const links=text=>{
   const result=[];let fenced=false;
@@ -34,7 +37,9 @@ function validateEntry(path,body){
 }
 function checkLayout({entryOverride, docsOverride}={}){
   const rootMarkdown = readdirSync(root, {withFileTypes:true}).filter(e=>e.isFile()&&/\.md$/i.test(e.name)).map(e=>e.name);
-  if(rootMarkdown.length!==1 || rootMarkdown[0]!=="AGENTS.md")fail("root Markdown must contain only AGENTS.md");
+  const unexpectedRoot=rootMarkdown.filter(f=>!allowedRootMarkdown.has(f));
+  if(unexpectedRoot.length)fail("root Markdown may contain only the project README and AGENTS.md: "+unexpectedRoot.join(', '));
+  for(const required of rootReadme)if(!rootMarkdown.includes(required))fail('project README missing: '+required);
   for(const p of entryPoints){
     validateEntry(p,entryOverride?.[p]??read(p));
   }

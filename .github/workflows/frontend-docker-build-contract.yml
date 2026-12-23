@@ -22,10 +22,12 @@ jobs:
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
           git -c "$AUTH" fetch -q --depth=1 origin "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
+      # The Nelvi Dockerfiles only build with a build authorization secret, which the host
+      # manager normally passes. CI passes a fresh random value of its own for each build.
       - name: Verify frontend source boundary and compile production Angular
-        run: docker build --progress=plain -f docker/frontend/Dockerfile -t nelvi-frontend:contract .
+        run: NELVI_BUILD_AUTHORIZATION="$(openssl rand -hex 32)" docker build --secret id=nelvi_build_authorization,env=NELVI_BUILD_AUTHORIZATION --progress=plain -f docker/frontend/Dockerfile -t nelvi-frontend:contract .
       - name: Compile Compose Angular image and run compiled-asset security gates
-        run: docker build --progress=plain --target angular -f docker/compose/Dockerfile -t nelvi-compose-angular:contract .
+        run: NELVI_BUILD_AUTHORIZATION="$(openssl rand -hex 32)" docker build --secret id=nelvi_build_authorization,env=NELVI_BUILD_AUTHORIZATION --progress=plain --target angular -f docker/compose/Dockerfile -t nelvi-compose-angular:contract .
       - name: Verify Workspace security headers on built frontend image
         run: |
           set -euo pipefail
@@ -40,7 +42,7 @@ jobs:
           curl --fail --silent -D /tmp/nelvi-main-headers -o /dev/null http://127.0.0.1:18080/main.js
           grep -qi "script-src 'self' 'wasm-unsafe-eval'" /tmp/nelvi-document-headers
           if grep -qi "wasm-unsafe-eval" /tmp/nelvi-main-headers; then
-            echo 'Only the document may compile WebAssembly' >&2
+            echo 'Only the document may load and run WebAssembly' >&2
             exit 1
           fi
           if grep -qi "'unsafe-eval'" /tmp/nelvi-document-headers /tmp/nelvi-main-headers; then

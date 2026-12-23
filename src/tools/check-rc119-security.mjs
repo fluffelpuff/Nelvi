@@ -23,7 +23,7 @@ function verifyNginx(cfg,policy,dockerfile){
   if (!policy.includes('form-action $nelvi_system_ui_form_sources') || policy.includes("form-action 'self' $nelvi_system_ui_frame_source")) fatal('form and frame policies must be independently bound');
   if (!cfg.includes('map "${NELVI_SYSTEM_UI_HOST}" $nelvi_system_ui_form_sources') || !cfg.includes('"surface.disabled.invalid" "\'self\'"')) fatal('disabled Surface must retain a valid self-only form action');
   if(!cfg.includes('include /etc/nginx/nelvi/security-headers.conf;')||!cfg.includes('include /etc/nginx/nelvi/nexa-location.conf;'))fatal('Nginx does not apply both policies');
-  if(!nexaLocation.includes("script-src 'self' 'wasm-unsafe-eval'")||!nexaLocation.includes('location = /index.html')||/'unsafe-eval'/.test(nexaLocation))fatal('only the document may compile WebAssembly, and nothing may evaluate text');
+  if(!nexaLocation.includes("script-src 'self' 'wasm-unsafe-eval'")||!nexaLocation.includes('location = /index.html')||/'unsafe-eval'/.test(nexaLocation))fatal('only the document may load and run WebAssembly, and nothing may evaluate text');
   if(!dockerfile.includes('COPY docker/frontend/nexa-location.conf /etc/nginx/nelvi/nexa-location.conf'))fatal('Nexa location policy is not copied into the image');
   if(!dockerfile.includes('COPY docker/frontend/security-headers.conf /etc/nginx/nelvi/')||/unsafe-eval|worker-headers/.test(dockerfile))fatal('Nginx policy files not copied into image, or a retired worker policy is still copied');
 }

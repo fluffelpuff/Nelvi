@@ -22,7 +22,7 @@ const FrontendLocationFile = "nexa-location.conf"
 // FrontendLocation is the content of that file and equals
 // docker/frontend/nexa-location.conf.
 const FrontendLocation = `# Included by the server block of nginx.conf. The Workspace document alone may
-# compile WebAssembly and start the embedded worker (blob:) of the Nexa VM;
+# load and run WebAssembly and start the embedded worker (blob:) of the Nexa VM;
 # every other response keeps the stricter security-headers.conf.
 # The host writes the same text (host/internal/update/cutover.go).
 gzip_static on;

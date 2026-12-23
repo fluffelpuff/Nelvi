@@ -19,15 +19,30 @@ jobs:
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
           git -c "$AUTH" fetch -q --depth=1 origin "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: '1.27.4'
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # The Core lifecycle test links the cgo database clients of the backend.
+      - name: Install C headers for the backend clients
+        run: sudo apt-get update -q && sudo apt-get install -y -q libhiredis-dev libpq-dev libcurl4-openssl-dev
+      # Building apps needs the Nexa compiler pinned in src/nexa-release.json.
+      - name: Install pinned Nexa compiler
+        run: |
+          mkdir -p "$RUNNER_TEMP/nexa"
+          CGO_ENABLED=0 go run -C src/backend ./cmd/nelvi-nexa-fetch -release ../nexa-release.json -out "$RUNNER_TEMP/nexa"
+          echo "$RUNNER_TEMP/nexa" >> "$GITHUB_PATH"
+      - name: Install npm packages for the developer preview
+        run: npm ci --prefix src
       - name: Verify source-synchronized Nelvi 1.0.0 LLM kit
         run: python3 ndk/tools/sync_llm_kit.py --check
-      - name: Check Nelvi NDK Core-method compatibility contract
-        run: python3 ndk/tools/sync_compatibility_contract.py --check
-      - name: Check Nelvi VS Code extension contract
-        run: python3 ndk/tools/sync_vscode_reference.py --check
+      - name: Check Nexa references and Core-method compatibility contract
+        run: python3 ndk/tools/sync_api_reference.py --check
+      - name: NDK package to Nelvi Core lifecycle integration
+        run: go test -C ndk ./internal/cli -run TestNDKArtifactCoreLifecycle -count=1
       - name: Go NDK tests, complete 8-target release build
         run: python3 ndk/tools/release.py
       - uses: actions/upload-artifact@v4
@@ -54,14 +69,25 @@ jobs:
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
           git -c "$AUTH" fetch -q --depth=1 origin "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: '1.27.4'
-      - name: Test CLI on host platform
-        run: go test -C ndk ./...
-      - name: NDK package to Nelvi Core lifecycle integration
-        run: go test -C ndk ./internal/cli -run TestNDKArtifactCoreLifecycle -count=1
+          cache: false
+      # Release binaries are built without cgo, so the native checks use the same setting.
+      # The Nexa compiler exists only for Linux: tests that build apps run in ndk-cross-platform.
+      - name: Vet CLI on host platform
+        env:
+          CGO_ENABLED: '0'
+        run: go vet -C ndk ./...
+      - name: Test packages that need no Nexa compiler
+        env:
+          CGO_ENABLED: '0'
+        run: go test -C ndk ./cmd/ndk ./internal/compatibility ./internal/preview
       - name: Execute native NDK version command
+        env:
+          CGO_ENABLED: '0'
         run: go run -C ndk ./cmd/ndk version
       - name: Compile native CLI
+        env:
+          CGO_ENABLED: '0'
         run: go build -C ndk -o ndk-native${{ runner.os == 'Windows' && '.exe' || '' }} ./cmd/ndk
