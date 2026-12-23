@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXT = ROOT / 'ndk/vscode/extension'
-FILES = ('package.json', 'README.md', 'extension.js')
+FILES = ('package.json', 'README.md', 'README.de.md', 'README.zh-CN.md', 'extension.js')
 
 
 def payload():

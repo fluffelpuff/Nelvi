@@ -8,32 +8,34 @@ Generated from canonical Nelvi 1.0.0 technical documentation. Read `AI_INSTRUCTI
 <!-- SOURCE: docs/README.md -->
 
 
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Nelvi 1.0.0
 
-Dies ist der **öffentliche Dokumentationsentwurf für Nelvi 1.0.0**. Die Veröffentlichung wird erst freigegeben, wenn die Prüfpunkte unter [Release-Freigabe](RELEASE.md) erfüllt sind. Ein Dokumentationsentwurf ist keine Aussage darüber, dass die Software bereits produktionsfreigegeben wurde.
+This is the **public documentation draft for Nelvi 1.0.0**. Publication is approved only once the checks under [Release approval](RELEASE.md) are met. A documentation draft does not state that the software has already been approved for production.
 
-Nelvi ist eine browserbasierte Desktop- und Anwendungsplattform mit einem Go-Core, einem Angular-Frontend und einer eigenen App-Laufzeit. Anwendungen werden über das Nelvi-App-Paketformat installiert und durch die Plattform verwaltet.
+Nelvi is a browser-based desktop and application platform with a Go Core, an Angular frontend and its own app runtime. Applications are installed through the Nelvi app package format and managed by the platform.
 
-## Einstieg
+## Getting started
 
-- [Architektur](ARCHITECTURE.md) – Komponenten und Verantwortlichkeiten
-- [Workspace-Anzeigemodi](WORKSPACE.md) – Desktop, Single App View, mobile Launcher-Darstellung und Touch-Bedienung
-- [Technische Schnittstellen](TECHNICAL-SPECIFICATIONS.md) – NAR, Nexa, App-API, Organisationen und Berechtigungen
-- [Verbindlicher Desktop-UX-Standard](DESKTOP-UX.md) – einheitliche Regeln für Desktop-Apps, Dialoge, Listen und Verwaltung
-- [App-Entwicklung mit dem NDK](DEVELOPMENT.md) – eigene Apps erstellen und bauen
-- [NService-Entwicklung mit dem NDK](NSERVICE-DEVELOPMENT.md) – Backend-Services erstellen, SDK verwenden und .nservice-Artefakte bauen
-- [Installation und Betrieb](DEPLOYMENT.md) – Betriebsübersicht und vertiefende Anleitungen
-- [Lokale Installation](INSTALLATION.md) – Docker Compose und Erststart
-- [Konfiguration](CONFIGURATION.md) – Variablen, Passwörter und Secrets
-- [Betrieb und Diagnose](OPERATIONS.md) – Logs, Fehlerbilder und Wartung
-- [Sicherheit](SECURITY.md) – Bedrohungsgrenzen und Betreiberpflichten
-- [Backup und Wiederherstellung](BACKUP-RESTORE.md) – geprüfter CLI-Befehlssatz und Wiederanlauf
-- [Dokumentations- und Versionsregeln](VERSIONING.md) – öffentlicher Versionsstandard
-- [Release-Freigabe](RELEASE.md) – notwendige Prüfungen vor Veröffentlichung
+- [Architecture](ARCHITECTURE.md) – components and responsibilities
+- [Workspace display modes](WORKSPACE.md) – desktop, Single App View, mobile launcher layout and touch operation
+- [Technical interfaces](TECHNICAL-SPECIFICATIONS.md) – NAR, Nexa, App API, organizations and permissions
+- [Binding desktop UX standard](DESKTOP-UX.md) – uniform rules for desktop apps, dialogs, lists and administration
+- [App development with the NDK](DEVELOPMENT.md) – create and build your own apps
+- [NService development with the NDK](NSERVICE-DEVELOPMENT.md) – create backend services, use the SDK and build .nservice artifacts
+- [Installation and operation](DEPLOYMENT.md) – operations overview and detailed guides
+- [Local installation](INSTALLATION.md) – Docker Compose and first start
+- [Configuration](CONFIGURATION.md) – variables, passwords and secrets
+- [Operations and diagnostics](OPERATIONS.md) – logs, failure patterns and maintenance
+- [Security](SECURITY.md) – threat boundaries and operator duties
+- [Backup and restore](BACKUP-RESTORE.md) – verified CLI command set and recovery
+- [Documentation and versioning rules](VERSIONING.md) – public version standard
+- [Release approval](RELEASE.md) – required checks before publication
 
-## Dokumentationsstatus
+## Documentation status
 
-Diese Seiten sind die neue Grundlage für die spätere öffentliche Dokumentation. Die technischen Spezifikationen zu NAR, Nexa, App-API, Organisationen und Berechtigungen wurden anhand der Quellcode-Schnittstellen konsolidiert. Installations-, Konfigurations-, Sicherheits- und Betriebsanleitungen werden anhand des Quellcodes gepflegt; ihre praktische Einsatzfähigkeit muss vor einer Veröffentlichung in einer echten Betriebsumgebung bestätigt werden. Nicht dokumentierte Funktionen dürfen nicht als zugesicherte öffentliche API behandelt werden.
+These pages are the new basis for the later public documentation. The technical specifications for NAR, Nexa, App API, organizations and permissions have been consolidated from the source-code interfaces. Installation, configuration, security and operations guides are maintained from the source code; their practical fitness must be confirmed in a real operating environment before publication. Undocumented functions must not be treated as a guaranteed public API.
 
 
 ---
@@ -41,61 +43,63 @@ Diese Seiten sind die neue Grundlage für die spätere öffentliche Dokumentatio
 <!-- SOURCE: docs/WORKSPACE.md -->
 
 
+**English** · [Deutsch](WORKSPACE.de.md) · [简体中文](WORKSPACE.zh-CN.md)
+
 # Nelvi Workspace 1.0.0
 
-Nelvi Workspace besitzt mehrere eigenständige Anzeigemodi über gemeinsamen, unveränderten App-Laufzeit-, Organisations- und Sitzungsdiensten. Die jeweilige Ansicht verändert keine Core-Berechtigung.
+Nelvi Workspace has several independent display modes on top of shared, unchanged app runtime, organization and session services. The respective view changes no Core permission.
 
 ## Desktop Mode
 
-Die bisherige Desktop-Oberfläche mit frei verschiebbaren und überlappenden Fenstern, Taskleiste, App-Menü und den bekannten Fensteraktionen bleibt unverändert. Der Anzeigemodus wird **nicht** in der Desktop-Topbar gewählt.
+The existing desktop user interface with freely movable and overlapping windows, taskbar, app menu and the familiar window actions stays unchanged. The display mode is **not** chosen in the desktop top bar.
 
-Auf Tablets passt derselbe Desktop Mode die Bedienflächen automatisch an die letzte tatsächliche Finger- oder Mausinteraktion an. Auf Smartphones (bis einschließlich 640 CSS-Pixel) wird Desktop Mode als mobiler Launcher dargestellt. Der Launcher ist kein separater Workspace-Modus.
+On tablets, the same Desktop Mode adapts the controls automatically to the last actual finger or mouse interaction. On smartphones (up to and including 640 CSS pixels), Desktop Mode is shown as a mobile launcher. The launcher is not a separate workspace mode.
 
 ## Single App View
 
-Single App View ist eine **eigenständige Workspace-Oberfläche**. Der Administrator der aktuellen Organisation legt eine App-ID fest. Ausschließlich deren App-Fenster werden angezeigt, ohne frei wählbare Apps, klassische Desktop-Taskleiste oder App-Switcher. Wenn die zugewiesene App im serverseitig gefilterten App-Katalog des Benutzers nicht verfügbar ist, erscheint stattdessen eine Fehlermeldung; Nelvi startet keine alternative Anwendung.
+Single App View is an **independent workspace surface**. The administrator of the current organization sets an app ID. Only the windows of that app are shown, without freely selectable apps, classic desktop taskbar or app switcher. If the assigned app is not available in the user's app catalog, which is filtered on the server, an error message appears instead; Nelvi starts no alternative application.
 
-Die kleine Single-App-Topbar ermöglicht Designwechsel, Abmeldung und den Zugang zu einem **Einstellungsmodal**. Einstellungen öffnen in dieser Ansicht kein zusätzliches Desktop-Fenster. Bei einem Moduswechsel bleiben bestehende App-Instanzen und ihre Wiederherstellungsdaten grundsätzlich bestehen; die betroffene Anwendung wird nicht allein wegen der Darstellung neu gestartet. Die Desktop-Geometrie wird durch die Single-App-Darstellung nicht überschrieben.
+The small Single App top bar allows changing the theme, signing out and opening a **settings modal**. In this view, settings open no additional desktop window. When the mode changes, existing app instances and their recovery data are kept in principle; the affected application is not restarted only because of the display. The desktop geometry is not overwritten by the Single App display.
 
-## Organisationsgesteuerte Anzeigemodi
+## Organization-controlled display modes
 
-In **Einstellungen → Allgemein** legt ein berechtigter Organisationsadministrator folgende Werte fest:
+In **Settings → General**, an authorized organization administrator sets the following values:
 
-- **Standardmodus:** Standard für Benutzer ohne eigene Auswahl.
-- **Erlaubte Modi:** Welche Ansichten Benutzer optional wählen dürfen (Desktop Mode, Single App View, Tab Mode, Sidebar Mode oder freigegebene Kombinationen).
-- **App-ID für Single App View:** Eine momentan für den Administrator verfügbare Anwendung; die individuelle Freigabe jedes Nutzers wird beim App-Katalog weiterhin kontrolliert.
+- **Default mode:** default for users without a choice of their own.
+- **Allowed modes:** which views users may optionally choose (Desktop Mode, Single App View, Tab Mode, Sidebar Mode or released combinations).
+- **App ID for Single App View:** an application currently available to the administrator; the app catalog still checks the individual release for every user.
 
-Standardmäßig ist allein Desktop Mode aktiviert. Die Organisationsvorgaben werden im Go-Core gespeichert und bei `settings.get` an den angemeldeten Benutzer übermittelt. Nur wenn mehrere Modi erlaubt sind, erscheint in den Benutzereinstellungen eine persönliche Modusauswahl. Unzulässige, veraltete oder zuvor gespeicherte Alternativen haben keine Wirkung. Richtlinienänderungen werden organisationsbezogen an angemeldete Clients gemeldet.
+By default only Desktop Mode is enabled. The organization defaults are stored in the Go Core and sent to the signed-in user with `settings.get`. Only if several modes are allowed does a personal mode selection appear in the user settings. Invalid, outdated or previously stored alternatives have no effect. Policy changes are reported to signed-in clients per organization.
 
-Die reservierten Workspace-Einstellungen lassen sich nicht über den generischen Settings-Key/Value-Schreibweg umgehen. Das Backend prüft die Richtlinie, die Administratorrolle und die App-Zuordnung. Diese Anzeigegrenzen ersetzen nicht die normalen API-, NAR- und Organisationsberechtigungen.
+The reserved workspace settings cannot be bypassed through the generic settings key/value write path. The backend checks the policy, the administrator role and the app assignment. These display limits do not replace the normal API, NAR and organization permissions.
 
 ## Tab Mode
 
-Der Tab Mode ist eine eigenständige Workspace-Oberfläche mit einer Tab-Leiste statt Desktop-Taskleiste und frei verschiebbaren Fenstern. Benutzer können mehrere aktuell freigegebene Anwendungen über „Apps“ öffnen, zwischen ihren laufenden Fenstern wechseln und Tabs schließen. Beim Schließen von App-Tabs gelten weiterhin die vorhandenen Schutzmechanismen für ungespeicherte Änderungen. Das Öffnen einer App erfolgt nur über den bereits organisations- und benutzergefilterten App-Katalog; bestehende Berechtigungen werden nicht umgangen.
+Tab Mode is an independent workspace surface with a tab bar instead of a desktop taskbar and freely movable windows. Users can open several currently released applications through "Apps", switch between their running windows and close tabs. When closing app tabs, the existing protection for unsaved changes still applies. An app is opened only through the app catalog that is already filtered by organization and user; existing permissions are not bypassed.
 
-Die App-Instanzen und ihre Programme laufen unverändert weiter, wenn der Darstellungsmodus gewechselt wird. Gespeicherte Desktop-Fenstergeometrien bleiben bestehen. Auf schmalen Bildschirmen ist die Tab-Leiste horizontal scrollbar; der Desktop-Launcher wird im Tab Mode nicht angezeigt.
+The app instances and their programs keep running unchanged when the display mode changes. Stored desktop window geometries are kept. On narrow screens the tab bar scrolls horizontally; the desktop launcher is not shown in Tab Mode.
 
-Der Organisationsadministrator kann Tab Mode als Standard oder als erlaubte Alternative festlegen. Ist er nicht freigegeben, wird er nicht angeboten und auch vom Core nicht akzeptiert. Einstellungen öffnen als reguläre App im Tab Mode.
+The organization administrator can set Tab Mode as default or as an allowed alternative. If it is not released, it is not offered and the Core does not accept it either. Settings open as a regular app in Tab Mode.
 
 ## Sidebar Mode
 
-Sidebar Mode ist eine **eigenständige Workspace-Oberfläche** mit einer festen linken App-Navigation, Suchfeld und einem zentralen Anwendungsbereich. Das Bedienkonzept orientiert sich an einer klaren, dauerhaft sichtbaren Navigation, wie man sie aus webbasierten Kollaborationsplattformen kennt. Es ist keine zweite Desktop-Taskleiste. Eine schlanke Topbar bietet Designwechsel, Einstellungen und Abmeldung. Auf schmalen Displays wird die Navigation zu einer einklappbaren Seitenleiste.
+Sidebar Mode is an **independent workspace surface** with a fixed app navigation on the left, a search field and a central application area. The operating concept follows a clear, permanently visible navigation, as known from web-based collaboration platforms. It is not a second desktop taskbar. A slim top bar offers theme changes, settings and sign-out. On narrow displays, the navigation becomes a collapsible sidebar.
 
-Die Navigation listet nur Apps aus dem authentifizierten und organisationsbezogen gefilterten Nelvi-Katalog. Bereits geöffnete Instanzen werden fokussiert, statt standardmäßig neue zu erzeugen. Terminal- und App-Fenster behalten ihren Zustand; Fenstergrößen des Desktop Mode werden beim Wechsel nicht überschrieben. Die normalen NAR-, Benutzer- und Organisationsrechte gelten unverändert. Der Organisationsadministrator kann Sidebar Mode als Standard oder freigegebene Alternative aktivieren.
+The navigation lists only apps from the authenticated Nelvi catalog filtered by organization. Instances that are already open are focused instead of creating new ones by default. Terminal and app windows keep their state; Desktop Mode window sizes are not overwritten when switching. The normal NAR, user and organization rights apply unchanged. The organization administrator can enable Sidebar Mode as default or as a released alternative.
 
 ## Dashboard Mode
 
-Dashboard Mode ist eine eigenständige Workspace-Oberfläche mit einem konfigurierbaren Startbereich. Die Widgets **Apps**, **Aktive Anwendungen**, **Uhr** und **Konto** können angeordnet und aktiviert werden. Ein gestartetes App-Fenster belegt den zentralen Bereich und kann über die Dashboard-Navigation wieder verlassen werden. Desktop-Fenstergeometrien bleiben gespeichert und werden nicht überschrieben.
+Dashboard Mode is an independent workspace surface with a configurable start area. The widgets **Apps**, **Active applications**, **Clock** and **Account** can be arranged and enabled. A started app window takes up the central area and can be left again through the dashboard navigation. Desktop window geometries stay stored and are not overwritten.
 
-## Architektur und Bedienbarkeit
+## Architecture and usability
 
-Die App-Instanzen bleiben in einem gemeinsamen, dauerhaft gemounteten Angular-Host. Die visuellen Oberflächen **Single App**, **Tabs**, **Sidebar** und **Dashboard** besitzen getrennte SCSS-Module, während mobile Safe-Areas und Eingabeprofile gemeinsam verwaltet werden. Beim Single App View beschränkt zusätzlich der Window Manager die Fokus- und Interaktionsmöglichkeiten auf die App-ID aus der Organisationsrichtlinie. Nicht erlaubte Fenster bleiben für eine spätere Desktop-Rückkehr erhalten, sind aber **inert** und für Assistenztechnologien verborgen. Beim Verlassen von Single App wird das zuvor fokussierte Fenster nach Möglichkeit wieder ausgewählt.
+The app instances stay in a shared, permanently mounted Angular host. The visual surfaces **Single App**, **Tabs**, **Sidebar** and **Dashboard** have separate SCSS modules, while mobile safe areas and input profiles are managed together. In Single App View, the window manager also limits focus and interaction to the app ID from the organization policy. Windows that are not allowed are kept for a later return to the desktop, but are **inert** and hidden from assistive technologies. When leaving Single App, the previously focused window is selected again where possible.
 
-Für Tablet-Eingaben werden Ziehen und Größenänderung anhand der jeweiligen Pointer-ID verfolgt; zusätzliche Finger beenden keine fremde Geste. Ein `pointercancel` setzt abgebrochene Geometrieänderungen zurück. Diese Änderungen sind reine UI-Schutzmechanismen; die tatsächliche App-Autorisierung findet weiterhin im Core statt.
+For tablet input, dragging and resizing are tracked by the respective pointer ID; additional fingers do not end another gesture. A `pointercancel` resets aborted geometry changes. These changes are pure UI safeguards; the actual app authorization still takes place in the Core.
 
-## Technische Grenzen
+## Technical limits
 
-Ein erfolgreicher Quellcode- und Go-Test beweist weder einen vollständigen Browser-End-to-End-Test noch einen erfolgreichen Angular-/Docker-Produktionsbuild. Derartige Prüfungen sind separat abzunehmen. Die mobile Ansicht läuft weiterhin in einem Web-Browser; native Betriebssystemgesten stehen nicht vollständig unter der Kontrolle von Nelvi.
+A successful source and Go test proves neither a complete browser end-to-end test nor a successful Angular or Docker production build. Such checks must be accepted separately. The mobile view still runs in a web browser; native operating system gestures are not fully under Nelvi's control.
 
 
 ---
@@ -103,26 +107,28 @@ Ein erfolgreicher Quellcode- und Go-Test beweist weder einen vollständigen Brow
 <!-- SOURCE: docs/TECHNICAL-SPECIFICATIONS.md -->
 
 
-# Nelvi 1.0.0 – Technische Schnittstellen
+**English** · [Deutsch](TECHNICAL-SPECIFICATIONS.de.md) · [简体中文](TECHNICAL-SPECIFICATIONS.zh-CN.md)
 
-Die folgenden Dokumente sind die **maßgebliche öffentliche technische Dokumentation für Nelvi 1.0.0**. Sie beschreiben implementierte Schnittstellen, keine zukünftigen Funktionen. Änderungen an den maschinenprüfbaren Katalogen werden durch den Dokumentations-Contract erkannt.
+# Nelvi 1.0.0 – Technical interfaces
 
-| Thema | Spezifikation |
+The following documents are the **authoritative public technical documentation for Nelvi 1.0.0**. They describe implemented interfaces, not future functions. The documentation contract detects changes to the machine-checkable catalogs.
+
+| Topic | Specification |
 | --- | --- |
-| Paketformat, Quellmanifest und Build | [NAR und NDK](NAR.md) |
-| Oberfläche und Logik der Apps | [Nexa](NEXA.md) |
-| Core-RPC, App-Aufrufbarkeit und Fehler | [App-API](APP-API.md) |
-| Hierarchische Mandantenzuordnung | [Organisationen](ORGANIZATIONS.md) |
-| Berechtigungen und Sicherheitsgrenzen | [Berechtigungen](PERMISSIONS.md) |
+| Package format, source manifest and build | [NAR and NDK](NAR.md) |
+| User interface and logic of apps | [Nexa](NEXA.md) |
+| Core RPC, app callability and errors | [App API](APP-API.md) |
+| Hierarchical tenant assignment | [Organizations](ORGANIZATIONS.md) |
+| Permissions and security boundaries | [Permissions](PERMISSIONS.md) |
 
-## Gültigkeitsgrenzen
+## Limits of validity
 
-- Dokumentierte Funktionsnamen garantieren **keine** individuelle Berechtigung. Der Server prüft jede Anfrage im konkreten Benutzer-, App- und Organisationskontext.
-- Ein erfolgreich gebautes oder syntaktisch validiertes Paket ist noch kein Nachweis für fehlerfreien Fensterstart oder die vollständige Ausführung aller Handler.
-- NDK-Quellmanifest (`app.json`), Binärartefakt (NAR) und Nexa-Programm sind drei verschiedene Schichten; ihre Felder dürfen nicht vermischt werden.
-- Bestehende technische Dokumente außerhalb des öffentlichen Bereichs sind Quellmaterial für die Prüfung, aber **nicht die zugesicherte 1.0.0-Schnittstelle**.
+- Documented function names guarantee **no** individual permission. The server checks every request in the specific user, app and organization context.
+- A package that built successfully or validated syntactically is not yet evidence of a faultless window start or of the complete execution of all handlers.
+- The NDK source manifest (`app.json`), the binary artifact (NAR) and the Nexa program are three different layers; their fields must not be mixed.
+- Existing technical documents outside the public area are source material for checks, but **not the guaranteed 1.0.0 interface**.
 
-Diese Dokumentation ist weiterhin ein Freigabeentwurf; die endgültige Veröffentlichung setzt die Prüfungen unter [Release-Freigabe](RELEASE.md) voraus.
+This documentation is still a release draft; final publication requires the checks under [Release approval](RELEASE.md).
 
 
 ---
@@ -130,16 +136,18 @@ Diese Dokumentation ist weiterhin ein Freigabeentwurf; die endgültige Veröffen
 <!-- SOURCE: docs/NAR.md -->
 
 
-# Nelvi 1.0.0 – NAR-Paketformat und Quellmanifest
+**English** · [Deutsch](NAR.de.md) · [简体中文](NAR.zh-CN.md)
 
-## Zwei Ebenen
+# Nelvi 1.0.0 – NAR package format and source manifest
 
-**`app.json` ist nur das NDK-Quellmanifest** (`schema: "nelvi.app-source/v1"`). Es wird nicht als JSON an Nelvi OS ausgeliefert. `ndk build` wandelt den Projektordner in ein **einzelnes kanonisch codiertes CBOR-Artefakt** um. Die Ressourcen liegen eingebettet im Dokument und werden über Ressourcen-IDs referenziert, nicht über Dateipfade.
+## Two levels
 
-## Unterstützte NAR-Formate
+**`app.json` is only the NDK source manifest** (`schema: "nelvi.app-source/v1"`). It is not delivered to Nelvi OS as JSON. `ndk build` turns the project folder into a **single canonically encoded CBOR artifact**. The resources are embedded in the document and referenced through resource IDs, not through file paths.
+
+## Supported NAR formats
 
 <!-- BEGIN GENERATED:NAR-FORMATS -->
-| Dateiendung | NAR-format |
+| File extension | NAR format |
 | --- | --- |
 | `.napp` | `nelvi.app` |
 | `.nservice` | `nelvi.service` |
@@ -147,37 +155,37 @@ Diese Dokumentation ist weiterhin ein Freigabeentwurf; die endgültige Veröffen
 | `.nbundle` | `nelvi.bundle` |
 <!-- END GENERATED:NAR-FORMATS -->
 
-## NDK-Quellmanifest (`app.json`)
+## NDK source manifest (`app.json`)
 
 <!-- BEGIN GENERATED:APP-MANIFEST-FIELDS -->
-| JSON-Feld | Go-Typ | Optional bei der Serialisierung |
+| JSON field | Go type | Optional when serialized |
 | --- | --- | --- |
-| `type` | `string` | ja |
-| `native` | `*nar.NativeAppSpec` | ja |
-| `nativeBuild` | `*NativeBuildSource` | ja |
-| `nativeInstall` | `*nar.NativeInstallSpec` | ja |
-| `iconFile` | `string` | ja |
-| `schema` | `string` | nein |
-| `id` | `string` | nein |
-| `name` | `string` | nein |
-| `version` | `string` | nein |
-| `publisher` | `string` | nein |
-| `description` | `string` | nein |
-| `icon` | `string` | nein |
-| `entry` | `string` | nein |
-| `launchPermission` | `string` | nein |
-| `permissions` | `[]string` | nein |
-| `singleInstance` | `bool` | nein |
-| `guestAccess` | `bool` | ja |
-| `targets` | `[]string` | ja |
-| `delivery` | `string` | ja |
-| `defaultLocale` | `string` | ja |
-| `locales` | `map[string]string` | ja |
-| `windows` | `[]WindowDefinition` | nein |
-| `fileAssociations` | `[]nar.FileAssociation` | ja |
-| `pickFileOnLaunch` | `bool` | ja |
-| `oauthIntegrations` | `[]nar.OAuthIntegration` | ja |
-| `serviceDependencies` | `[]nar.ServiceDependency` | ja |
+| `type` | `string` | yes |
+| `native` | `*nar.NativeAppSpec` | yes |
+| `nativeBuild` | `*NativeBuildSource` | yes |
+| `nativeInstall` | `*nar.NativeInstallSpec` | yes |
+| `iconFile` | `string` | yes |
+| `schema` | `string` | no |
+| `id` | `string` | no |
+| `name` | `string` | no |
+| `version` | `string` | no |
+| `publisher` | `string` | no |
+| `description` | `string` | no |
+| `icon` | `string` | no |
+| `entry` | `string` | no |
+| `launchPermission` | `string` | no |
+| `permissions` | `[]string` | no |
+| `singleInstance` | `bool` | no |
+| `guestAccess` | `bool` | yes |
+| `targets` | `[]string` | yes |
+| `delivery` | `string` | yes |
+| `defaultLocale` | `string` | yes |
+| `locales` | `map[string]string` | yes |
+| `windows` | `[]WindowDefinition` | no |
+| `fileAssociations` | `[]nar.FileAssociation` | yes |
+| `pickFileOnLaunch` | `bool` | yes |
+| `oauthIntegrations` | `[]nar.OAuthIntegration` | yes |
+| `serviceDependencies` | `[]nar.ServiceDependency` | yes |
 <!-- END GENERATED:APP-MANIFEST-FIELDS -->
 
 ### Native Linux APK packages (runtime v2, DEV)
@@ -219,22 +227,22 @@ v2 packages is deliberately rejected; no v1 Docker-image fallback is allowed.
 Existing v1 packages retain their original contract until the planned cutover.
 No claim of real Firefox compatibility or availability is made by this example.
 
-### Native Linux Build-Pakete
+### Native Linux build packages
 
-Native Linux Apps können im Quellmanifest `nativeBuild` anstelle eines externen
-OCI-Image-Verweises deklarieren. Das NDK übernimmt den exakten Runtime-Release,
-den festen Debian-Snapshot, die Paketnamen und die begrenzten Launcher- und
-Konfigurationsdateien als kanonische, signierte NAR-Ressource `native.build`.
-Der daraus gebildete `nelvi-native-build:`-Verweis bezeichnet die Bauanleitung,
-nicht ein fertiges OCI-Image. Der verwaltete Controller erzeugt bei der Installation
-das Image auf seiner Docker-Engine; erst das geprüfte Ergebnis erhält eine
-verbindliche OCI-Image-ID in der bestehenden Image-Registry. Die vorhandene
-Herausgeber-Vertrauensprüfung bleibt verbindlich. Beliebige Dockerfiles oder
-Host-Build-Optionen sind nicht Teil dieses Vertrags. Der externe, digestgebundene
-Registry-Verweis bleibt alternativ unterstützt. Die tatsächliche Host-Abnahme
-des Build-Pfads ist noch nicht abgeschlossen.
+In the source manifest, native Linux apps can declare `nativeBuild` instead of a reference to an external
+OCI image. The NDK takes the exact runtime release,
+the fixed Debian snapshot, the package names and the limited launcher and
+configuration files into the canonical, signed NAR resource `native.build`.
+The `nelvi-native-build:` reference formed from it denotes the build instructions,
+not a finished OCI image. The managed controller creates the image on its
+Docker engine during installation; only the checked result gets a
+binding OCI image ID in the existing image registry. The existing
+publisher trust check stays binding. Arbitrary Dockerfiles or
+host build options are not part of this contract. The external, digest-bound
+registry reference stays supported as an alternative. The actual host acceptance
+of the build path is not yet complete.
 
-### Persönliche OAuth2-Integrationen
+### Personal OAuth2 integrations
 
 ```json
 "oauthIntegrations": [
@@ -272,30 +280,30 @@ not globally. The user consents at the external provider when signing in.
 Providers without permitted automatic registration cannot be made ready by
 Nelvi alone; the Core reports the dependency instead of fabricating success.
 
-Die Installationsvorschau zeigt OAuth-Anforderungen für jede App im Paket an.
-Sie steht für lokale Pakete und im App Store zur Verfügung. Die Bestätigung
-gilt für die geprüfte Paketdatei und den installierten Vorgänger.
-Aktualisierungen mit geänderten OAuth-Anforderungen verwenden diese Vorschau. Releases mit unveränderten Anforderungen behalten gültige persönliche
-Verbindungen. Deaktivierte und entfernte Apps können die Verbindungen nicht nutzen.
+The installation preview shows the OAuth requirements for every app in the package.
+It is available for local packages and in the App Store. The confirmation
+applies to the checked package file and the installed predecessor.
+Updates with changed OAuth requirements use this preview. Releases with unchanged requirements keep valid personal
+connections. Disabled and removed apps cannot use the connections.
 
-### Zielplattform eines signierten App-Pakets
+### Target platform of a signed app package
 
-Neue App-Pakete können im `app.json` mit `"targets": ["workspace"]`,
-`"targets": ["compose"]` oder `"targets": ["workspace", "compose"]`
-explizit ihre Ausführungsumgebung festlegen. Das NDK nimmt diese Eigenschaft
-in die **kanonisch signierten NAR-Daten** auf. Der Core setzt die Wahl bei der
-Workspace-Katalogausgabe und Ressourcenfreigabe sowie bei der Compose-App-
-Veröffentlichung und Grant-Prüfung durch.
+New app packages can set their execution environment explicitly in `app.json` with `"targets": ["workspace"]`,
+`"targets": ["compose"]` or `"targets": ["workspace", "compose"]`.
+The NDK includes this property
+in the **canonically signed NAR data**. The Core enforces the choice when
+producing the Workspace catalog and releasing resources, and when publishing Compose apps
+and checking grants.
 
-Bestehende Pakete **ohne `targets`** behalten ihre bisherige Kompatibilität;
-die neue Eigenschaft wird ihnen nicht nachträglich hinzugefügt. `targets`
-gewährt **keinen** öffentlichen Zugriff: dafür sind zusätzlich
-`guestAccess: true` vom Entwickler, `guestAllowed: true` vom Website-Administrator,
-eine aktive Veröffentlichung und die signierte App erforderlich. Programme von
-öffentlichen Gästen bleiben ausschließlich lokal. Der Core prüft weiterhin alle
-Sitzungen und Berechtigungen. Das Ziel `compose` stellt keine Workspace-Rechte bereit.
+Existing packages **without `targets`** keep their previous compatibility;
+the new property is not added to them afterwards. `targets`
+grants **no** public access: that additionally requires
+`guestAccess: true` from the developer, `guestAllowed: true` from the website administrator,
+an active publication and the signed app. Programs of
+public guests stay local only. The Core still checks all
+sessions and permissions. The target `compose` provides no Workspace rights.
 
-Ein App-Projekt kann beispielsweise so erzeugt werden:
+An app project can be created like this, for example:
 
 ```sh
 ndk create --id org.example.demo --name "Demo" demo
@@ -305,43 +313,43 @@ ndk build
 ndk validate dist/org.example.demo.napp
 ```
 
-Im Projekt stehen die Nexa-Quellen (`.nxsh`) als normale Dateien. Der Build übersetzt die `entry`-Datei mit den übrigen Quellen ihres Ordners und bettet das Programm als Ressource `ui.main` vom Typ `nexa` ein. Alle deklarierten Fenster verwenden dieses Programm; das NAR-Laufzeitformat kennt pro Fenster eine eigene UI-Ressourcen-ID.
+The project contains the Nexa sources (`.nxsh`) as normal files. The build compiles the `entry` file together with the other sources of its folder and embeds the program as resource `ui.main` of type `nexa`. All declared windows use this program; the NAR runtime format knows a UI resource ID of its own per window.
 
-Das Manifest muss mindestens ein Fenster enthalten; im validierten NAR-App-Dokument muss mindestens eines als `initial` markiert sein. Jedes Fenster referenziert ein eingebettetes Nexa-Programm.
+The manifest must contain at least one window; in the validated NAR app document, at least one must be marked as `initial`. Every window references an embedded Nexa program.
 
-### `.nservice`: Container-Ausführungsvertrag, Konfiguration und Secrets
+### `.nservice`: container execution contract, configuration and secrets
 
-Bestehende Services ohne `execution` bleiben im bisherigen `callback`-Format. Neue Container-Dienste deklarieren `execution: "container"`, eine unterstützte Laufzeitkennung und einen eingebetteten Einstiegspunkt. `container.files` ordnet eingebettete NAR-Ressourcen sicheren relativen Pfaden unter `/app` zu. Startargumente werden als Argumentliste übergeben; es wird kein Shell-Kommando zusammengesetzt. Der Vertrag umfasst `protocol: "nelvi.service/1"`, einen Prozess-Healthcheck und Ressourcenlimits.
+Existing services without `execution` stay in the previous `callback` format. New container services declare `execution: "container"`, a supported runtime identifier and an embedded entry point. `container.files` maps embedded NAR resources to safe relative paths under `/app`. Start arguments are passed as an argument list; no shell command is assembled. The contract covers `protocol: "nelvi.service/1"`, a process health check and resource limits.
 
-**Netzwerk ist für Services standardmäßig gesperrt.** Der Container-Vertrag akzeptiert ausschließlich `networkPolicy: "core-only"`; externe und frei definierbare Peer-Netzwerkregeln werden abgewiesen. `nelvi.files.use` ist die eng begrenzte Ausnahme für den vorhandenen File-Service-Datenpfad, wie unten beschrieben. Container-Services dürfen keine `nelvi.network.*`-Berechtigungen deklarieren. Der Core verweigert `network.request` für Service-Prozesse und Service-eigene Worker; er ist kein Internet-Proxy.
+**Network is blocked for services by default.** The container contract accepts only `networkPolicy: "core-only"`; external and freely definable peer network rules are rejected. `nelvi.files.use` is the narrowly limited exception for the existing File Service data path, as described below. Container services must not declare any `nelvi.network.*` permissions. The Core refuses `network.request` for service processes and service-owned workers; it is no internet proxy.
 
-Der Servicecontroller verwendet einen explizit konfigurierten lokalen Docker-Unix-Socket. Die aktuell unterstützte Docker-Engine muss mindestens Version 28 besitzen. Der erwartete Daemon-Identifier kann fest gepinnt werden; die Produktions-Compose-Konfiguration verlangt diesen Pin. **Der gewählte Docker Engine muss derselbe Engine sein, auf dem Core und die Service-Container laufen**, weil der Controller Core-Container und die zugehörigen Netzwerke innerhalb genau dieses Engines verwaltet. Für produktive Installationen wird eine dedizierte Docker-Engine empfohlen. Wie diese bereitgestellt wird, ist Deployment-Sache: direkt auf einem Host, in einer VM, in einem LXC oder in einer anderen geeigneten Umgebung. Fedora und LXC sind keine Voraussetzung und kein Bestandteil des Nelvi-Produktstandards. Ein entfernter Docker-Daemon wird in diesem Build noch nicht unterstützt; dafür ist später ein authentifizierter NService Node Agent vorgesehen.
+The service controller uses an explicitly configured local Docker Unix socket. The currently supported Docker Engine must be at least version 28. The expected daemon identifier can be pinned; the production Compose configuration requires this pin. **The selected Docker Engine must be the same engine on which the Core and the service containers run**, because the controller manages Core containers and the related networks within exactly this engine. A dedicated Docker Engine is recommended for production installations. How it is provided is a deployment matter: directly on a host, in a VM, in an LXC or in another suitable environment. Fedora and LXC are no prerequisite and not part of the Nelvi product standard. A remote Docker daemon is not supported yet in this build; an authenticated NService Node Agent is planned for that later.
 
-Jede Service-Instanz bekommt ein eigenes internes Docker-Netzwerk mit isoliertem Gateway. Standardmäßig sind nur diese Instanz und Core verbunden. Deklariert ein Service zusätzlich `nelvi.files.use`, wird ausschließlich der vorhandene Nelvi File Service als weiterer Peer in genau dieses Netzwerk aufgenommen. Andere Service-Netzwerke werden nicht geteilt, der Controller selbst ist nicht an ihnen angeschlossen, und Core routet nicht zwischen seinen Netzwerkschnittstellen. Service-Container erhalten keine veröffentlichten Ports, keinen Docker-Socket, keine Host-Mounts und keine zusätzlichen Linux-Capabilities. Der Controller baut Images offline und lädt keine Basisimages nach; Administratoren müssen freigegebene Runtime-Images vorab lokal bereitstellen.
+Every service instance gets an internal Docker network of its own with an isolated gateway. By default only this instance and the Core are connected. If a service also declares `nelvi.files.use`, only the existing Nelvi File Service is added as a further peer to exactly this network. Other service networks are not shared, the controller itself is not connected to them, and the Core does not route between its network interfaces. Service containers get no published ports, no Docker socket, no host mounts and no additional Linux capabilities. The controller builds images offline and does not download base images; administrators must provide approved runtime images locally beforehand.
 
-Der Dienst erhält `NELVI_CORE_URL` mit dem fest vorgegebenen Endpunkt `http://nelvi-core:8080/_nelvi/internal/services/host-call` sowie ein kryptografisch zufälliges, pro Service-Instanz vergebenes `NELVI_SERVICE_TOKEN`. Der Core authentifiziert dieses Token gegen die aktive Serviceinstanz und führt Aufrufe ausschließlich über die interne Host-Bridge aus.
+The service gets `NELVI_CORE_URL` with the fixed endpoint `http://nelvi-core:8080/_nelvi/internal/services/host-call` and a cryptographically random `NELVI_SERVICE_TOKEN` issued per service instance. The Core authenticates this token against the active service instance and performs calls only through the internal host bridge.
 
-Container-Services können eine typisierte, organisationsbezogene `configuration` deklarieren. Unterstützt werden `string`, `integer`, `number` und `boolean`; String-Felder können `enum` und `maxLength` definieren. Pflichtfelder und Standardwerte werden beim Speichern und Lesen validiert. Konfigurationswerte werden getrennt von den normalen Service-Daten gespeichert. Sensible Werte wie Passwörter, Tokens oder API-Schlüssel gehören nicht in `configuration`. Fehlende Pflichtfelder werden durch die Admin-RPC als `missingRequired` gemeldet; der Service erhält bei unvollständiger Konfiguration einen Fehler von `config.get`, der Service-Start wird in diesem Build aber noch nicht automatisch blockiert.
+Container services can declare a typed, organization-related `configuration`. Supported types are `string`, `integer`, `number` and `boolean`; string fields can define `enum` and `maxLength`. Required fields and default values are validated when saving and reading. Configuration values are stored separately from the normal service data. Sensitive values such as passwords, tokens or API keys do not belong in `configuration`. Missing required fields are reported by the admin RPC as `missingRequired`; with an incomplete configuration the service gets an error from `config.get`, but in this build the service start is not yet blocked automatically.
 
-Geheimnisse werden als benannte Aliase unter `service.secrets` deklariert. Das signierte NAR enthält nur Alias, Beschreibung und Pflichtkennzeichnung, niemals den tatsächlichen Secret-Verweis oder den Wert. Ein Organisationsadministrator bindet nach der Installation einen Alias an ein Secret der aktiven Organisation. In diesem Build sind dafür ausschließlich `organization`-Secrets freigegeben; System-, Bundle- und Addon-Secrets werden nicht an Container-Services weitergereicht. Der Service kann ausschließlich einen deklarierten Alias über den internen Host-Call `secrets.resolve` auflösen. Der Core prüft bei jedem Abruf die Serviceinstanz, die Organisation, den Alias und die aktuelle Secret-Zuordnung. Standardmäßig liefert der Aufruf UTF-8-Text; mit `encoding: "base64"` können binäre Secret-Werte verlustfrei übertragen werden. Ungültiges UTF-8 wird nicht stillschweigend ersetzt. Der Klartext wird nicht über eine Workspace-/WebSocket-RPC zurückgegeben. `required` verhindert in diesem Build noch nicht automatisch den Start der Serviceinstanz; die Bindungs-RPC meldet fehlende Pflicht-Aliase über `missingRequired`, und `secrets.resolve` liefert für einen ungebundenen Alias einen Fehler.
+Secrets are declared as named aliases under `service.secrets`. The signed NAR contains only alias, description and required flag, never the actual secret reference or the value. After installation, an organization administrator binds an alias to a secret of the active organization. In this build only `organization` secrets are released for this; system, bundle and add-on secrets are not passed on to container services. The service can resolve only a declared alias through the internal host call `secrets.resolve`. On every retrieval, the Core checks the service instance, the organization, the alias and the current secret assignment. By default the call returns UTF-8 text; with `encoding: "base64"`, binary secret values can be transferred without loss. Invalid UTF-8 is not replaced silently. The plain text is not returned through a Workspace or WebSocket RPC. In this build, `required` does not yet prevent the start of the service instance automatically; the binding RPC reports missing required aliases through `missingRequired`, and `secrets.resolve` returns an error for an unbound alias.
 
-Die zugehörigen Service-Host-Calls sind `config.get` und `secrets.resolve`. Administratoren verwalten Werte über `nar.services.config.get`, `nar.services.config.set`, `nar.services.secrets.bindings` und `nar.services.secrets.bind`. `config.set` ersetzt das vollständige Konfigurationsobjekt; `config.get` für Administratoren meldet fehlende Pflichtfelder über `missingRequired` sowie veraltete oder ungültige Werte über `invalidKeys`. Normale generische Settings-RPCs dürfen die reservierten Service-Konfigurations- und Secret-Binding-Namespaces nicht lesen oder verändern.
+The related service host calls are `config.get` and `secrets.resolve`. Administrators manage values through `nar.services.config.get`, `nar.services.config.set`, `nar.services.secrets.bindings` and `nar.services.secrets.bind`. `config.set` replaces the complete configuration object; for administrators, `config.get` reports missing required fields through `missingRequired` and outdated or invalid values through `invalidKeys`. Normal generic settings RPCs must not read or change the reserved service configuration and secret binding namespaces.
 
-Die zentrale administrative Verwaltung von NService befindet sich im bestehenden [Admin Center](NSERVICE-ADMINISTRATION.md). Die Hintergrundverwaltung zeigt nur Aktivitäten und Betriebszustände; sie ist keine zweite Service-Steuerungsoberfläche.
+The central administration of NService is in the existing [Admin Center](NSERVICE-ADMINISTRATION.md). Background management shows only activities and operating states; it is no second service control surface.
 
-Für die Erstellung eigener `.nservice`-Quellprojekte, die NDK-Projektvorlagen und die bereitgestellten Sprach-SDKs siehe [NService-Entwicklung mit dem NDK](NSERVICE-DEVELOPMENT.md). Das NDK verwendet für den Service-Runtime-Teil direkt den kanonischen `nar.ServiceSpec`; nur die Zuordnung lokaler Quelldateien zu NAR-Ressourcen ist build-spezifische Projektmetadaten.
+For creating your own `.nservice` source projects, the NDK project templates and the provided language SDKs, see [NService development with the NDK](NSERVICE-DEVELOPMENT.md). For the service runtime part, the NDK uses the canonical `nar.ServiceSpec` directly; only the mapping of local source files to NAR resources is build-specific project metadata.
 
-Container-Services können mit der im NAR-Dokument auf oberster Ebene deklarierten Berechtigung `nelvi.files.use` außerdem den vorhandenen virtuellen Nelvi File Service verwenden. Diese Berechtigung ist für Container-Services mit Organisations-Scope vorgesehen. Sie steht im top-level Feld `permissions` des NAR-Dokuments, nicht innerhalb des `service`-Objekts. Dafür wird kein eigener Service-Dateispeicher angelegt: Service-Dateien liegen im bestehenden `bundle`-Scope des zugehörigen NAR-Bundles und unterliegen dessen vorhandener Organisations- und Bundle-Speicherquote. Service und Apps desselben Bundles verwenden damit denselben Bundle-Dateibereich. Die gespeicherten Pfade bleiben je Organisation getrennt; die bestehende Bundle-Quotenberechnung wird unverändert weiterverwendet. Pfade werden relativ zur Bundle-Wurzel angegeben. Unterstützte Host-Calls sind `files.roots`, `files.list`, `files.stat`, `files.folder.create`, `files.upload.create`, `files.download.create`, `files.move`, `files.delete`, `files.versions.list` und `files.versions.restore`. ACL-Freigaben und andere Bundle-Dateibereiche werden nicht über die Service-Bridge freigegeben.
+With the permission `nelvi.files.use` declared at the top level of the NAR document, container services can also use the existing virtual Nelvi File Service. This permission is intended for container services with organization scope. It is in the top-level field `permissions` of the NAR document, not inside the `service` object. No separate service file storage is created for this: service files are in the existing `bundle` scope of the related NAR bundle and are subject to its existing organization and bundle storage quota. The service and the apps of the same bundle thus use the same bundle file area. The stored paths stay separate per organization; the existing bundle quota calculation is reused unchanged. Paths are given relative to the bundle root. Supported host calls are `files.roots`, `files.list`, `files.stat`, `files.folder.create`, `files.upload.create`, `files.download.create`, `files.move`, `files.delete`, `files.versions.list` and `files.versions.restore`. ACL shares and other bundle file areas are not released through the service bridge.
 
-Binärdaten laufen nicht durch den JSON-Host-Call: `files.upload.create` und `files.download.create` geben die bereits vom Core ausgestellten, kurzlebigen Nelvi-Transfer-Tickets zurück. Der Service überträgt die Bytes anschließend über `NELVI_FILE_SERVICE_URL` direkt an den vorhandenen File-Service-Datenpfad (`/_nelvi/internal/files/upload` beziehungsweise `/_nelvi/internal/files/download`) und verwendet den Header `Authorization: NelviFile <token>`. Der öffentliche Browser-Datenpfad bleibt getrennt; Diensttickets werden nur am internen Pfad angenommen. Bei delegierten Benutzerzugriffen prüft der File Service zusätzlich die ursprüngliche Workspace-Sitzung und deren aktuelle Zugangsberechtigung. Der File Service prüft das Ticket und nutzt dieselben Metadaten-, Blob-, Quoten- und Versionsspeicher wie Workspace und Apps. Der Service kombiniert die zurückgegebene relative URL mit `NELVI_FILE_SERVICE_URL` und sendet den Ticket-Header; die Bytes werden nicht base64-kodiert durch die Host-Bridge geschoben. Transfer-Tokens dürfen nicht protokolliert oder dauerhaft gespeichert werden. Ohne `nelvi.files.use` wird weder der File-Service-Endpunkt an den Container übergeben noch der File Service in dessen isoliertes Netzwerk aufgenommen.
+Binary data does not go through the JSON host call: `files.upload.create` and `files.download.create` return the short-lived Nelvi transfer tickets already issued by the Core. The service then transfers the bytes through `NELVI_FILE_SERVICE_URL` directly to the existing File Service data path (`/_nelvi/internal/files/upload` or `/_nelvi/internal/files/download`) and uses the header `Authorization: NelviFile <token>`. The public browser data path stays separate; service tickets are accepted only on the internal path. For delegated user access, the File Service also checks the original Workspace session and its current access authorization. The File Service checks the ticket and uses the same metadata, blob, quota and version stores as the Workspace and apps. The service combines the returned relative URL with `NELVI_FILE_SERVICE_URL` and sends the ticket header; the bytes are not pushed base64-encoded through the host bridge. Transfer tokens must not be logged or stored permanently. Without `nelvi.files.use`, neither is the File Service endpoint passed to the container nor is the File Service added to its isolated network.
 
-App-Service-RPC ist bereits implementiert: Eine App deklariert in `app.serviceDependencies` den Service und die erlaubten API-Methoden. Der Core prüft die aktive Organisationszuordnung, die exakte Serviceversion, die beidseitig deklarierten Berechtigungen und die Benutzerberechtigung bei jedem Aufruf. Öffentliche Compose-Gast-Apps dürfen keine NService-Container aufrufen.
+App service RPC is already implemented: an app declares the service and the allowed API methods in `app.serviceDependencies`. On every call, the Core checks the active organization assignment, the exact service version, the permissions declared on both sides and the user permission. Public Compose guest apps must not call NService containers.
 
-Container-Services können dieselbe `ServiceDependency`-Deklaration unter `service.serviceDependencies` verwenden. Damit wird kein zweites RPC-Protokoll eingeführt: Der aufrufende Service nutzt den bestehenden internen Host-Call `services.invoke`, und der Core verwendet denselben `nelvi.service/1`-Invoke-Vertrag wie bei App-Service-RPC. Der aufrufende Service muss zusätzlich `nelvi.services.invoke` in `permissions` deklarieren. Jede Abhängigkeit nennt `serviceId`, optional eine exakte `version` und die erlaubten `methods`. Für jede Methode müssen aufrufender und aufgerufener Service die von `apiMethods` geforderte Permission deklarieren. Der Core prüft bei jedem Aufruf den aktiven Organisationskontext, die installierte Zielversion, die laufende Zielinstanz und die Scope-Zuordnung. Der Zielservice muss bereits durch die bestehende Service-Runtime gestartet und gesund sein; ein Aufruf startet keine Container selbst. Selbst- und zyklische Abhängigkeitspfade werden abgewiesen. Die Call-Context-Metadaten enthalten aufrufende Service- und Instanz-ID sowie Organisations-/Benutzerkontext, aber niemals das Host-Call-Token. `nelvi.services.invoke` ist eine Service-Capability und ersetzt keine Benutzerberechtigung für App-Service-RPC.
+Container services can use the same `ServiceDependency` declaration under `service.serviceDependencies`. This introduces no second RPC protocol: the calling service uses the existing internal host call `services.invoke`, and the Core uses the same `nelvi.service/1` invoke contract as for app service RPC. The calling service must also declare `nelvi.services.invoke` in `permissions`. Every dependency names `serviceId`, optionally an exact `version`, and the allowed `methods`. For every method, the calling and the called service must declare the permission required by `apiMethods`. On every call, the Core checks the active organization context, the installed target version, the running target instance and the scope assignment. The target service must already be started by the existing service runtime and be healthy; a call starts no containers itself. Self-dependencies and cyclic dependency paths are rejected. The call context metadata contains the calling service and instance ID and the organization and user context, but never the host-call token. `nelvi.services.invoke` is a service capability and does not replace a user permission for app service RPC.
 
 **Workspace invocation authority.** Core-issued interactive invocations carry an opaque, short-lived credential in the internal `X-Nelvi-Service-Invocation` header. The generated Go, Node.js, Python and PHP SDKs automatically use it for host calls within the handler (Go handlers must propagate their provided context). The credential is bound to the target service instance generation and is revoked when the invocation ends. Core revalidates the original Workspace session, organization, domain or administrator admission, app access and the API permission chain. Nested service calls inherit and extend the same authority; delegated worker jobs persist the permission chain without persisting the credential. Service-owned transfer tickets created by the handler retain the original Workspace session and permission chain. Autonomous lifecycle work outside an invocation continues to use the independent instance credential. Custom SDKs must forward the invocation credential as the Bearer token on the existing host-call endpoint, never copy it into results, log it or fall back to the instance credential if a delegated call is rejected. This does not turn independent organization services into user-sandboxed code.
 
-Beispiel für Service-zu-Service-Abhängigkeiten im `.nservice`-Manifest:
+Example of service-to-service dependencies in the `.nservice` manifest:
 
 ```json
 {
@@ -354,7 +362,7 @@ Beispiel für Service-zu-Service-Abhängigkeiten im `.nservice`-Manifest:
 }
 ```
 
-Beispiel für den `service`-Teil eines Container-Services (die `resource`-IDs müssen auf Ressourcen im selben `.nservice` zeigen):
+Example of the `service` part of a container service (the `resource` IDs must point to resources in the same `.nservice`):
 
 ```json
 {
@@ -394,14 +402,14 @@ grant additional host or network capabilities.
 
 The runtime identifier selects a registered, network-restricted image builder/runtime adapter. A package cannot request arbitrary host paths, a different network policy or an alternate Docker daemon.
 
-## CBOR-Verträge und Grenzen
+## CBOR contracts and limits
 
-Die Formatversion des Artefakts ist `1`. Der NAR-Decoder akzeptiert nur das implementierte kanonische CBOR-Profil. Unbekannte Paketfelder, ungültige Ressourcenreferenzen oder nicht übereinstimmende SHA-256-Ressourcenprüfsummen werden zurückgewiesen. Die Datei-Endung muss zum `format` passen.
+The format version of the artifact is `1`. The NAR decoder accepts only the implemented canonical CBOR profile. Unknown package fields, invalid resource references or SHA-256 resource checksums that do not match are rejected. The file extension must match the `format`.
 
-Die aktuellen Obergrenzen aus der Go-Validierung sind:
+The current upper limits from the Go validation are:
 
 <!-- BEGIN GENERATED:NAR-LIMITS -->
-| Go-Konstante | Wert (Go-Ausdruck) |
+| Go constant | Value (Go expression) |
 | --- | --- |
 | `MaxArtifactBytes` | `256 * 1024 * 1024` |
 | `MaxResourceBytes` | `64 * 1024 * 1024` |
@@ -409,17 +417,17 @@ Die aktuellen Obergrenzen aus der Go-Validierung sind:
 | `MaxComponents` | `1024` |
 <!-- END GENERATED:NAR-LIMITS -->
 
-## Signaturen, Vertrauensstellung und Installation
+## Signatures, trust and installation
 
-NAR unterstützt Ed25519-Paketsignaturen. Eine **gültige Signatur belegt die Unverändertheit relativ zum verwendeten Schlüssel, nicht dessen Vertrauenswürdigkeit**. Repository-Vertrauen, administrative Installationsrechte und Organisationszuweisungen werden gesondert geprüft.
+NAR supports Ed25519 package signatures. A **valid signature proves that the package is unchanged relative to the key used, not that the key is trustworthy**. Repository trust, administrative installation rights and organization assignments are checked separately.
 
-Die NDK-CLI enthält `create`, `build`, `package`, `validate`, `inspect`, `dev`, `keygen`, `sign`, `doctor` und `version`. `ndk dev` erstellt neue Artefakte nach Dateiveränderungen; eine lokale vollständige Nelvi-UI-Laufzeit wird dadurch nicht gestartet.
+The NDK CLI contains `create`, `build`, `package`, `validate`, `inspect`, `dev`, `keygen`, `sign`, `doctor` and `version`. `ndk dev` creates new artifacts after file changes; it does not start a complete local Nelvi UI runtime.
 
-Quellcode-Bezug (internes Monorepo): `src/backend/internal/nar/model.go`, `src/backend/internal/nar/document.go`, `src/backend/internal/narsource/app.go`, `ndk/internal/cli/cli.go`.
+Source reference (internal monorepo): `src/backend/internal/nar/model.go`, `src/backend/internal/nar/document.go`, `src/backend/internal/narsource/app.go`, `ndk/internal/cli/cli.go`.
 
-## Compose-Besucher-Capabilities
+## Compose visitor capabilities
 
-Das signierte Ziel `app.targets` mit `compose` erlaubt lediglich die Ausführung in Compose, **nicht automatisch den Zugriff auf Core**. Für eine authentifizierte öffentliche Compose-App muss sich der Besucher mit einem gültigen IAM-Konto anmelden; Core prüft zusätzlich die veröffentlichte Host/Seite/Slot-Bindung, die Organisationszuweisung, `launchPermission` und die signierten App-Permissions. Die App eines angemeldeten Besuchers kann nur `entities.get`, `entities.query`, `entities.create`, `entities.update` und `entities.delete` verwenden. Jeder Entity-Typ braucht die passende, in NAR deklarierte und dem Besucher zugewiesene Operation-Permission; Schreiben erfordert `idempotencyKey`, Updates und Löschungen außerdem `expectedRevision`. Für individuelle Kunden-/Owner-Daten sind gesonderte serverseitige Datensatzregeln erforderlich. Apps anonymer Gäste besitzen weiterhin keinen Core-Zugriff.
+The signed target `app.targets` with `compose` only allows execution in Compose, **not automatically access to the Core**. For an authenticated public Compose app, the visitor must sign in with a valid IAM account; the Core also checks the published host/page/slot binding, the organization assignment, `launchPermission` and the signed app permissions. The app of a signed-in visitor can use only `entities.get`, `entities.query`, `entities.create`, `entities.update` and `entities.delete`. Every entity type needs the matching operation permission declared in the NAR and assigned to the visitor; writing requires `idempotencyKey`, updates and deletions also `expectedRevision`. Individual customer or owner data needs separate server-side record rules. Apps of anonymous guests still have no Core access.
 
 #### Native Runtime v2 graphical bootstrap packages (DEV 26.12.0.26120122)
 
@@ -439,79 +447,81 @@ runtime or launcher executables/interpreters block immutable publication.
 <!-- SOURCE: docs/NEXA.md -->
 
 
-# Nelvi 1.0.0 – Anwendungen in Nexa
+**English** · [Deutsch](NEXA.de.md) · [简体中文](NEXA.zh-CN.md)
 
-Nelvi-Anwendungen und Compose-Seiten sind in **Nexa** geschrieben. Oberfläche und Logik stehen in einem Programm. Der Nexa-Compiler `nexac` übersetzt die Quelldateien (`.nxsh`) in ein Programm (`.nxb`), das in der App (`.napp`) liegt und im Client in einer eigenen virtuellen Maschine je Fenster läuft. Der Core führt keine Anwendungslogik aus.
+# Nelvi 1.0.0 – Applications in Nexa
 
-Die Sprache selbst ist in der Dokumentation von Nexa beschrieben. Diese Seite beschreibt, was Nelvi dazugibt.
+Nelvi applications and Compose pages are written in **Nexa**. User interface and logic are in one program. The Nexa compiler `nexac` compiles the source files (`.nxsh`) into a program (`.nxb`), which is stored in the app (`.napp`) and runs in the client in a virtual machine of its own per window. The Core runs no application logic.
 
-## Minimalbeispiel
+The language itself is described in the Nexa documentation. This page describes what Nelvi adds.
+
+## Minimal example
 
 ```text
 @use nelvi "nelvi"
 
 component Main() {
 	fn greet() {
-		nelvi::Notify("Hallo aus Nelvi", "success");
+		nelvi::Notify("Hello from Nelvi", "success");
 	}
 
 	viewnml {
-		<section title="Willkommen" description="" icon="" variant="">
-			<button label="Begrüßen" icon="" tone="primary" presentation="normal" active={false} disabled={false} busy={false} on:click={greet} />
+		<section title="Welcome" description="" icon="" variant="">
+			<button label="Greet" icon="" tone="primary" presentation="normal" active={false} disabled={false} busy={false} on:click={greet} />
 		</section>
 	}
 }
 ```
 
-Das Programm beginnt mit der Komponente `Main`. Weitere `.nxsh`-Dateien im Ordner der Einstiegsdatei werden mit übersetzt.
+The program starts with the component `Main`. Further `.nxsh` files in the folder of the entry file are compiled with it.
 
-## Was Nelvi bereitstellt
+## What Nelvi provides
 
-Die Deklarationen liegen in `src/sdk/nexa` und in jedem mit `ndk create` erzeugten Projekt unter `sdk/nexa`:
+The declarations are in `src/sdk/nexa` and, in every project created with `ndk create`, under `sdk/nexa`:
 
-- `nelvi.nxsh`: Funktionen und Ereignisse mit ihren Datentypen (`nelvi::Name`).
-- `nelvi-ui.nxsh`: die Tags der Oberfläche.
-- `nelvi-lib.nxsh`: fertige Bausteine und Hilfsfunktionen, die selbst in Nexa geschrieben sind.
+- `nelvi.nxsh`: functions and events with their data types (`nelvi::Name`).
+- `nelvi-ui.nxsh`: the tags of the user interface.
+- `nelvi-lib.nxsh`: ready-made building blocks and helper functions, themselves written in Nexa.
 
-Die englischen Referenzen des NDK (`NEXA_API.md`, `NEXA_COMPONENTS.md`) führen alle Funktionen mit Core-Methode und Berechtigung sowie alle Tags auf.
+The NDK references (`NEXA_API.md`, `NEXA_COMPONENTS.md`) list all functions with their Core method and permission, and all tags.
 
-## Funktionen des Core
+## Core functions
 
-Jede Funktion des Core ruft genau eine Methode der [App-API](APP-API.md) auf. Der Core prüft Anmeldung, Organisation und Berechtigungen bei jedem Aufruf. Eine Funktion im Programm ist keine Berechtigungszusage: Die nötigen Berechtigungen müssen in `app.json` stehen und dem Benutzer erteilt sein.
+Every Core function calls exactly one method of the [App API](APP-API.md). The Core checks sign-in, organization and permissions on every call. A function in the program is no promise of permission: the required permissions must be in `app.json` and granted to the user.
 
-- Aufrufe an den Core brauchen `await` in einer `async fn`.
-- `nelvi::Name(…)` beendet den Handler bei einem Fehler. `nelvi::TryName(…)` gibt den Fehler als zweiten Wert zurück.
-- Frei geformte Werte wie Einstellungen oder Ergebnisse von Hintergrundaufgaben kommen als JSON-Text.
+- Calls to the Core need `await` in an `async fn`.
+- `nelvi::Name(…)` ends the handler on an error. `nelvi::TryName(…)` returns the error as second value.
+- Free-form values such as settings or results of background jobs arrive as JSON text.
 
-## Fenster
+## Windows
 
-Alle Fenster einer App verwenden dasselbe Programm. Jedes Fenster hat eine eigene virtuelle Maschine und einen eigenen Zustand.
+All windows of an app use the same program. Every window has a virtual machine and a state of its own.
 
-Die Nexa-VM ist ein fertiges Programm aus dem Nexa-Release. Der Workspace lädt und prüft sie einmal direkt nach der Anmeldung im Hintergrund. Alle Fenster verwenden diese geladene VM, daher startet nur noch die eigene Instanz des Fensters. Der Service Worker speichert die VM nach dem ersten Laden. Ein Fenster, das vor dem Ende des Vorladens geöffnet wird, wartet auf denselben Ladevorgang.
+The Nexa VM is a finished program from the Nexa release. The Workspace loads and checks it once in the background right after sign-in. All windows use this loaded VM, so only the window's own instance still has to start. The service worker stores the VM after the first load. A window opened before the preload has finished waits for the same load.
 
-- `nelvi::OpenWindow(windowType, parameters)` öffnet ein im Manifest deklariertes Fenster. `nelvi::LaunchParameter(name)` liest dort einen übergebenen Wert.
-- `nelvi::SetCommand(…)` meldet einen Befehl für Befehlspalette, Menü und Tastenkürzel an. Beim Ausführen kommt das Ereignis `CommandInvoked` mit der ID des Befehls.
-- `nelvi::PickFile(…)`, `nelvi::PickFiles(…)` und `nelvi::UploadFile(…)` verwenden den Dateidialog von Nelvi und benötigen `nelvi.files.use`.
-- `nelvi::Translate(key, parameters)` liest einen Text aus den Sprachdateien der App. Wechselt der Benutzer die Sprache, kommt das Ereignis `LocaleChanged`; eine App liest ihre Texte dann neu, statt das Fenster neu zu starten, damit Eingaben erhalten bleiben.
-- `nelvi::SetUnsaved(true)` meldet ungespeicherte Änderungen des Fensters. Schließen des Fensters, Beenden der App und Abmelden fragen dann zuerst nach; nach dem Speichern oder Verwerfen setzt die App den Wert mit `false` zurück.
+- `nelvi::OpenWindow(windowType, parameters)` opens a window declared in the manifest. `nelvi::LaunchParameter(name)` reads a value passed to it there.
+- `nelvi::SetCommand(…)` registers a command for the command palette, menu and keyboard shortcut. When it runs, the event `CommandInvoked` arrives with the ID of the command.
+- `nelvi::PickFile(…)`, `nelvi::PickFiles(…)` and `nelvi::UploadFile(…)` use the Nelvi file dialog and need `nelvi.files.use`.
+- `nelvi::Translate(key, parameters)` reads a text from the app's language files. When the user changes the language, the event `LocaleChanged` arrives; an app then reads its texts again instead of restarting the window, so that input is kept.
+- `nelvi::SetUnsaved(true)` reports unsaved changes of the window. Closing the window, quitting the app and signing out then ask first; after saving or discarding, the app resets the value with `false`.
 
-Ereignisse empfängt der Tag `<hostEvent name="CommandInvoked" on:raised={handler} />`; der Name steht ohne `nelvi::`.
+Events are received by the tag `<hostEvent name="CommandInvoked" on:raised={handler} />`; the name is given without `nelvi::`.
 
-## Oberfläche
+## User interface
 
-Die Tags aus `nelvi-ui.nxsh` sind die einzigen sichtbaren Elemente. HTML, eigene Stylesheets, DOM-Zugriff und JavaScript stehen nicht zur Verfügung. Ein Tag nennt alle seine Eigenschaften. Listen entstehen mit `<for>` und einer Zeilenkomponente. Darstellungsvarianten stehen jeder App zur Verfügung; Name oder ID einer App lösen keine Sonderdarstellung aus.
+The tags from `nelvi-ui.nxsh` are the only visible elements. HTML, custom style sheets, DOM access and JavaScript are not available. A tag names all its properties. Lists are built with `<for>` and a row component. Display variants are available to every app; the name or ID of an app triggers no special display.
 
-Für Aufbau und Verhalten gilt der [Desktop-UX-Standard](DESKTOP-UX.md).
+Structure and behavior follow the [desktop UX standard](DESKTOP-UX.md).
 
-## Grenzen
+## Limits
 
-- Die virtuelle Maschine läuft in der Browser-Sandbox und kennt keine Zugangsdaten. Freier Netzwerkzugriff, Browser-Speicher und Node.js-Module sind nicht erreichbar.
-- Ein Programm darf höchstens 1 MiB groß sein (`MaxNexaProgramBytes`).
-- Nelvi begrenzt Speicher, Laufzeit und Aufrufe je Fenster.
-- Ein Programm läuft nur, wenn es für die Nexa-Version der Nelvi-Installation gebaut wurde. Diese Version steht in `src/nexa-release.json`. `./nelvi.sh update-nexa` holt das neueste Nexa-Release, übernimmt die Prüfsummen aus dessen `SHA256SUMS`, übersetzt alle Apps und Beispiele mit dem neuen Compiler und schreibt die Datei erst danach. Ein Nexa-Update erscheint so immer mit einer neuen Nelvi-Version.
-- `ndk validate` übersetzt das Programm und prüft die Berechtigungen seiner Funktionen. Das Verhalten der App muss in Nelvi getestet werden.
+- The virtual machine runs in the browser sandbox and knows no credentials. Free network access, browser storage and Node.js modules are not reachable.
+- A program may be at most 1 MiB in size (`MaxNexaProgramBytes`).
+- Nelvi limits memory, run time and calls per window.
+- A program runs only if it was built for the Nexa version of the Nelvi installation. This version is in `src/nexa-release.json`. `./nelvi.sh update-nexa` fetches the newest Nexa release, takes the checksums from its `SHA256SUMS`, compiles all apps and examples with the new compiler and writes the file only afterwards. A Nexa update therefore always comes with a new Nelvi version.
+- `ndk validate` compiles the program and checks the permissions of its functions. The behavior of the app must be tested in Nelvi.
 
-Quellcode-Bezug (internes Monorepo): `src/sdk/nexa`, `src/frontend/src/app/apps/nexa`, `src/backend/internal/narsource/nexa.go`.
+Source reference (internal monorepo): `src/sdk/nexa`, `src/frontend/src/app/apps/nexa`, `src/backend/internal/narsource/nexa.go`.
 
 
 ---
@@ -519,315 +529,317 @@ Quellcode-Bezug (internes Monorepo): `src/sdk/nexa`, `src/frontend/src/app/apps/
 <!-- SOURCE: docs/APP-API.md -->
 
 
-# Nelvi 1.0.0 – Core-API für Apps
+**English** · [Deutsch](APP-API.de.md) · [简体中文](APP-API.zh-CN.md)
 
-## Vertragsquelle
+# Nelvi 1.0.0 – Core API for apps
 
-Die Core-Methode `system.api.describe` stellt die aktuelle Methodenbeschreibung zur Laufzeit bereit. Eine App darf nur Methoden verwenden, die `appCallable` sind. Zusätzlich prüft der Server statische Rechte sowie bei `dynamicPermission` die konkreten Ressourcen-/Kontextrechte. Der folgende Katalog ist **keine allgemeine Freigabe für alle Apps**.
+## Contract source
 
-Bei getrennter Enterprise-Workspace-Bereitstellung beschränkt der Core die Methodenbeschreibung und Methodenausführung zusätzlich auf den jeweiligen Zugang. Im Consumer Workspace nicht zugelassene Methoden liefern `WORKSPACE_ADMIN_REQUIRED`, unabhängig von der Administratorrolle. Die übrigen App- und Ressourcenrechte bleiben wirksam.
+The Core method `system.api.describe` provides the current method description at runtime. An app may only use methods that are `appCallable`. In addition, the server checks static rights and, for `dynamicPermission`, the concrete resource and context rights. The following catalog is **no general release for all apps**.
+
+With a separate Enterprise Workspace deployment, the Core additionally limits the method description and method execution to the respective access. Methods not permitted in the Consumer Workspace return `WORKSPACE_ADMIN_REQUIRED`, regardless of the administrator role. The other app and resource rights stay in effect.
 
 In the Enterprise Consumer Workspace, runtime session reads, lifecycle actions and session events are limited to the caller’s own sessions in the active organization and the originally admitted verified Workspace domain, even for an administrator. The optional `accessScope` field in runtime session results is Core-assigned, opaque authority information; apps cannot supply, change or use it to authenticate. An unbound legacy runtime is not admitted on a split Enterprise ingress. Native stream attachments and runtime recovery also retain the original Workspace admission. Provider reads omit internal endpoint and metadata fields; development fixture providers and administrative provider inventory events are excluded. Administrative native installation, image preparation and finalization jobs are not exposed through consumer job methods or job events. Terminal reconnects remain bound to the original workspace host and ingress; terminal background commands and output revalidate the current domain assignment. OAuth resource streams revalidate the original Core session, domain, app authorization and connection while streaming and stop when that authority is no longer valid. Apps must handle access denials and stream cancellation without retrying through another ingress.
 
 Interactive worker commands, NAR workers and addon-delegated worker jobs retain their Core-assigned original Workspace access scope. Consumer job reads, cancellation and job events require the same verified domain, active organization and owner. `accessScope` in job results is opaque read-only metadata, not an input or a credential. Nested worker jobs inherit the original scope. Scoped jobs and addon host calls revalidate current access; unbound interactive jobs are not admitted after an Enterprise ingress split. Autonomous service and schedule jobs retain their own service authority.
 
-Eine App ruft Methoden über die Funktionen aus [NEXA.md](NEXA.md) auf, zum Beispiel:
+An app calls methods through the functions from [NEXA.md](NEXA.md), for example:
 
 ```text
 SystemInfoView info = await nelvi::SystemInfo();
 ```
 
-Dabei müssen die jeweilige Methode, ihr Datenmodell, die Organisation und sämtliche erforderlichen Berechtigungen tatsächlich vorhanden sein. Der Katalog enthält Methodenkennzeichen, jedoch nicht sämtliche methodenspezifischen Parameter-/Antwortschemata. Diese müssen aus den jeweiligen Schemaregistrierungen beziehungsweise der Laufzeitbeschreibung geprüft werden.
+The respective method, its data model, the organization and all required permissions must actually exist. The catalog contains method flags, but not all method-specific parameter and response schemas. These must be checked against the respective schema registrations or the runtime description.
 
 ## Nested IAM groups
 
 Group creation and update (`groups.create`, `groups.update`, `organizations.groups.create`, `organizations.groups.update`) accept `memberGroupIds` (optional array of same-scope group IDs). Omission preserves links on update; an empty array removes them. Responses expose these direct links. Membership of a child implies membership of its parents, transitively. Cycles, unknown and cross-organization groups and built-in groups as children are rejected. Only platform-root administrators can change global/root links. Global administrative ingress evaluates current effective global membership for human accounts; organization-only membership cannot grant it. Management assignment lists contain direct assignments, while session identity and authorization contain resolved groups and effective role. `assignedRole` identifies the persisted role when admin authority is resolved. Do not copy effective session groups into editable direct assignments.
 
-## Fehlerform
+## Error form
 
-Fehler werden über das Nelvi-Protokoll strukturiert zurückgemeldet, beispielsweise mit `code`, `message`, `category`, `retryable` und `details`. Clients müssen mit Berechtigungsfehlern, ungültigen Parametern und nicht verfügbaren Ressourcen rechnen; Fehlerantworten nicht als leere erfolgreiche Ergebnisse behandeln.
+Errors are reported back in a structured way through the Nelvi protocol, for example with `code`, `message`, `category`, `retryable` and `details`. Clients must expect permission errors, invalid parameters and unavailable resources; do not treat error responses as empty successful results.
 
-## App-aufrufbare Core-Methoden
+## App-callable Core methods
 
-Die Tabelle stammt aus `src/backend/internal/server/method_registry.go`. `dynamisch` bedeutet: zusätzliche kontext-/ressourcenbezogene Serverprüfung. Die Tabelle wird bei jeder vollständigen Dokumentationsprüfung gegen die Registry abgeglichen.
+The table comes from `src/backend/internal/server/method_registry.go`. "Dynamic check" means an additional context- or resource-related server check. The table is compared against the registry on every complete documentation check.
 
 <!-- BEGIN GENERATED:CORE-APP-METHODS -->
-| Methode (`appCallable`) | Nur lesend | Dynamische Prüfung | Statische Permissions |
+| Method (`appCallable`) | Read-only | Dynamic check | Static permissions |
 | --- | --- | --- | --- |
-| `addons.audit.list` | ja | nein | `nelvi.addons.read`, `nelvi.audit.read` |
-| `addons.health` | ja | nein | `nelvi.addons.read` |
-| `addons.status` | ja | nein | `nelvi.addons.read` |
-| `apps.catalog` | ja | nein | — |
-| `apps.services.invoke` | nein | ja | — |
-| `apps.services.prepare` | nein | ja | — |
-| `audit.commands.list` | ja | nein | `nelvi.audit.read` |
-| `auth.oauth2.connection.disconnect` | nein | nein | `nelvi.oauth2.connect` |
-| `auth.oauth2.connection.open` | nein | nein | `nelvi.oauth2.connect` |
-| `auth.oauth2.connection.request` | nein | nein | `nelvi.oauth2.request` |
-| `auth.oauth2.connection.start` | nein | nein | `nelvi.oauth2.connect` |
-| `auth.oauth2.connection.stream` | nein | nein | `nelvi.oauth2.request` |
-| `auth.oauth2.connections` | ja | nein | `nelvi.oauth2.connect` |
-| `auth.oauth2.my-connections` | ja | nein | `nelvi.settings.read` |
-| `auth.oauth2.my-disconnect` | nein | nein | `nelvi.settings.write` |
-| `auth.oauth2.providers.manage.delete` | nein | nein | `nelvi.settings.write` |
-| `auth.oauth2.providers.manage.list` | ja | nein | `nelvi.settings.read` |
-| `auth.oauth2.providers.manage.save` | nein | nein | `nelvi.settings.write` |
-| `auth.oauth2.providers.manage.subject.bind` | nein | nein | `nelvi.settings.write` |
-| `auth.oauth2.providers.manage.subject.unbind` | nein | nein | `nelvi.settings.write` |
-| `background.status` | ja | nein | `nelvi.background.read` |
-| `bundles.disable` | nein | nein | `nelvi.bundles.manage` |
-| `bundles.enable` | nein | nein | `nelvi.bundles.manage` |
-| `bundles.install` | nein | nein | `nelvi.bundles.manage` |
-| `bundles.list` | ja | nein | `nelvi.bundles.read` |
-| `bundles.prepare` | nein | nein | `nelvi.bundles.manage`, `nelvi.files.use` |
-| `bundles.rollback` | nein | nein | `nelvi.bundles.manage` |
-| `bundles.uninstall` | nein | nein | `nelvi.bundles.manage` |
-| `commands.execute` | nein | ja | — |
-| `compose.domains.bind` | nein | nein | `nelvi.organizations.manage` |
-| `compose.domains.list` | ja | nein | `nelvi.organizations.manage` |
-| `compose.domains.remove` | nein | nein | `nelvi.organizations.manage` |
-| `compose.pages.archive` | nein | nein | `nelvi.organizations.manage` |
-| `compose.pages.create` | nein | nein | `nelvi.organizations.manage` |
-| `compose.pages.get` | ja | nein | `nelvi.organizations.read` |
-| `compose.pages.list` | ja | nein | `nelvi.organizations.read` |
-| `compose.pages.revisions` | ja | nein | `nelvi.organizations.read` |
-| `compose.pages.seo.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.pages.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.publications.list` | ja | nein | `nelvi.organizations.manage` |
-| `compose.publications.publish` | nein | nein | `nelvi.organizations.manage` |
-| `compose.publications.restore` | nein | nein | `nelvi.organizations.manage` |
-| `compose.publications.unpublish` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.archive` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.chrome.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.create` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.get` | ja | nein | `nelvi.organizations.read` |
-| `compose.sites.list` | ja | nein | `nelvi.organizations.read` |
-| `compose.sites.media.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.project.assign` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.templates.resolve` | ja | nein | `nelvi.organizations.read` |
-| `compose.sites.templates.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.theme.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.submissions.delete` | nein | nein | `nelvi.organizations.manage` |
-| `compose.submissions.list` | ja | nein | `nelvi.organizations.manage` |
-| `compose.templates.libraries.list` | ja | nein | `nelvi.organizations.read` |
-| `compose.templates.libraries.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.templates.projects.create` | nein | nein | `nelvi.organizations.manage` |
-| `compose.templates.revisions.list` | ja | nein | `nelvi.organizations.read` |
-| `compose.templates.revisions.restore` | nein | nein | `nelvi.organizations.manage` |
-| `entities.create` | nein | ja | — |
-| `entities.delete` | nein | ja | — |
-| `entities.get` | ja | ja | — |
-| `entities.query` | ja | ja | — |
-| `entities.update` | nein | ja | — |
-| `files.archive.list` | ja | ja | — |
-| `files.copy` | nein | ja | — |
-| `files.delete` | nein | ja | — |
-| `files.download.create` | nein | ja | — |
-| `files.folder.create` | nein | ja | — |
-| `files.grants.set` | nein | ja | — |
-| `files.list` | ja | ja | — |
-| `files.move` | nein | ja | — |
-| `files.quota` | ja | nein | `nelvi.files.use` |
-| `files.roots` | ja | ja | — |
-| `files.shared.children` | ja | ja | — |
-| `files.shares.set` | nein | ja | — |
-| `files.shares.targets` | ja | ja | — |
-| `files.stat` | ja | ja | — |
-| `files.status` | ja | ja | — |
-| `files.upload.create` | nein | ja | — |
-| `files.versions.list` | ja | ja | — |
-| `files.versions.restore` | nein | ja | — |
-| `groups.create` | nein | nein | `nelvi.groups.manage` |
-| `groups.delete` | nein | nein | `nelvi.groups.manage` |
-| `groups.list` | ja | nein | `nelvi.groups.manage` |
-| `groups.update` | nein | nein | `nelvi.groups.manage` |
-| `jobs.cancel` | nein | ja | — |
-| `jobs.clear-terminal` | nein | nein | `nelvi.jobs.manage` |
-| `jobs.get` | ja | ja | — |
-| `jobs.list` | ja | nein | `nelvi.jobs.read` |
-| `jobs.remove` | nein | nein | `nelvi.jobs.manage` |
-| `jobs.retry` | nein | nein | `nelvi.jobs.manage` |
-| `jobs.status` | ja | nein | `nelvi.jobs.read` |
-| `nar.addons.api.call` | nein | ja | — |
-| `nar.addons.command.execute` | nein | ja | — |
-| `nar.addons.list` | ja | nein | `nelvi.addons.read` |
-| `nar.artifacts.capabilities` | ja | nein | `nelvi.bundles.read` |
-| `nar.artifacts.inspect` | ja | nein | `nelvi.bundles.manage`, `nelvi.files.use` |
-| `nar.artifacts.install` | nein | nein | `nelvi.bundles.manage`, `nelvi.files.use` |
-| `nar.bundles.disable` | nein | nein | `nelvi.bundles.manage` |
-| `nar.bundles.enable` | nein | nein | `nelvi.bundles.manage` |
-| `nar.bundles.install` | nein | nein | `nelvi.bundles.manage`, `nelvi.files.use` |
-| `nar.bundles.list` | ja | nein | `nelvi.bundles.read` |
-| `nar.bundles.uninstall` | nein | nein | `nelvi.bundles.manage` |
-| `nar.components.list` | ja | nein | `nelvi.bundles.read` |
-| `nar.event-subscriptions.list` | ja | nein | `nelvi.background.read` |
-| `nar.inbox.inspect` | ja | nein | `nelvi.bundles.manage` |
-| `nar.inbox.install` | nein | nein | `nelvi.bundles.manage` |
-| `nar.inbox.list` | ja | nein | `nelvi.bundles.manage` |
-| `nar.installations.diagnose` | ja | nein | `nelvi.bundles.read` |
-| `nar.installations.disable` | nein | nein | `nelvi.bundles.manage` |
-| `nar.installations.enable` | nein | nein | `nelvi.bundles.manage` |
-| `nar.installations.get` | ja | nein | `nelvi.bundles.read` |
-| `nar.installations.list` | ja | nein | `nelvi.bundles.read` |
-| `nar.installations.rollback` | nein | nein | `nelvi.bundles.manage` |
-| `nar.installations.uninstall` | nein | nein | `nelvi.bundles.manage` |
-| `nar.native-images.list` | ja | nein | `nelvi.bundles.manage` |
-| `nar.native-install-jobs.list` | ja | nein | `nelvi.bundles.manage` |
-| `nar.schedules.list` | ja | nein | `nelvi.background.read` |
-| `nar.services.config.get` | ja | nein | `nelvi.organizations.read` |
-| `nar.services.config.set` | nein | nein | `nelvi.organizations.manage` |
-| `nar.services.inspect` | ja | nein | `nelvi.background.read` |
-| `nar.services.list` | ja | nein | `nelvi.background.read` |
-| `nar.services.logs` | ja | nein | `nelvi.platform.manage` |
-| `nar.services.restart` | nein | nein | `nelvi.platform.manage` |
-| `nar.services.secrets.bind` | nein | nein | `nelvi.organizations.manage`, `nelvi.secrets.manage` |
-| `nar.services.secrets.bindings` | ja | nein | `nelvi.organizations.read`, `nelvi.secrets.read` |
-| `nar.services.start` | nein | nein | `nelvi.platform.manage` |
-| `nar.services.stop` | nein | nein | `nelvi.platform.manage` |
-| `nar.workers.list` | ja | nein | `nelvi.background.read` |
-| `nar.workers.start` | nein | ja | — |
-| `network.audit.list` | ja | nein | `nelvi.network.read` |
-| `network.request` | nein | ja | — |
-| `network.status` | ja | nein | `nelvi.network.read` |
-| `organizations.archive` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.assignments.list` | ja | nein | `nelvi.organizations.manage` |
-| `organizations.branding.get` | ja | nein | `nelvi.organizations.read` |
-| `organizations.branding.update` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.bundles.assign` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.bundles.audience.set` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.bundles.list` | ja | nein | `nelvi.organizations.read` |
-| `organizations.bundles.unassign` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.create` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.delete` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.domains.access.update` | nein | nein | — |
-| `organizations.domains.audience.options` | ja | nein | — |
-| `organizations.domains.available-for-compose` | ja | nein | — |
-| `organizations.domains.delegations.list` | ja | nein | — |
-| `organizations.domains.delegations.set` | nein | nein | — |
-| `organizations.domains.delete` | nein | nein | — |
-| `organizations.domains.list` | ja | nein | — |
-| `organizations.domains.save` | nein | nein | — |
-| `organizations.domains.verify` | nein | nein | — |
-| `organizations.groups.create` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.groups.delete` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.groups.list` | ja | nein | `nelvi.organizations.read` |
-| `organizations.groups.update` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.hierarchy` | ja | nein | `nelvi.organizations.read` |
-| `organizations.list` | ja | nein | `nelvi.organizations.read` |
-| `organizations.me` | ja | nein | `nelvi.organizations.read` |
-| `organizations.migration.report` | ja | nein | `nelvi.organizations.manage` |
-| `organizations.move` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.path` | ja | nein | `nelvi.organizations.read` |
-| `organizations.permissions.list` | ja | nein | `nelvi.organizations.read` |
-| `organizations.restore` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.storage.list` | ja | nein | `nelvi.organizations.read` |
-| `organizations.storage.set` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.update` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.users.assignment.update` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.users.create` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.users.delete` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.users.list` | ja | nein | `nelvi.organizations.manage` |
-| `organizations.users.password` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.users.update` | nein | nein | `nelvi.organizations.manage` |
-| `permissions.catalog` | ja | nein | `nelvi.groups.manage` |
-| `registry.reload` | nein | nein | `nelvi.registry.reload` |
-| `registry.snapshot` | ja | nein | `nelvi.registry.read` |
-| `repositories.add` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.catalog` | ja | nein | `nelvi.repositories.read` |
-| `repositories.install` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.list` | ja | nein | `nelvi.repositories.read` |
-| `repositories.refresh` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.remove` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.sync-status` | ja | nein | `nelvi.repositories.read` |
-| `repositories.trust-key` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.trust-policy` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.untrust-key` | nein | nein | `nelvi.repositories.manage` |
-| `runtime.native.admin.action` | nein | nein | `nelvi.runtime.manage` |
-| `runtime.native.admin.diagnostics` | ja | nein | `nelvi.runtime.manage` |
-| `runtime.native.admin.diagnostics.raw` | ja | nein | `nelvi.runtime.manage`, `nelvi.platform.manage` |
-| `runtime.native.quota.get` | ja | nein | `nelvi.runtime.manage` |
-| `runtime.native.quota.set` | nein | nein | `nelvi.runtime.manage` |
-| `runtime.providers.list` | ja | nein | `nelvi.runtime.use` |
-| `runtime.providers.resolve` | ja | nein | `nelvi.runtime.use` |
-| `runtime.sessions.attach` | nein | nein | `nelvi.runtime.use` |
-| `runtime.sessions.create` | nein | nein | `nelvi.runtime.use` |
-| `runtime.sessions.get` | ja | nein | `nelvi.runtime.use` |
-| `runtime.sessions.list` | ja | nein | `nelvi.runtime.use` |
-| `runtime.sessions.resize` | nein | nein | `nelvi.runtime.use` |
-| `runtime.sessions.start` | nein | nein | `nelvi.runtime.use` |
-| `runtime.sessions.suspend` | nein | nein | `nelvi.runtime.use` |
-| `runtime.sessions.terminate` | nein | nein | `nelvi.runtime.use` |
-| `schemas.get` | ja | nein | `nelvi.registry.read` |
-| `schemas.list` | ja | nein | `nelvi.registry.read` |
-| `secrets.audit.list` | ja | nein | `nelvi.secrets.read`, `nelvi.audit.read` |
-| `secrets.create` | nein | nein | `nelvi.secrets.manage` |
-| `secrets.delete` | nein | nein | `nelvi.secrets.manage` |
-| `secrets.list` | ja | nein | `nelvi.secrets.read` |
-| `secrets.rotate` | nein | nein | `nelvi.secrets.manage` |
-| `secrets.status` | ja | nein | `nelvi.secrets.read` |
-| `secrets.update` | nein | nein | `nelvi.secrets.manage` |
-| `service-accounts.create` | nein | nein | `nelvi.serviceAccounts.manage` |
-| `service-accounts.delete` | nein | nein | `nelvi.serviceAccounts.manage` |
-| `service-accounts.list` | ja | nein | `nelvi.serviceAccounts.manage` |
-| `service-accounts.update` | nein | nein | `nelvi.serviceAccounts.manage` |
-| `sessions.list` | ja | nein | `nelvi.sessions.manage` |
-| `sessions.revoke` | nein | nein | `nelvi.sessions.manage` |
-| `sessions.revoke-all` | nein | nein | `nelvi.sessions.manage` |
-| `settings.get` | ja | ja | — |
-| `settings.update` | nein | ja | — |
-| `storage.accessible.list` | ja | nein | `nelvi.files.use` |
-| `storage.assignments.create` | nein | nein | `nelvi.organizations.manage` |
-| `storage.assignments.list` | ja | nein | `nelvi.organizations.read` |
-| `storage.assignments.options` | ja | nein | `nelvi.organizations.read` |
-| `storage.assignments.revoke` | nein | nein | `nelvi.organizations.manage` |
-| `storage.groups.delete` | nein | nein | `nelvi.organizations.manage` |
-| `storage.groups.list` | ja | nein | `nelvi.organizations.read` |
-| `storage.groups.save` | nein | nein | `nelvi.organizations.manage` |
-| `storage.groups.source.add` | nein | nein | `nelvi.organizations.manage` |
-| `storage.groups.source.remove` | nein | nein | `nelvi.organizations.manage` |
-| `storage.primary.list` | ja | nein | `nelvi.organizations.read` |
-| `storage.primary.set` | nein | nein | `nelvi.organizations.manage` |
-| `storage.sources.delete` | nein | nein | `nelvi.organizations.manage` |
-| `storage.sources.groupable` | ja | nein | `nelvi.organizations.read` |
-| `storage.sources.list` | ja | nein | `nelvi.organizations.read` |
-| `storage.sources.save` | nein | nein | `nelvi.organizations.manage` |
-| `storage.sources.test` | nein | nein | `nelvi.organizations.manage` |
-| `system.activity.snapshot` | ja | nein | `nelvi.system.read` |
-| `system.api.describe` | ja | nein | — |
-| `system.cluster` | ja | nein | `nelvi.system.read` |
-| `system.health.probe` | ja | nein | `nelvi.system.read` |
-| `system.info` | ja | nein | `nelvi.system.read` |
-| `system.observability` | ja | nein | `nelvi.system.read` |
-| `system.performance.snapshot` | ja | nein | `nelvi.system.read` |
-| `system.performance.subscribe` | ja | nein | `nelvi.system.read` |
-| `system.performance.unsubscribe` | ja | nein | `nelvi.system.read` |
-| `system.ping` | ja | nein | — |
-| `system.recovery` | ja | nein | `nelvi.system.read` |
-| `system.tests.catalog` | ja | nein | `nelvi.system.read` |
-| `system.tests.run` | ja | nein | `nelvi.system.read` |
-| `terminal.session.action.respond` | nein | ja | — |
-| `terminal.session.close` | nein | ja | — |
-| `terminal.session.open` | nein | ja | — |
-| `terminal.session.resize` | nein | ja | — |
-| `terminal.session.restore` | nein | ja | — |
-| `terminal.session.write` | nein | ja | — |
-| `tokens.create` | nein | nein | `nelvi.tokens.manage` |
-| `tokens.list` | ja | nein | `nelvi.tokens.manage` |
-| `tokens.revoke` | nein | nein | `nelvi.tokens.manage` |
-| `users.create` | nein | nein | `nelvi.users.manage` |
-| `users.delete` | nein | nein | `nelvi.users.manage` |
-| `users.list` | ja | nein | `nelvi.users.manage` |
-| `users.organization.move` | nein | nein | `nelvi.users.manage` |
-| `users.organizations.list` | ja | nein | `nelvi.users.manage` |
-| `users.password` | nein | nein | `nelvi.users.manage` |
-| `users.update` | nein | nein | `nelvi.users.manage` |
-| `wallpapers.unsplash.search` | ja | nein | `nelvi.settings.read` |
-| `wallpapers.unsplash.select` | nein | nein | `nelvi.settings.write` |
-| `wallpapers.unsplash.status` | ja | nein | `nelvi.settings.read` |
+| `addons.audit.list` | yes | no | `nelvi.addons.read`, `nelvi.audit.read` |
+| `addons.health` | yes | no | `nelvi.addons.read` |
+| `addons.status` | yes | no | `nelvi.addons.read` |
+| `apps.catalog` | yes | no | — |
+| `apps.services.invoke` | no | yes | — |
+| `apps.services.prepare` | no | yes | — |
+| `audit.commands.list` | yes | no | `nelvi.audit.read` |
+| `auth.oauth2.connection.disconnect` | no | no | `nelvi.oauth2.connect` |
+| `auth.oauth2.connection.open` | no | no | `nelvi.oauth2.connect` |
+| `auth.oauth2.connection.request` | no | no | `nelvi.oauth2.request` |
+| `auth.oauth2.connection.start` | no | no | `nelvi.oauth2.connect` |
+| `auth.oauth2.connection.stream` | no | no | `nelvi.oauth2.request` |
+| `auth.oauth2.connections` | yes | no | `nelvi.oauth2.connect` |
+| `auth.oauth2.my-connections` | yes | no | `nelvi.settings.read` |
+| `auth.oauth2.my-disconnect` | no | no | `nelvi.settings.write` |
+| `auth.oauth2.providers.manage.delete` | no | no | `nelvi.settings.write` |
+| `auth.oauth2.providers.manage.list` | yes | no | `nelvi.settings.read` |
+| `auth.oauth2.providers.manage.save` | no | no | `nelvi.settings.write` |
+| `auth.oauth2.providers.manage.subject.bind` | no | no | `nelvi.settings.write` |
+| `auth.oauth2.providers.manage.subject.unbind` | no | no | `nelvi.settings.write` |
+| `background.status` | yes | no | `nelvi.background.read` |
+| `bundles.disable` | no | no | `nelvi.bundles.manage` |
+| `bundles.enable` | no | no | `nelvi.bundles.manage` |
+| `bundles.install` | no | no | `nelvi.bundles.manage` |
+| `bundles.list` | yes | no | `nelvi.bundles.read` |
+| `bundles.prepare` | no | no | `nelvi.bundles.manage`, `nelvi.files.use` |
+| `bundles.rollback` | no | no | `nelvi.bundles.manage` |
+| `bundles.uninstall` | no | no | `nelvi.bundles.manage` |
+| `commands.execute` | no | yes | — |
+| `compose.domains.bind` | no | no | `nelvi.organizations.manage` |
+| `compose.domains.list` | yes | no | `nelvi.organizations.manage` |
+| `compose.domains.remove` | no | no | `nelvi.organizations.manage` |
+| `compose.pages.archive` | no | no | `nelvi.organizations.manage` |
+| `compose.pages.create` | no | no | `nelvi.organizations.manage` |
+| `compose.pages.get` | yes | no | `nelvi.organizations.read` |
+| `compose.pages.list` | yes | no | `nelvi.organizations.read` |
+| `compose.pages.revisions` | yes | no | `nelvi.organizations.read` |
+| `compose.pages.seo.update` | no | no | `nelvi.organizations.manage` |
+| `compose.pages.update` | no | no | `nelvi.organizations.manage` |
+| `compose.publications.list` | yes | no | `nelvi.organizations.manage` |
+| `compose.publications.publish` | no | no | `nelvi.organizations.manage` |
+| `compose.publications.restore` | no | no | `nelvi.organizations.manage` |
+| `compose.publications.unpublish` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.archive` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.chrome.update` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.create` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.get` | yes | no | `nelvi.organizations.read` |
+| `compose.sites.list` | yes | no | `nelvi.organizations.read` |
+| `compose.sites.media.update` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.project.assign` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.templates.resolve` | yes | no | `nelvi.organizations.read` |
+| `compose.sites.templates.update` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.theme.update` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.update` | no | no | `nelvi.organizations.manage` |
+| `compose.submissions.delete` | no | no | `nelvi.organizations.manage` |
+| `compose.submissions.list` | yes | no | `nelvi.organizations.manage` |
+| `compose.templates.libraries.list` | yes | no | `nelvi.organizations.read` |
+| `compose.templates.libraries.update` | no | no | `nelvi.organizations.manage` |
+| `compose.templates.projects.create` | no | no | `nelvi.organizations.manage` |
+| `compose.templates.revisions.list` | yes | no | `nelvi.organizations.read` |
+| `compose.templates.revisions.restore` | no | no | `nelvi.organizations.manage` |
+| `entities.create` | no | yes | — |
+| `entities.delete` | no | yes | — |
+| `entities.get` | yes | yes | — |
+| `entities.query` | yes | yes | — |
+| `entities.update` | no | yes | — |
+| `files.archive.list` | yes | yes | — |
+| `files.copy` | no | yes | — |
+| `files.delete` | no | yes | — |
+| `files.download.create` | no | yes | — |
+| `files.folder.create` | no | yes | — |
+| `files.grants.set` | no | yes | — |
+| `files.list` | yes | yes | — |
+| `files.move` | no | yes | — |
+| `files.quota` | yes | no | `nelvi.files.use` |
+| `files.roots` | yes | yes | — |
+| `files.shared.children` | yes | yes | — |
+| `files.shares.set` | no | yes | — |
+| `files.shares.targets` | yes | yes | — |
+| `files.stat` | yes | yes | — |
+| `files.status` | yes | yes | — |
+| `files.upload.create` | no | yes | — |
+| `files.versions.list` | yes | yes | — |
+| `files.versions.restore` | no | yes | — |
+| `groups.create` | no | no | `nelvi.groups.manage` |
+| `groups.delete` | no | no | `nelvi.groups.manage` |
+| `groups.list` | yes | no | `nelvi.groups.manage` |
+| `groups.update` | no | no | `nelvi.groups.manage` |
+| `jobs.cancel` | no | yes | — |
+| `jobs.clear-terminal` | no | no | `nelvi.jobs.manage` |
+| `jobs.get` | yes | yes | — |
+| `jobs.list` | yes | no | `nelvi.jobs.read` |
+| `jobs.remove` | no | no | `nelvi.jobs.manage` |
+| `jobs.retry` | no | no | `nelvi.jobs.manage` |
+| `jobs.status` | yes | no | `nelvi.jobs.read` |
+| `nar.addons.api.call` | no | yes | — |
+| `nar.addons.command.execute` | no | yes | — |
+| `nar.addons.list` | yes | no | `nelvi.addons.read` |
+| `nar.artifacts.capabilities` | yes | no | `nelvi.bundles.read` |
+| `nar.artifacts.inspect` | yes | no | `nelvi.bundles.manage`, `nelvi.files.use` |
+| `nar.artifacts.install` | no | no | `nelvi.bundles.manage`, `nelvi.files.use` |
+| `nar.bundles.disable` | no | no | `nelvi.bundles.manage` |
+| `nar.bundles.enable` | no | no | `nelvi.bundles.manage` |
+| `nar.bundles.install` | no | no | `nelvi.bundles.manage`, `nelvi.files.use` |
+| `nar.bundles.list` | yes | no | `nelvi.bundles.read` |
+| `nar.bundles.uninstall` | no | no | `nelvi.bundles.manage` |
+| `nar.components.list` | yes | no | `nelvi.bundles.read` |
+| `nar.event-subscriptions.list` | yes | no | `nelvi.background.read` |
+| `nar.inbox.inspect` | yes | no | `nelvi.bundles.manage` |
+| `nar.inbox.install` | no | no | `nelvi.bundles.manage` |
+| `nar.inbox.list` | yes | no | `nelvi.bundles.manage` |
+| `nar.installations.diagnose` | yes | no | `nelvi.bundles.read` |
+| `nar.installations.disable` | no | no | `nelvi.bundles.manage` |
+| `nar.installations.enable` | no | no | `nelvi.bundles.manage` |
+| `nar.installations.get` | yes | no | `nelvi.bundles.read` |
+| `nar.installations.list` | yes | no | `nelvi.bundles.read` |
+| `nar.installations.rollback` | no | no | `nelvi.bundles.manage` |
+| `nar.installations.uninstall` | no | no | `nelvi.bundles.manage` |
+| `nar.native-images.list` | yes | no | `nelvi.bundles.manage` |
+| `nar.native-install-jobs.list` | yes | no | `nelvi.bundles.manage` |
+| `nar.schedules.list` | yes | no | `nelvi.background.read` |
+| `nar.services.config.get` | yes | no | `nelvi.organizations.read` |
+| `nar.services.config.set` | no | no | `nelvi.organizations.manage` |
+| `nar.services.inspect` | yes | no | `nelvi.background.read` |
+| `nar.services.list` | yes | no | `nelvi.background.read` |
+| `nar.services.logs` | yes | no | `nelvi.platform.manage` |
+| `nar.services.restart` | no | no | `nelvi.platform.manage` |
+| `nar.services.secrets.bind` | no | no | `nelvi.organizations.manage`, `nelvi.secrets.manage` |
+| `nar.services.secrets.bindings` | yes | no | `nelvi.organizations.read`, `nelvi.secrets.read` |
+| `nar.services.start` | no | no | `nelvi.platform.manage` |
+| `nar.services.stop` | no | no | `nelvi.platform.manage` |
+| `nar.workers.list` | yes | no | `nelvi.background.read` |
+| `nar.workers.start` | no | yes | — |
+| `network.audit.list` | yes | no | `nelvi.network.read` |
+| `network.request` | no | yes | — |
+| `network.status` | yes | no | `nelvi.network.read` |
+| `organizations.archive` | no | no | `nelvi.organizations.manage` |
+| `organizations.assignments.list` | yes | no | `nelvi.organizations.manage` |
+| `organizations.branding.get` | yes | no | `nelvi.organizations.read` |
+| `organizations.branding.update` | no | no | `nelvi.organizations.manage` |
+| `organizations.bundles.assign` | no | no | `nelvi.organizations.manage` |
+| `organizations.bundles.audience.set` | no | no | `nelvi.organizations.manage` |
+| `organizations.bundles.list` | yes | no | `nelvi.organizations.read` |
+| `organizations.bundles.unassign` | no | no | `nelvi.organizations.manage` |
+| `organizations.create` | no | no | `nelvi.organizations.manage` |
+| `organizations.delete` | no | no | `nelvi.organizations.manage` |
+| `organizations.domains.access.update` | no | no | — |
+| `organizations.domains.audience.options` | yes | no | — |
+| `organizations.domains.available-for-compose` | yes | no | — |
+| `organizations.domains.delegations.list` | yes | no | — |
+| `organizations.domains.delegations.set` | no | no | — |
+| `organizations.domains.delete` | no | no | — |
+| `organizations.domains.list` | yes | no | — |
+| `organizations.domains.save` | no | no | — |
+| `organizations.domains.verify` | no | no | — |
+| `organizations.groups.create` | no | no | `nelvi.organizations.manage` |
+| `organizations.groups.delete` | no | no | `nelvi.organizations.manage` |
+| `organizations.groups.list` | yes | no | `nelvi.organizations.read` |
+| `organizations.groups.update` | no | no | `nelvi.organizations.manage` |
+| `organizations.hierarchy` | yes | no | `nelvi.organizations.read` |
+| `organizations.list` | yes | no | `nelvi.organizations.read` |
+| `organizations.me` | yes | no | `nelvi.organizations.read` |
+| `organizations.migration.report` | yes | no | `nelvi.organizations.manage` |
+| `organizations.move` | no | no | `nelvi.organizations.manage` |
+| `organizations.path` | yes | no | `nelvi.organizations.read` |
+| `organizations.permissions.list` | yes | no | `nelvi.organizations.read` |
+| `organizations.restore` | no | no | `nelvi.organizations.manage` |
+| `organizations.storage.list` | yes | no | `nelvi.organizations.read` |
+| `organizations.storage.set` | no | no | `nelvi.organizations.manage` |
+| `organizations.update` | no | no | `nelvi.organizations.manage` |
+| `organizations.users.assignment.update` | no | no | `nelvi.organizations.manage` |
+| `organizations.users.create` | no | no | `nelvi.organizations.manage` |
+| `organizations.users.delete` | no | no | `nelvi.organizations.manage` |
+| `organizations.users.list` | yes | no | `nelvi.organizations.manage` |
+| `organizations.users.password` | no | no | `nelvi.organizations.manage` |
+| `organizations.users.update` | no | no | `nelvi.organizations.manage` |
+| `permissions.catalog` | yes | no | `nelvi.groups.manage` |
+| `registry.reload` | no | no | `nelvi.registry.reload` |
+| `registry.snapshot` | yes | no | `nelvi.registry.read` |
+| `repositories.add` | no | no | `nelvi.repositories.manage` |
+| `repositories.catalog` | yes | no | `nelvi.repositories.read` |
+| `repositories.install` | no | no | `nelvi.repositories.manage` |
+| `repositories.list` | yes | no | `nelvi.repositories.read` |
+| `repositories.refresh` | no | no | `nelvi.repositories.manage` |
+| `repositories.remove` | no | no | `nelvi.repositories.manage` |
+| `repositories.sync-status` | yes | no | `nelvi.repositories.read` |
+| `repositories.trust-key` | no | no | `nelvi.repositories.manage` |
+| `repositories.trust-policy` | no | no | `nelvi.repositories.manage` |
+| `repositories.untrust-key` | no | no | `nelvi.repositories.manage` |
+| `runtime.native.admin.action` | no | no | `nelvi.runtime.manage` |
+| `runtime.native.admin.diagnostics` | yes | no | `nelvi.runtime.manage` |
+| `runtime.native.admin.diagnostics.raw` | yes | no | `nelvi.runtime.manage`, `nelvi.platform.manage` |
+| `runtime.native.quota.get` | yes | no | `nelvi.runtime.manage` |
+| `runtime.native.quota.set` | no | no | `nelvi.runtime.manage` |
+| `runtime.providers.list` | yes | no | `nelvi.runtime.use` |
+| `runtime.providers.resolve` | yes | no | `nelvi.runtime.use` |
+| `runtime.sessions.attach` | no | no | `nelvi.runtime.use` |
+| `runtime.sessions.create` | no | no | `nelvi.runtime.use` |
+| `runtime.sessions.get` | yes | no | `nelvi.runtime.use` |
+| `runtime.sessions.list` | yes | no | `nelvi.runtime.use` |
+| `runtime.sessions.resize` | no | no | `nelvi.runtime.use` |
+| `runtime.sessions.start` | no | no | `nelvi.runtime.use` |
+| `runtime.sessions.suspend` | no | no | `nelvi.runtime.use` |
+| `runtime.sessions.terminate` | no | no | `nelvi.runtime.use` |
+| `schemas.get` | yes | no | `nelvi.registry.read` |
+| `schemas.list` | yes | no | `nelvi.registry.read` |
+| `secrets.audit.list` | yes | no | `nelvi.secrets.read`, `nelvi.audit.read` |
+| `secrets.create` | no | no | `nelvi.secrets.manage` |
+| `secrets.delete` | no | no | `nelvi.secrets.manage` |
+| `secrets.list` | yes | no | `nelvi.secrets.read` |
+| `secrets.rotate` | no | no | `nelvi.secrets.manage` |
+| `secrets.status` | yes | no | `nelvi.secrets.read` |
+| `secrets.update` | no | no | `nelvi.secrets.manage` |
+| `service-accounts.create` | no | no | `nelvi.serviceAccounts.manage` |
+| `service-accounts.delete` | no | no | `nelvi.serviceAccounts.manage` |
+| `service-accounts.list` | yes | no | `nelvi.serviceAccounts.manage` |
+| `service-accounts.update` | no | no | `nelvi.serviceAccounts.manage` |
+| `sessions.list` | yes | no | `nelvi.sessions.manage` |
+| `sessions.revoke` | no | no | `nelvi.sessions.manage` |
+| `sessions.revoke-all` | no | no | `nelvi.sessions.manage` |
+| `settings.get` | yes | yes | — |
+| `settings.update` | no | yes | — |
+| `storage.accessible.list` | yes | no | `nelvi.files.use` |
+| `storage.assignments.create` | no | no | `nelvi.organizations.manage` |
+| `storage.assignments.list` | yes | no | `nelvi.organizations.read` |
+| `storage.assignments.options` | yes | no | `nelvi.organizations.read` |
+| `storage.assignments.revoke` | no | no | `nelvi.organizations.manage` |
+| `storage.groups.delete` | no | no | `nelvi.organizations.manage` |
+| `storage.groups.list` | yes | no | `nelvi.organizations.read` |
+| `storage.groups.save` | no | no | `nelvi.organizations.manage` |
+| `storage.groups.source.add` | no | no | `nelvi.organizations.manage` |
+| `storage.groups.source.remove` | no | no | `nelvi.organizations.manage` |
+| `storage.primary.list` | yes | no | `nelvi.organizations.read` |
+| `storage.primary.set` | no | no | `nelvi.organizations.manage` |
+| `storage.sources.delete` | no | no | `nelvi.organizations.manage` |
+| `storage.sources.groupable` | yes | no | `nelvi.organizations.read` |
+| `storage.sources.list` | yes | no | `nelvi.organizations.read` |
+| `storage.sources.save` | no | no | `nelvi.organizations.manage` |
+| `storage.sources.test` | no | no | `nelvi.organizations.manage` |
+| `system.activity.snapshot` | yes | no | `nelvi.system.read` |
+| `system.api.describe` | yes | no | — |
+| `system.cluster` | yes | no | `nelvi.system.read` |
+| `system.health.probe` | yes | no | `nelvi.system.read` |
+| `system.info` | yes | no | `nelvi.system.read` |
+| `system.observability` | yes | no | `nelvi.system.read` |
+| `system.performance.snapshot` | yes | no | `nelvi.system.read` |
+| `system.performance.subscribe` | yes | no | `nelvi.system.read` |
+| `system.performance.unsubscribe` | yes | no | `nelvi.system.read` |
+| `system.ping` | yes | no | — |
+| `system.recovery` | yes | no | `nelvi.system.read` |
+| `system.tests.catalog` | yes | no | `nelvi.system.read` |
+| `system.tests.run` | yes | no | `nelvi.system.read` |
+| `terminal.session.action.respond` | no | yes | — |
+| `terminal.session.close` | no | yes | — |
+| `terminal.session.open` | no | yes | — |
+| `terminal.session.resize` | no | yes | — |
+| `terminal.session.restore` | no | yes | — |
+| `terminal.session.write` | no | yes | — |
+| `tokens.create` | no | no | `nelvi.tokens.manage` |
+| `tokens.list` | yes | no | `nelvi.tokens.manage` |
+| `tokens.revoke` | no | no | `nelvi.tokens.manage` |
+| `users.create` | no | no | `nelvi.users.manage` |
+| `users.delete` | no | no | `nelvi.users.manage` |
+| `users.list` | yes | no | `nelvi.users.manage` |
+| `users.organization.move` | no | no | `nelvi.users.manage` |
+| `users.organizations.list` | yes | no | `nelvi.users.manage` |
+| `users.password` | no | no | `nelvi.users.manage` |
+| `users.update` | no | no | `nelvi.users.manage` |
+| `wallpapers.unsplash.search` | yes | no | `nelvi.settings.read` |
+| `wallpapers.unsplash.select` | no | no | `nelvi.settings.write` |
+| `wallpapers.unsplash.status` | yes | no | `nelvi.settings.read` |
 <!-- END GENERATED:CORE-APP-METHODS -->
 
-Quellcode-Bezug (internes Monorepo): `src/backend/internal/server/method_registry.go`, `src/backend/internal/server/server.go`.
+Source reference (internal monorepo): `src/backend/internal/server/method_registry.go`, `src/backend/internal/server/server.go`.
 
 ### Core release identity
 
@@ -847,25 +859,27 @@ The Workspace Developer Console is opened from the command palette or with Ctrl+
 <!-- SOURCE: docs/ORGANIZATIONS.md -->
 
 
-# Nelvi 1.0.0 – Organisations- und Mandantenmodell
+**English** · [Deutsch](ORGANIZATIONS.de.md) · [简体中文](ORGANIZATIONS.zh-CN.md)
 
-## Direkte Zuordnung
+# Nelvi 1.0.0 – Organization and tenant model
 
-Jede menschliche oder technische Identität hat **genau eine direkte Organisationszuweisung** (Home-Organisation). Sie kann in ihrer eigenen aktiven Organisation und – bei gültiger Freigabe – in **untergeordneten** Organisationen arbeiten. Eltern-, Geschwister- und fremde Zweige sind nicht automatisch erreichbar.
+## Direct assignment
 
-Der Systemstamm hat die Kennung `org-default`. Ein Systemadministrator, dessen direkte Zuordnung dort liegt, kann grundsätzlich die untergeordneten Organisationen erreichen. Der Administratorstatus eines Benutzers mit anderer Home-Organisation erweitert dessen Mandantengrenze **nicht** nach oben.
+Every human or technical identity has **exactly one direct organization assignment** (home organization). It can work in its own active organization and – with a valid release – in **subordinate** organizations. Parent, sibling and unrelated branches are not reachable automatically.
 
-## Aktive Organisation
+The system root has the identifier `org-default`. A system administrator whose direct assignment is there can in principle reach the subordinate organizations. The administrator status of a user with a different home organization does **not** extend that user's tenant boundary upwards.
 
-Die aktuelle Organisation wird im Session-Kontext verwaltet. Die Datenbereiche von Dateien, Secrets, Entities, Jobs und Benachrichtigungen sind an den aktiven Mandanten gebunden. Zugriff auf Daten einer anderen erlaubten untergeordneten Organisation erfordert daher einen expliziten Kontextwechsel – die bloße Sichtbarkeit im Organisationsbaum ist kein globaler Datenzugriff.
+## Active organization
 
-## Organisationswechsel und Benutzerumzug
+The current organization is kept in the session context. The data areas of files, secrets, entities, jobs and notifications are bound to the active tenant. Access to data of another permitted subordinate organization therefore requires an explicit context switch – mere visibility in the organization tree is no global data access.
 
-Die direkte Zuweisung wird bei einem Benutzerumzug ersetzt; es gibt keine reguläre parallele Mehrfachzuordnung. Die Umzugslogik schützt Organisationsadministrator-Sonderfälle und gleicht aktive Sessions an den neuen Berechtigungsbereich an. Historische Arbeitsbereich-Sitzungen aus zuvor erreichbaren Mandanten werden nicht stillschweigend in einen anderen Mandanten übertragen.
+## Organization change and moving users
 
-Organisationsbasierte App-Sichtbarkeit hängt zusätzlich von App-Installation, Aktivierung, Organisationszuweisungen, Zielgruppen und Launch-Berechtigungen ab.
+The direct assignment is replaced when a user is moved; there is no regular parallel multiple assignment. The move logic protects special cases of organization administrators and aligns active sessions with the new permission scope. Historical workspace sessions from previously reachable tenants are not silently carried over into another tenant.
 
-Quellcode-Bezug (internes Monorepo): `src/backend/internal/store/organizations.go`, `src/backend/internal/server/organizations.go`, `src/backend/internal/server/organization_app_audience_test.go`.
+Organization-based app visibility also depends on app installation, activation, organization assignments, audiences and launch permissions.
+
+Source reference (internal monorepo): `src/backend/internal/store/organizations.go`, `src/backend/internal/server/organizations.go`, `src/backend/internal/server/organization_app_audience_test.go`.
 
 
 ---
@@ -873,34 +887,36 @@ Quellcode-Bezug (internes Monorepo): `src/backend/internal/store/organizations.g
 <!-- SOURCE: docs/PERMISSIONS.md -->
 
 
-# Nelvi 1.0.0 – Berechtigungen und Sicherheitsgrenzen
+**English** · [Deutsch](PERMISSIONS.de.md) · [简体中文](PERMISSIONS.zh-CN.md)
 
-## Mehrere unabhängige Prüfungen
+# Nelvi 1.0.0 – Permissions and security boundaries
 
-Für die Sichtbarkeit und Nutzung einer App sind **Paketstatus**, **Organisationsfreigabe/Zielgruppe**, **Benutzerberechtigungen** und die **Berechtigung der konkreten API-Operation** relevant. Diese Prüfungen sind nicht austauschbar. Die Installation eines Pakets ist weder seine organisationsweite Freigabe noch eine Erlaubnis, beliebige API-Aufrufe auszuführen.
+## Several independent checks
 
-- Das Manifest benennt die benötigten Permissions und optional eine `launchPermission` für Katalogsichtbarkeit/Start.
-- Der Core definiert pro Methode `appCallable`, optionale statische `permissions` und gegebenenfalls `dynamicPermission`.
-- Dynamische Methoden (beispielsweise `entities.*`, `files.*` und `settings.*`) prüfen Ressource und Mandantenkontext zusätzlich.
-- Die Mandantengrenze bleibt auf die direkte Organisation und ihre erlaubten Nachkommen beschränkt. Ein global klingendes Management-Recht gibt keinen automatischen Zugriff auf andere Mandantenzweige.
+Whether an app is visible and usable depends on the **package state**, the **organization release/audience**, the **user permissions** and the **permission of the specific API operation**. These checks are not interchangeable. Installing a package is neither its organization-wide release nor permission to make arbitrary API calls.
 
-## Service-Capabilities
+- The manifest names the required permissions and optionally a `launchPermission` for catalog visibility and start.
+- The Core defines per method `appCallable`, optional static `permissions` and, where needed, `dynamicPermission`.
+- Dynamic methods (for example `entities.*`, `files.*` and `settings.*`) also check the resource and the tenant context.
+- The tenant boundary stays limited to the direct organization and its permitted descendants. A management right that sounds global gives no automatic access to other tenant branches.
 
-`nelvi.services.invoke` ist eine deklarative Capability für Container-Services. Sie erlaubt ausschließlich Aufrufe der im eigenen `service.serviceDependencies`-Manifest freigegebenen API-Methoden über die bestehende NService-Host-Bridge. Der Core prüft zusätzlich die beidseitige API-Permission, Serviceversion, Organisationszuordnung und Laufzeitbereitschaft. Diese Capability ist keine Benutzerberechtigung und gewährt Apps oder angemeldeten Benutzern keinen zusätzlichen RPC-Zugriff.
+## Service capabilities
 
-## Paketvertrauen
+`nelvi.services.invoke` is a declarative capability for container services. It only allows calls to the API methods released in the service's own `service.serviceDependencies` manifest, through the existing NService host bridge. The Core also checks the API permission on both sides, the service version, the organization assignment and runtime readiness. This capability is not a user permission and grants apps or signed-in users no additional RPC access.
 
-NAR-Signaturen verwenden Ed25519. Die erfolgreiche kryptografische Signaturprüfung bedeutet **nicht**, dass der Aussteller von einer konkreten Nelvi-Installation als vertrauenswürdig eingestuft wird. Ein berechtigter Administrator muss Installations- und Vertrauensrichtlinien separat beachten.
+## Package trust
+
+NAR signatures use Ed25519. A successful cryptographic signature check does **not** mean that a particular Nelvi installation trusts the issuer. An authorized administrator must observe installation and trust policies separately.
 
 ## Nexa
 
-Ein Programm erreicht nur die von Nelvi bereitgestellten Funktionen und Tags; Browser- und Node-APIs stehen nicht zur Verfügung. Diese Grenze ergänzt, aber ersetzt **nicht** die serverseitige Autorisierung.
+A program reaches only the functions and tags that Nelvi provides; browser and Node APIs are not available. This boundary complements, but does **not** replace, server-side authorization.
 
-## Diagnose und Freigabe
+## Diagnostics and release
 
-Das NDK validiert Paketstruktur und bestimmte Quelldaten. Die NAR-Installationsdiagnose prüft weitere Zustände, testet jedoch nicht sämtliche realen Laufzeitpfade. Vor produktivem Einsatz müssen Berechtigungen, Organisationswechsel, Startverhalten und Nebenwirkungen der App in einer Nelvi-Instanz geprüft werden.
+The NDK validates the package structure and certain source data. The NAR installation diagnostics check further states but do not test every real runtime path. Before production use, the permissions, organization changes, start behavior and side effects of the app must be checked in a Nelvi instance.
 
-Weitere Details stehen im [App-API-Katalog](APP-API.md), im [Organisationsmodell](ORGANIZATIONS.md) und in der [NAR-Spezifikation](NAR.md).
+More details are in the [App API catalog](APP-API.md), the [organization model](ORGANIZATIONS.md) and the [NAR specification](NAR.md).
 
 
 ---
@@ -908,15 +924,17 @@ Weitere Details stehen im [App-API-Katalog](APP-API.md), im [Organisationsmodell
 <!-- SOURCE: docs/DEVELOPMENT.md -->
 
 
-# Nelvi 1.0.0 – Apps entwickeln
+**English** · [Deutsch](DEVELOPMENT.de.md) · [简体中文](DEVELOPMENT.zh-CN.md)
 
-Das Nelvi Development Kit (NDK) wird aus dem Monorepo als eigenständige Go-CLI erstellt. Es unterstützt Windows, Linux, FreeBSD und macOS. Für die reine Paketerstellung wird weder Docker noch ein laufender Nelvi-Core benötigt.
+# Nelvi 1.0.0 – Developing apps
 
-Vor dem Erstellen oder Überarbeiten einer Desktop-App gilt der [verbindliche Desktop-UX-Standard](DESKTOP-UX.md). Die dort beschriebenen Muster sind nur anzuwenden, wenn die jeweilige Funktion benötigt wird; das UX-Labor ist kein Backend- oder Berechtigungssystem.
+The Nelvi Development Kit (NDK) is built from the monorepo as a standalone Go CLI. It supports Windows, Linux, FreeBSD and macOS. Creating packages alone needs neither Docker nor a running Nelvi Core.
 
-## NDK bauen
+Before creating or reworking a desktop app, the [binding desktop UX standard](DESKTOP-UX.md) applies. The patterns described there are to be used only when the respective function is needed; the UX lab is no backend or permission system.
 
-Voraussetzung ist Go 1.27.4 oder neuer. Vom Projektstamm aus:
+## Building the NDK
+
+Go 1.27.4 or newer is required. From the project root:
 
 ```sh
 GOWORK=off go test -C ndk ./...
@@ -924,7 +942,7 @@ GOWORK=off go build -C ndk -o ../ndk-local ./cmd/ndk
 ./ndk-local version
 ```
 
-Unter Windows (PowerShell) lauten die entsprechenden Quell-Build-Befehle:
+On Windows (PowerShell), the corresponding source build commands are:
 
 ```powershell
 $env:GOWORK = "off"
@@ -933,11 +951,11 @@ go build -C ndk -o ../ndk-local.exe ./cmd/ndk
 .\ndk-local.exe version
 ```
 
-Das NDK wird aus dem Monorepo gebaut, kann danach aber ohne laufenden Core verwendet werden. Für Quell-Builds wird weiterhin der gemeinsame NAR-Code unter `src/backend/` benötigt.
+The NDK is built from the monorepo, but can then be used without a running Core. Source builds still need the shared NAR code under `src/backend/`.
 
-## Ein App-Projekt anlegen
+## Creating an app project
 
-Mit einem installierten `ndk` im Suchpfad:
+With an installed `ndk` in the search path:
 
 ```sh
 ndk create --id org.example.demo --name "Demo" demo
@@ -946,25 +964,25 @@ ndk validate .
 ndk build
 ```
 
-Für neue reine Compose-Apps kann beim Anlegen `--target compose` gewählt werden.
-Eine öffentliche lokale Gastansicht muss der Entwickler ausdrücklich mit
-`--guest-access` freigeben; zusätzlich muss der Website-Administrator den
-betreffenden veröffentlichten App-Slot freigeben. `--target both` erlaubt ein
-bewusst für beide Laufzeiten entwickeltes Paket. Ohne Parameter legt das NDK
-neue Workspace-Apps an. Vorhandene NAR-Pakete bleiben unverändert.
+For new pure Compose apps, `--target compose` can be chosen when creating the project.
+A public local guest view must be released explicitly by the developer with
+`--guest-access`; in addition, the website administrator must release the
+published app slot concerned. `--target both` allows a package deliberately
+developed for both runtimes. Without parameters, the NDK creates
+new Workspace apps. Existing NAR packages stay unchanged.
 
 ```sh
 ndk create --target compose --guest-access --id org.example.webform webform
 cd webform && ndk build
 ```
 
-Diese Option aktiviert **keine** Core-API für anonyme Besucher und ersetzt
-keinen signierten NAR-Paketaufbau oder eine echte Browser-Sicherheitsprüfung.
+This option enables **no** Core API for anonymous visitors and replaces
+neither a signed NAR package build nor a real browser security check.
 
-Das App-Projekt enthält ein `app.json`-Manifest, eine Oberfläche in Nexa (`ui/*.nxsh`) und die Nexa-Deklarationen von Nelvi (`sdk/nexa`). Zum Bauen wird der Nexa-Compiler `nexac` im `PATH` benötigt, alternativ die Umgebungsvariable `NELVI_NEXAC`. Die fertige `.napp` liegt im Projektordner `dist/` und kann anschließend in Nelvi OS durch berechtigte Administratoren installiert und freigegeben werden.
+The app project contains an `app.json` manifest, a user interface in Nexa (`ui/*.nxsh`) and Nelvi's Nexa declarations (`sdk/nexa`). Building needs the Nexa compiler `nexac` in `PATH`, or alternatively the environment variable `NELVI_NEXAC`. The finished `.napp` is placed in the project folder `dist/` and can then be installed and released in Nelvi OS by authorized administrators.
 
-`ndk dev` überwacht Projektdateien und baut bei Änderungen erneut. Mit `--preview`
-startet zusätzlich eine lokale Browser-Vorschau:
+`ndk dev` watches project files and builds again on changes. With `--preview`,
+a local browser preview starts as well:
 
 ```sh
 ndk dev --preview
@@ -972,94 +990,94 @@ ndk dev --preview
 # Optional: ndk dev --preview --port 4180
 ```
 
-Die Preview arbeitet offline ohne Docker und ohne laufenden Nelvi-Core. Sie führt das
-übersetzte Programm mit **denselben Fenster- und Oberflächenkomponenten** wie der
-Workspace aus. Dateiänderungen werden automatisch neu gebaut und per Live-Reload
-übernommen; Fehler beim Übersetzen und im Programm stehen im Protokoll der Seite.
+The preview works offline without Docker and without a running Nelvi Core. It runs the
+compiled program with **the same window and user interface components** as the
+Workspace. File changes are built again automatically and applied by live reload;
+compile and program errors appear in the page's log.
 
-Funktionen des Core, Dateizugriff und Berechtigungen gibt es in der Vorschau nicht:
-Solche Aufrufe melden einen Fehler. Das Fenstermanagement muss auf einer
-Nelvi-Instanz getestet werden. Der Preview-Server bindet ausschließlich an `127.0.0.1` und gibt
-keine Projektdateien außerhalb der expliziten Preview-Daten aus.
-Der tatsächliche App-Start muss weiterhin auf Nelvi OS überprüft werden.
+Core functions, file access and permissions do not exist in the preview:
+such calls report an error. Window management must be tested on a
+Nelvi instance. The preview server binds only to `127.0.0.1` and serves
+no project files outside the explicit preview data.
+The actual app start must still be checked on Nelvi OS.
 
-## Kompatibilität mit Nelvi 1.0.0 prüfen
+## Checking compatibility with Nelvi 1.0.0
 
-`ndk compatibility --source . --target 1.0.0` ermittelt aus dem übersetzten
-Programm die verwendeten Core-Funktionen und kontrolliert `appCallable` und die
-deklarierten statischen Berechtigungen. Mit `--json` werden
-maschinenlesbare Fehler und Warnungen ausgegeben. Dieselben Fehler werden bei
-`ndk validate` und `ndk build` berücksichtigt.
+`ndk compatibility --source . --target 1.0.0` determines the Core functions used from the compiled
+program and checks `appCallable` and the
+declared static permissions. With `--json`,
+machine-readable errors and warnings are written. The same errors are taken into account by
+`ndk validate` and `ndk build`.
 
 ```sh
 ndk compatibility --source . --target 1.0.0
 ndk compatibility --source dist/org.example.demo.napp --json
 ```
 
-Derzeit ist **1.0.0** die einzige verfügbare Zielversionsspezifikation; weitere
-Zielversionen dürfen nicht als kompatibel angenommen werden. Dynamische,
-ressourcenbezogene Serverrechte sind offline nicht prüfbar und erzeugen Warnungen. Die bloße Deklaration einer
-Permission gewährt **keinen** Zugriff. Ein erfolgreicher Check ist keine
-Sicherheitszertifizierung und ersetzt weder Berechtigungs- noch Starttests
-auf einer wirklichen Nelvi-OS-Instanz.
+Currently **1.0.0** is the only available target version specification; other
+target versions must not be assumed to be compatible. Dynamic,
+resource-related server rights cannot be checked offline and produce warnings. Merely declaring a
+permission grants **no** access. A successful check is no
+security certification and replaces neither permission nor start tests
+on a real Nelvi OS instance.
 
-## Abgrenzung
+## Scope
 
-NDK und Nelvi OS teilen sich die Paketdefinitionen aus der gemeinsamen Go-Codebasis. Eine signierte Datei ist nicht automatisch durch eine Nelvi-Instanz zur Installation autorisiert.
+The NDK and Nelvi OS share the package definitions from the shared Go code base. A signed file is not automatically authorized for installation by a Nelvi instance.
 
-## Schnittstellenreferenzen
+## Interface references
 
-Beachte bei der Entwicklung die [NAR-Paket- und Manifestregeln](NAR.md), die [Anwendungen in Nexa](NEXA.md) und die [App-API](APP-API.md).
+During development, follow the [NAR package and manifest rules](NAR.md), [Applications in Nexa](NEXA.md) and the [App API](APP-API.md).
 
-## Weitere NDK-Kommandos
+## Further NDK commands
 
-Die CLI unterstützt zusätzlich `ndk inspect FILE.napp`, `ndk doctor`, `ndk keygen --private FILE [--public FILE]`, `ndk sign --key FILE [--key-id ID] ARTIFACT` und `ndk package` als Alias für `ndk build`. `ndk validate` nimmt Quellverzeichnisse und gültige NAR-Artefakte entgegen; die Paketierung bleibt eine Offline-Aufgabe. Eine Signatur ersetzt weder App-Freigaben noch den vertrauenswürdigen Herausgeber-Schlüssel.
+The CLI also supports `ndk inspect FILE.napp`, `ndk doctor`, `ndk keygen --private FILE [--public FILE]`, `ndk sign --key FILE [--key-id ID] ARTIFACT` and `ndk package` as an alias for `ndk build`. `ndk validate` accepts source directories and valid NAR artifacts; packaging stays an offline task. A signature replaces neither app releases nor the trusted publisher key.
 
-## Betriebssysteme und Releasegrenzen
+## Operating systems and release limits
 
-Die gemeinsame Go-CLI wird für Windows, Linux, FreeBSD und macOS jeweils für AMD64 und ARM64 gebaut. Cross-Kompilierung ist **kein** Nachweis einer erfolgreichen nativen Ausführung auf jedem Zielsystem. macOS-Releases werden nicht automatisch von Apple notarisiert. Für das tatsächliche Ausführen einer App ist weiterhin eine passende Nelvi-OS-Instanz erforderlich.
+The shared Go CLI is built for Windows, Linux, FreeBSD and macOS, each for AMD64 and ARM64. Cross-compiling is **no** proof of successful native execution on every target system. macOS releases are not notarized by Apple automatically. Actually running an app still requires a matching Nelvi OS instance.
 
-Eine Einbindung des NDK in das Monorepo ändert nicht die Installations- oder Betreiberanforderungen des [Nelvi-OS-Stacks](INSTALLATION.md).
+Including the NDK in the monorepo does not change the installation or operator requirements of the [Nelvi OS stack](INSTALLATION.md).
 
-## KI-gestützte App-Entwicklung mit dem NDK
+## AI-assisted app development with the NDK
 
-Das NDK enthält ein eigenständiges, offline exportierbares **Nelvi-1.0.0-LLM-Kit** mit geprüften API-Spezifikationen, Nexa-Deklarationen, festen Entwicklungsregeln und validierbaren App-Beispielen:
+The NDK contains a standalone **Nelvi 1.0.0 LLM kit** that can be exported offline, with checked API specifications, Nexa declarations, fixed development rules and app examples that can be validated:
 
 ```sh
 ndk llm export
-# Ergebnis: Nelvi-NDK-LLM-Kit-1.0.0.zip
+# Result: Nelvi-NDK-LLM-Kit-1.0.0.zip
 ```
 
-Die ZIP kann einem KI-Entwicklungswerkzeug als Referenz bereitgestellt werden. Verbindlich bleiben die unveränderten Quell-Verträge der Nelvi-Laufzeit. Bei fehlenden Core-Anfrageschemata muss die KI die Lücke ausdrücklich kennzeichnen, statt Parameter zu erfinden. `ndk validate` und `ndk build` ersetzen keinen echten App-Starttest auf Nelvi OS.
+The ZIP can be given to an AI development tool as a reference. The unchanged source contracts of the Nelvi runtime stay binding. Where Core request schemas are missing, the AI must mark the gap explicitly instead of inventing parameters. `ndk validate` and `ndk build` do not replace a real app start test on Nelvi OS.
 
-## VS Code Extension
+## VS Code extension
 
-Die offizielle **Nelvi Developer Kit**-Erweiterung wird als `Nelvi-NDK-1.0.15.vsix`
-ausgeliefert und ist über **Extensions → … → Install from VSIX…** installierbar:
+The official **Nelvi Developer Kit** extension is shipped as `Nelvi-NDK-1.0.15.vsix`
+and can be installed through **Extensions → … → Install from VSIX…**:
 
 ```sh
 code --install-extension Nelvi-NDK-1.0.15.vsix
 ```
 
-Für `.nxsh`-Dateien gehört die VS-Code-Erweiterung von Nexa dazu; sie liest die Deklarationen in `sdk/nexa`.
-In der Befehlspalette stehen **Nelvi: Build NAR Artifact**,
-**Validate Project** und **Diagnose Project** für App- und Serviceprojekte zur
-Verfügung. App-spezifische Befehle wie Kompatibilitätsanalyse und Browser-
-Vorschau sind nur für App-Projekte aktiv. Voraussetzung ist eine
-installierte NDK-CLI im `PATH`, alternativ die Einstellung
-`nelvi.ndk.executable`. Die Erweiterung benötigt einen vertrauenswürdigen,
-geöffneten Projektordner mit `app.json` oder `service.json`.
+For `.nxsh` files, Nexa's VS Code extension belongs with it; it reads the declarations in `sdk/nexa`.
+The command palette offers **Nelvi: Build NAR Artifact**,
+**Validate Project** and **Diagnose Project** for app and service projects.
+App-specific commands such as the compatibility analysis and the browser
+preview are active only for app projects. An
+installed NDK CLI in `PATH` is required, or alternatively the setting
+`nelvi.ndk.executable`. The extension needs a trusted,
+open project folder with `app.json` or `service.json`.
 
-Entwickler können die Erweiterung aus dem Monorepo ohne npm-Abhängigkeiten
-als VSIX paketieren:
+Developers can package the extension from the monorepo without npm dependencies
+as a VSIX:
 
 ```sh
 python3 ndk/tools/sync_vscode_reference.py --check
 python3 ndk/tools/build_vscode_extension.py
 ```
 
-Die Editorprüfung ersetzt **nicht** die vollständige `ndk validate .`-Prüfung
-und kann keine Core-Berechtigungen oder den tatsächlichen App-Start bestätigen.
+The editor check does **not** replace the complete `ndk validate .` check
+and cannot confirm Core permissions or the actual app start.
 
 ### Compose: declarative Entity forms
 
@@ -1072,13 +1090,15 @@ slot as the app and does not grant additional permissions. The signed app
 manifest and visitor IAM rights remain mandatory for all Entity operations.
 
 
-Für containerbasierte Backend-Dienste siehe [NService-Entwicklung mit dem NDK](NSERVICE-DEVELOPMENT.md). Apps und Services verwenden weiterhin dieselbe NAR-v1-Basis und die vorhandenen Core-Verträge.
+For container-based backend services, see [NService development with the NDK](NSERVICE-DEVELOPMENT.md). Apps and services still use the same NAR v1 basis and the existing Core contracts.
 
 
 ---
 
 <!-- SOURCE: docs/DESKTOP-UX.md -->
 
+
+**English** · [Deutsch](DESKTOP-UX.de.md) · [简体中文](DESKTOP-UX.zh-CN.md)
 
 # Nelvi 1.0.0 — Desktop UX Contract (binding for desktop applications)
 
@@ -1165,52 +1185,56 @@ Implement every handler and supply actual state. The rendering/split geometry an
 <!-- SOURCE: docs/SECURITY.md -->
 
 
-# Nelvi 1.0.0 – Sicherheit und Betriebsgrenzen
+**English** · [Deutsch](SECURITY.de.md) · [简体中文](SECURITY.zh-CN.md)
 
-Dieses Dokument ist eine Betreiber-Checkliste, **keine** Zusage allgemeiner Sicherheits-, Datenschutz- oder Zertifizierungskonformität.
+# Nelvi 1.0.0 – Security and operating limits
 
-## Grenzen und Berechtigungen
+This document is an operator checklist, **not** a promise of general security, data protection or certification compliance.
 
-- Der Core prüft App-Aufrufe und Berechtigungen serverseitig im Benutzer-, App- und Organisationskontext; eine installierte App erhält nicht automatisch Zugriff auf alle Daten. Details: [Berechtigungen](PERMISSIONS.md).
-- Admin-Installation, Paketvalidierung, Signaturprüfung, Publisher-Vertrauen und Organisationsfreigabe sind getrennte Entscheidungen. Eine kryptografisch gültige Signatur allein ist kein Vertrauensnachweis.
-- Apps laufen in der virtuellen Maschine von Nexa; sie ist keine Node.js- oder Browser-Laufzeit. Nur dokumentierte APIs einsetzen.
-- Technische Administratoren in einer Kundenorganisation erhalten **keinen** systemweiten Zugriff auf Instanzeinstellungen und System-Secrets. Diese Operationen sind Plattformadministratoren mit Home-Organisation am Nelvi-Root vorbehalten.
-- Benutzerbezogene Einstellungen anderer Identitäten sind nur bei tatsächlicher Berechtigung **und** innerhalb des zugewiesenen Organisationsbaums erreichbar. Gemischte Einstellungsanforderungen werden vor Änderungen auf alle notwendigen Berechtigungen geprüft.
-- Die technischen Nelvi-Systemgruppen sind keine Organisationsgruppen; sie dürfen nicht über eine Organisationszuordnung delegiert werden. Alte Gruppen mit Wildcard (`*`) können darüber keine Plattformrechte vergeben.
+## Boundaries and permissions
 
-## Betreiberpflichten vor Netzwerkfreigabe
+- The Core checks app calls and permissions on the server in the user, app and organization context; an installed app does not automatically get access to all data. Details: [Permissions](PERMISSIONS.md).
+- Admin installation, package validation, signature check, publisher trust and organization release are separate decisions. A cryptographically valid signature alone is no proof of trust.
+- Apps run in the Nexa virtual machine; it is no Node.js or browser runtime. Use only documented APIs.
+- Technical administrators in a customer organization get **no** system-wide access to instance settings and system secrets. These operations are reserved for platform administrators whose home organization is the Nelvi root.
+- User-related settings of other identities are reachable only with an actual permission **and** within the assigned organization tree. Mixed settings requests are checked for all required permissions before changes.
+- The technical Nelvi system groups are not organization groups; they must not be delegated through an organization assignment. Old groups with a wildcard (`*`) cannot grant platform rights that way.
 
-1. Alle Entwicklungswerte aus `.env.example` bzw. Compose-Fallbacks durch eigene lange Geheimnisse ersetzen; Zugangsdaten niemals im Repository oder Client hinterlegen.
-2. Externe Anbindung über geeignetes TLS, Reverse-Proxy und Netzsegmentierung absichern. Datenbank, Redis, Objekt-Store und interne Dienst-APIs dürfen nicht unnötig öffentlich erreichbar sein.
-3. `NELVI_PUBLIC_ORIGIN` und `NELVI_WS_ALLOWED_ORIGINS` auf tatsächliche vertrauenswürdige Origins beschränken; Origin-Verhalten für verwendete Clients testen.
-4. `NELVI_SECRETS_MASTER_KEY` bzw. die entsprechende Datei getrennt von den Datenvolumes geschützt sichern. Bei Verlust sind verschlüsselte Secrets ggf. nicht wiederherstellbar.
-5. Logs und Metriken vor unzulässiger Offenlegung schützen; Zugang zu Metriken nur für berechtigte Systeme bereitstellen.
-6. Rollen und Organisationshierarchie mit negativen Zugriffstests überprüfen, bevor Kundendaten eingebracht werden.
-7. Updates und Sicherungen inklusive Wiederherstellung regelmäßig erproben; öffentliche Freigabe erst nach Ende-zu-Ende-Tests.
+## Operator duties before network release
 
-## nservice-Container und Netzwerkgrenzen
+1. Replace all development values from `.env.example` and the Compose fallbacks with your own long secrets; never store credentials in the repository or the client.
+2. Secure external access with suitable TLS, a reverse proxy and network segmentation. The database, Redis, the object store and internal service APIs must not be publicly reachable without need.
+3. Restrict `NELVI_PUBLIC_ORIGIN` and `NELVI_WS_ALLOWED_ORIGINS` to the actually trusted origins; test the origin behavior for the clients in use.
+4. Back up `NELVI_SECRETS_MASTER_KEY` or the corresponding file protected and separate from the data volumes. If it is lost, encrypted secrets may not be recoverable.
+5. Protect logs and metrics from improper disclosure; provide access to metrics only for authorized systems.
+6. Check roles and the organization hierarchy with negative access tests before customer data is brought in.
+7. Try out updates and backups including restore regularly; release publicly only after end-to-end tests.
 
-Jede `.nservice`-Containerinstanz wird vom separaten `nelvi-service-controller` verwaltet und erhält ein eigenes internes Docker-Netzwerk, das nur sie selbst und den Core enthält. Servicecontainer erhalten keine Controller-Verbindung, keine gemeinsam genutzten Service-Netzwerke, keine veröffentlichten Ports, keinen Docker-Socket und keine Host-Mounts. Der Core routet nicht zwischen seinen Netzwerkschnittstellen. Externe Netzwerkaufrufe über `network.request` sind für Services und ihre Worker gesperrt; der Core darf nicht als Internet-Proxy verwendet werden.
+## nservice containers and network boundaries
 
-Der Servicecontroller besitzt über den ausgewählten Docker-Socket weitreichende Verwaltungsrechte für genau diesen Docker-Daemon. Der eingebundene `docker.sock` muss zum bewusst ausgewählten Engine gehören; der Controller darf nicht versehentlich auf einen anderen Docker-Daemon zeigen. Core und NService-Container müssen auf demselben Docker Engine laufen, da der Controller Core-Container und Service-Netzwerke innerhalb dieses Engines verwaltet. Für Produktivinstallationen wird eine dedizierte Docker-Engine empfohlen; deren Bereitstellung ist installationsabhängig und kann direkt auf einem Host, in einer VM oder in einem LXC erfolgen. Fedora und LXC sind keine Produktvoraussetzung. Der Controller erhält ausschließlich den Socket des bewusst ausgewählten Engines. `NELVI_SERVICE_CONTROLLER_DOCKER_DAEMON_ID` pinnt in der Produktionskonfiguration dessen erwartete Daemon-ID; ein abweichender Daemon oder Docker Engine vor Version 28 führt zu einem nicht bereiten Controller (`/readyz` = HTTP 503). Der Daemon-ID-Pin ersetzt keine reale Prüfung der Host-, Kernel- und Netzwerkgrenzen.
+Every `.nservice` container instance is managed by the separate `nelvi-service-controller` and gets an internal Docker network of its own that contains only itself and the Core. Service containers get no connection to the controller, no shared service networks, no published ports, no Docker socket and no host mounts. The Core does not route between its network interfaces. External network calls through `network.request` are blocked for services and their workers; the Core must not be used as an internet proxy.
 
-Der Controller muss privat bleiben, darf keinen Host-Port veröffentlichen und benötigt ein eigenes zufälliges `NELVI_SERVICE_CONTROLLER_TOKEN`. Servicecontainer erhalten davon unabhängig nur ein zufälliges, kurzlebig verwaltetes Instanz-Token für den eingeschränkten Core-Host-Call-Endpunkt. Freigegebene Runtime-Basisimages müssen Administratoren lokal bereitstellen; der Controller führt keine `docker pull`-Operationen aus.
+Through the selected Docker socket, the service controller has far-reaching administration rights for exactly this Docker daemon. The mounted `docker.sock` must belong to the deliberately selected engine; the controller must not point to another Docker daemon by mistake. The Core and the NService containers must run on the same Docker Engine, because the controller manages Core containers and service networks within this engine. A dedicated Docker Engine is recommended for production installations; how it is provided depends on the installation and can be directly on a host, in a VM or in an LXC. Fedora and LXC are no product requirement. The controller gets only the socket of the deliberately selected engine. In the production configuration, `NELVI_SERVICE_CONTROLLER_DOCKER_DAEMON_ID` pins its expected daemon ID; a different daemon or a Docker Engine before version 28 leads to a controller that is not ready (`/readyz` = HTTP 503). The daemon ID pin does not replace a real check of the host, kernel and network boundaries.
 
-## Docker-Zugriff des Metrics-Agent
+The controller must stay private, must not publish a host port and needs a random `NELVI_SERVICE_CONTROLLER_TOKEN` of its own. Independently of that, service containers get only a random, short-lived managed instance token for the restricted Core host-call endpoint. Administrators must provide approved runtime base images locally; the controller performs no `docker pull` operations.
 
-Der optionale `nelvi-metrics-agent` erreicht Docker über den privaten Read-Proxy. Dessen Socket-Pfad wird auf dem Host des ausgewählten Docker-Daemons aufgelöst. Der Socket muss zu genau dem Engine gehören, das für diese Nelvi-Installation vorgesehen ist. Die Mount-Option `:ro` beschränkt **nicht** die Autorität eines Docker-API-Sockets zuverlässig auf lesende Operationen; der Read-Proxy bleibt deshalb eine privilegierte Komponente und muss privat bleiben. Auch ein `:ro`-Mount ist keine Docker-API-Berechtigungsprüfung.
+## Docker access of the metrics agent
 
-## Backups und Geheimnisse
+The optional `nelvi-metrics-agent` reaches Docker through the private read proxy. Its socket path is resolved on the host of the selected Docker daemon. The socket must belong to exactly the engine intended for this Nelvi installation. The mount option `:ro` does **not** reliably limit the authority of a Docker API socket to read operations; the read proxy therefore remains a privileged component and must stay private. A `:ro` mount is no Docker API permission check either.
 
-Das `.nelvi-backup`-Format enthält gespeicherte Daten und verschlüsselte Secrets, **nicht** den Secrets-Master-Key. Den Schlüssel separat und geschützt sichern; Backup-Verschlüsselung auf Transport- und Speicherebene und Berechtigungen organisatorisch sicherstellen. Der Verlust des Backups oder Schlüssels kann nicht allein durch eine signierte NAPP kompensiert werden.
+## Backups and secrets
 
-Weitere Details: [Konfiguration](CONFIGURATION.md), [Backup und Wiederherstellung](BACKUP-RESTORE.md), [Release-Freigabe](RELEASE.md).
+The `.nelvi-backup` format contains stored data and encrypted secrets, **not** the Secrets-Master-Key. Back up the key separately and protected; ensure backup encryption at transport and storage level and permissions organizationally. Losing the backup or the key cannot be compensated by a signed NAPP alone.
+
+More details: [Configuration](CONFIGURATION.md), [Backup and restore](BACKUP-RESTORE.md), [Release approval](RELEASE.md).
 
 
 ---
 
 <!-- SOURCE: references/NEXA_COMPONENTS.md -->
 
+
+**English** · [Deutsch](NEXA_COMPONENTS.de.md) · [简体中文](NEXA_COMPONENTS.zh-CN.md)
 
 # Nelvi NDK — Nexa components
 
@@ -1264,6 +1288,8 @@ Lists of values are passed as text with one entry per line. `<field>` accepts `b
 
 <!-- SOURCE: references/NEXA_API.md -->
 
+
+**English** · [Deutsch](NEXA_API.de.md) · [简体中文](NEXA_API.zh-CN.md)
 
 # Nelvi NDK — Nexa host functions
 

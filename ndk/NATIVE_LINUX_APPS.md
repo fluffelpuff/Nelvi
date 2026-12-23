@@ -1,3 +1,5 @@
+**English** · [Deutsch](NATIVE_LINUX_APPS.de.md) · [简体中文](NATIVE_LINUX_APPS.zh-CN.md)
+
 # Native Linux NAPP — development package contract
 
 Native apps use the same NAPP artifact and signing format as normal Nelvi apps. They contain declarative metadata, optional icon and locale resources, and either a signed build recipe or a digest-pinned OCI image reference; no native executables, Nexa program.

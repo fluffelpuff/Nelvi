@@ -1,0 +1,5 @@
+[English](README.md) · **Deutsch** · [简体中文](README.zh-CN.md)
+
+# Native-Gateway-Systemimage (Entwicklung)
+
+Diese Image-Quelle ist nicht Teil des aktiven Deployments. P11 stellt genau ein dediziertes Gateway auf dem verifizierten inneren Daemon bereit. Nur vertrauenswürdige Systemkomponenten erhalten das root-eigene Transportverzeichnis `/run/nelvi-native-gateway`. Das Freigeben einzelner Sitzungs-Sockets darf weder das Verzeichnis noch den Steuer-Socket offenlegen. Das vorhandene verwaltete Guard-Verzeichnis wird schreibgeschützt mit Zugriff auf seinen Unix-Socket benötigt; das Gateway baut keine direkte Internetverbindung auf. Der Kandidat muss mit deaktiviertem Netzwerk laufen, ohne veröffentlichte Ports oder Docker-Socket und nur mit den Capabilities, die nötig sind, um bereichsgebundene Sockets zu besitzen und auf den verifizierten Guard zuzugreifen (genaue Capability- und Gruppenkonfiguration vorbehaltlich der Live-Prüfung). Die Beschaffung bei der Installation ist nur root erlaubt und wird nie Paketskripten zugänglich gemacht. Dieser Quell-Arbeitsstand genehmigt keine manuelle Umgehung des Deployments und keine Aktivierung im Produktivbetrieb.

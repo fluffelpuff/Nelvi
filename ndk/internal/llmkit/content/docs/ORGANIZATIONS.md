@@ -1,19 +1,21 @@
-# Nelvi 1.0.0 – Organisations- und Mandantenmodell
+**English** · [Deutsch](ORGANIZATIONS.de.md) · [简体中文](ORGANIZATIONS.zh-CN.md)
 
-## Direkte Zuordnung
+# Nelvi 1.0.0 – Organization and tenant model
 
-Jede menschliche oder technische Identität hat **genau eine direkte Organisationszuweisung** (Home-Organisation). Sie kann in ihrer eigenen aktiven Organisation und – bei gültiger Freigabe – in **untergeordneten** Organisationen arbeiten. Eltern-, Geschwister- und fremde Zweige sind nicht automatisch erreichbar.
+## Direct assignment
 
-Der Systemstamm hat die Kennung `org-default`. Ein Systemadministrator, dessen direkte Zuordnung dort liegt, kann grundsätzlich die untergeordneten Organisationen erreichen. Der Administratorstatus eines Benutzers mit anderer Home-Organisation erweitert dessen Mandantengrenze **nicht** nach oben.
+Every human or technical identity has **exactly one direct organization assignment** (home organization). It can work in its own active organization and – with a valid release – in **subordinate** organizations. Parent, sibling and unrelated branches are not reachable automatically.
 
-## Aktive Organisation
+The system root has the identifier `org-default`. A system administrator whose direct assignment is there can in principle reach the subordinate organizations. The administrator status of a user with a different home organization does **not** extend that user's tenant boundary upwards.
 
-Die aktuelle Organisation wird im Session-Kontext verwaltet. Die Datenbereiche von Dateien, Secrets, Entities, Jobs und Benachrichtigungen sind an den aktiven Mandanten gebunden. Zugriff auf Daten einer anderen erlaubten untergeordneten Organisation erfordert daher einen expliziten Kontextwechsel – die bloße Sichtbarkeit im Organisationsbaum ist kein globaler Datenzugriff.
+## Active organization
 
-## Organisationswechsel und Benutzerumzug
+The current organization is kept in the session context. The data areas of files, secrets, entities, jobs and notifications are bound to the active tenant. Access to data of another permitted subordinate organization therefore requires an explicit context switch – mere visibility in the organization tree is no global data access.
 
-Die direkte Zuweisung wird bei einem Benutzerumzug ersetzt; es gibt keine reguläre parallele Mehrfachzuordnung. Die Umzugslogik schützt Organisationsadministrator-Sonderfälle und gleicht aktive Sessions an den neuen Berechtigungsbereich an. Historische Arbeitsbereich-Sitzungen aus zuvor erreichbaren Mandanten werden nicht stillschweigend in einen anderen Mandanten übertragen.
+## Organization change and moving users
 
-Organisationsbasierte App-Sichtbarkeit hängt zusätzlich von App-Installation, Aktivierung, Organisationszuweisungen, Zielgruppen und Launch-Berechtigungen ab.
+The direct assignment is replaced when a user is moved; there is no regular parallel multiple assignment. The move logic protects special cases of organization administrators and aligns active sessions with the new permission scope. Historical workspace sessions from previously reachable tenants are not silently carried over into another tenant.
 
-Quellcode-Bezug (internes Monorepo): `src/backend/internal/store/organizations.go`, `src/backend/internal/server/organizations.go`, `src/backend/internal/server/organization_app_audience_test.go`.
+Organization-based app visibility also depends on app installation, activation, organization assignments, audiences and launch permissions.
+
+Source reference (internal monorepo): `src/backend/internal/store/organizations.go`, `src/backend/internal/server/organizations.go`, `src/backend/internal/server/organization_app_audience_test.go`.

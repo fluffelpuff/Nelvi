@@ -1,3 +1,5 @@
+**English** · [Deutsch](NELVI-WORKSPACE-BRANDING-COMPATIBILITY-CONTRACT.de.md) · [简体中文](NELVI-WORKSPACE-BRANDING-COMPATIBILITY-CONTRACT.zh-CN.md)
+
 # Nelvi Workspace — Branding & Technical Namespace Compatibility Contract
 
 ## Product identity

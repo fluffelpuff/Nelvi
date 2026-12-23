@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Nelvi Minimal distribution recipe
 
 `nelvi-minimal` proves that a different image composition and base branding can be built from the same Nelvi Core without a Core fork.

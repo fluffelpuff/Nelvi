@@ -1,65 +1,67 @@
-# Nelvi 1.0.0 – Compose Veröffentlichungen
+**English** · [Deutsch](COMPOSE-PUBLISHING.de.md) · [简体中文](COMPOSE-PUBLISHING.zh-CN.md)
 
-Nelvi Compose wird **ausschließlich über die Workspace-App `nelvi.compose` verwaltet**.
-Der separate öffentliche Compose-Dienst hat weder eine Admin-Oberfläche noch administrative HTTP-Endpunkte.
+# Nelvi 1.0.0 – Compose publications
 
-## Veröffentlichungsablauf
+Nelvi Compose is **managed only through the Workspace app `nelvi.compose`**.
+The separate public Compose service has neither an admin interface nor administrative HTTP endpoints.
 
-1. Im Workspace die App **Compose** öffnen, eine Website auswählen und unter **Seiten** eine Startseite mit dem Pfad `/` erstellen.
-2. Änderungen im Seiteneditor ausdrücklich **als Entwurf speichern**. Offene Eingaben bleiben privat.
-3. Unter **Veröffentlichen** den Vorgang vorbereiten und bestätigen. Der Core prüft alle gespeicherten, nicht archivierten Seiten gegen das ausführungsfreie Compose-Seitenformat.
-4. Erst wenn mindestens eine Domain dieser Website verifiziert zugeordnet ist, kann der öffentliche Compose-Dienst die freigegebenen Inhalte über diesen Host ausliefern.
-5. **Website offline nehmen** deaktiviert die aktive Veröffentlichung unmittelbar; der öffentliche Dienst liefert anschließend 404. Historische Veröffentlichungen und Entwürfe bleiben unverändert.
-6. Im **Veröffentlichungsverlauf** kann eine ältere Version ausgewählt und nach ausdrücklicher Bestätigung wiederhergestellt werden. Die Wiederherstellung erzeugt eine **neue** Veröffentlichungsrevision mit einer Kopie der früheren Inhalte; der Entwurf wird dabei nicht zurückgesetzt.
+## Publishing flow
 
-## Sicherheits- und Konsistenzregeln
+1. In the Workspace, open the app **Compose**, select a website and, under **Pages**, create a start page with the path `/`.
+2. In the page editor, explicitly **save changes as a draft**. Open input stays private.
+3. Under **Publish**, prepare and confirm the operation. The Core checks all saved, non-archived pages against the execution-free Compose page format.
+4. Only once at least one domain of this website is verified and assigned can the public Compose service deliver the released content through that host.
+5. **Take website offline** deactivates the active publication at once; the public service then returns 404. Historical publications and drafts stay unchanged.
+6. In the **publication history**, an older version can be selected and restored after explicit confirmation. The restore creates a **new** publication revision with a copy of the earlier content; the draft is not reset by this.
 
-- Publizieren, Zurückziehen, Wiederherstellen und Verlauf abfragen benötigen `nelvi.organizations.manage` sowie die serverseitig geprüfte Organisationszugehörigkeit.
-- Öffentliche Abfragen lesen ausschließlich aktivierte, unveränderliche Snapshots für verifizierte Hosts, niemals Entwurfsdokumente oder Verwaltungstabellen.
-- Optimistische Sperren (`expectedRevision` für die Website und `expectedActiveRevision` für die aktive Veröffentlichung) verhindern das Überschreiben einer inzwischen geänderten Veröffentlichungsrevision.
-- Die Veröffentlichung umfasst nur die erlaubten Blöcke `heading`, `text`, `button` und `divider`. Fremde Felder, ausführbares HTML und JavaScript werden abgewiesen.
-- Die Veröffentlichungsliste liefert nur Metadaten: Revision, Aktiv-Status, Seitenanzahl und Zeitstempel.
-- Archivieren der Website entzieht Domainbindungen und entfernt ihre öffentlichen Snapshots wie bisher endgültig.
+## Security and consistency rules
 
-## Core-Methoden für die Workspace-App
+- Publishing, withdrawing, restoring and querying the history need `nelvi.organizations.manage` and the organization membership checked on the server.
+- Public queries read only activated, immutable snapshots for verified hosts, never draft documents or administration tables.
+- Optimistic locks (`expectedRevision` for the website and `expectedActiveRevision` for the active publication) prevent overwriting a publication revision that has changed in the meantime.
+- The publication covers only the permitted blocks `heading`, `text`, `button` and `divider`. Unknown fields, executable HTML and JavaScript are rejected.
+- The publication list returns only metadata: revision, active state, page count and timestamps.
+- Archiving the website removes domain bindings and deletes its public snapshots permanently, as before.
 
-| Methode | Parameter | Ergebnis |
+## Core methods for the Workspace app
+
+| Method | Parameters | Result |
 | --- | --- | --- |
-| `compose.publications.list` | `siteId` | `items` mit Veröffentlichungsmetadaten |
-| `compose.publications.publish` | `siteId`, `expectedRevision`, `expectedActiveRevision` | Metadaten des neuen Snapshots |
+| `compose.publications.list` | `siteId` | `items` with publication metadata |
+| `compose.publications.publish` | `siteId`, `expectedRevision`, `expectedActiveRevision` | Metadata of the new snapshot |
 | `compose.publications.unpublish` | `siteId`, `expectedActiveRevision` | `unpublished: true` |
-| `compose.publications.restore` | `siteId`, `revision`, `expectedActiveRevision` | Metadaten der neuen Wiederherstellungsrevision |
+| `compose.publications.restore` | `siteId`, `revision`, `expectedActiveRevision` | Metadata of the new restore revision |
 
-Diese Methoden sind Core-Protokollmethoden mit Workspace-App-Berechtigungen und **keine öffentlichen Compose-Web-APIs**.
+These methods are Core protocol methods with Workspace app permissions and **no public Compose web APIs**.
 
-## Authentifizierte Compose-Besucher
+## Authenticated Compose visitors
 
-Eine veröffentlichte Compose-App kann die vorhandene **Nelvi-Core-Identität** ihrer Besucher verwenden, ohne eine Workspace-Sitzung zu übernehmen. Dafür müssen die App als signiertes NAR installiert, für `compose` zugelassen, in der Organisation freigegeben und ihr Host/Pfad/App-Slot veröffentlicht sein. Nicht öffentlich als Gast freigegebene Apps zeigen ein eigenes Login; bei Gast-Apps kann ein Benutzer zur Anmeldung wechseln.
+A published Compose app can use the existing **Nelvi Core identity** of its visitors without taking over a Workspace session. For this, the app must be installed as a signed NAR, allowed for `compose`, released in the organization and its host/path/app slot must be published. Apps not released publicly for guests show a sign-in of their own; with guest apps, a user can switch to signing in.
 
-Die Anmeldung verwendet zunächst vorhandene Nelvi-IAM-Konten und kein eigenes öffentliches Registrierungsformular. Der Core stellt ausschließlich eine fünf Minuten gültige, benutzer-, organisations-, host-, pfad- und slotgebundene Besucherberechtigung aus. JavaScript erhält kein Sitzungstoken: Der Compose-Host hält sie als `HttpOnly`-/`SameSite=Strict`-Cookie. Bei jedem Aufruf werden veröffentlichte App, Benutzerrechte und App-Permissions erneut geprüft.
+Sign-in first uses existing Nelvi IAM accounts and no public registration form of its own. The Core issues only a visitor authorization valid for five minutes and bound to user, organization, host, path and slot. JavaScript gets no session token: the Compose host keeps it as an `HttpOnly`/`SameSite=Strict` cookie. On every call, the published app, the user rights and the app permissions are checked again.
 
-Die öffentliche Methoden-Whitelist umfasst ausschließlich `entities.get`, `entities.query`, `entities.create`, `entities.update` und `entities.delete`. Jede Operation benötigt sowohl die entsprechende **signierte App-Permission** als auch eine **IAM-Berechtigung des Besuchers** für den jeweiligen registrierten Entity-Typ. Der Core validiert Schema und Organisationsgrenze. `entities.update` und `entities.delete` erfordern `expectedRevision` (optimistische Sperre); **alle drei Schreiboperationen erfordern einen gültigen `idempotencyKey`** und verwenden die bestehenden transaktionalen Core-Schreiboperationen mit Konfliktprüfung. Das Schlüssel-Feld wird vom Compose-Adapter aus den Parametern der Funktion entnommen und außerhalb der Entity-Nutzdaten übertragen.
+The public method allowlist covers only `entities.get`, `entities.query`, `entities.create`, `entities.update` and `entities.delete`. Every operation needs both the corresponding **signed app permission** and an **IAM permission of the visitor** for the respective registered entity type. The Core validates the schema and the organization boundary. `entities.update` and `entities.delete` require `expectedRevision` (optimistic lock); **all three write operations require a valid `idempotencyKey`** and use the existing transactional Core write operations with conflict checking. The Compose adapter takes the key field from the parameters of the function and transfers it outside the entity payload.
 
-Die Funktionen heißen `nelvi::GetEntity`, `nelvi::QueryEntities`, `nelvi::CreateEntity`, `nelvi::UpdateEntity` und `nelvi::DeleteEntity`; ihre Datentypen stehen in `sdk/nexa/nelvi.nxsh`.
+The functions are called `nelvi::GetEntity`, `nelvi::QueryEntities`, `nelvi::CreateEntity`, `nelvi::UpdateEntity` and `nelvi::DeleteEntity`; their data types are in `sdk/nexa/nelvi.nxsh`.
 
-**Wichtig:** Jede neue beabsichtigte Mutation braucht einen neuen Schlüssel; bei Netzwerk-Wiederholungen muss derselbe Schlüssel wiederverwendet werden. Auch ein angemeldeter Besucher erhält dadurch **keine** generelle Berechtigung auf alle Datensätze: Ein Entity-Typ mit organisationsweiter IAM-Schreibberechtigung benötigt für benutzereigene Datensätze zusätzliche, serverseitige Datensatz-/Owner-Regeln, bevor er in einem öffentlichen Kundenportal verwendet werden darf. Workspace-Funktionen, andere Core-Methoden, Dateioperationen, Fremd-App-Aufrufe und allgemeine WebSocket-Bridges bleiben gesperrt. Apps anonymer Gäste haben weiterhin keinen Core-Zugriff.
+**Important:** every new intended mutation needs a new key; on network retries, the same key must be reused. Even a signed-in visitor does **not** get a general permission on all records this way: an entity type with an organization-wide IAM write permission needs additional server-side record and owner rules for user-owned records before it may be used in a public customer portal. Workspace functions, other Core methods, file operations, calls to other apps and general WebSocket bridges stay blocked. Apps for anonymous guests still have no Core access.
 
-In der ersten Implementierung liegen Besucher-Sitzungen pro Core-Prozess im Speicher. Bei mehreren Core-Replikaten muss man Sitzungsaffinität sicherstellen oder die Sitzungen in einen geteilten, widerrufbaren Session-Store migrieren. Der öffentliche Compose-Host muss über HTTPS erreichbar sein; lediglich localhost darf lokale HTTP-Cookies verwenden. Service-Zugangsdaten dürfen niemals in die Browserumgebung gelangen. Die Anwendung benötigt für den produktiven Betrieb noch einen tatsächlich erfolgreichen Angular-/Docker-Build und Browser-/Security-Abnahmetests.
+In the first implementation, visitor sessions are kept in memory per Core process. With several Core replicas, session affinity must be ensured or the sessions moved to a shared, revocable session store. The public Compose host must be reachable through HTTPS; only localhost may use local HTTP cookies. Service credentials must never get into the browser environment. For production operation, the application still needs an actually successful Angular/Docker build and browser and security acceptance tests.
 
-## Interaktive Seitenelemente
+## Interactive page elements
 
-Neben statischen Überschriften, Texten, Links und öffentlichen Sammlungen unterstützt die Compose-Seitenruntime jetzt **Tabs**, **Akkordeons/FAQ** und **modale Dialoge**. Der Website-Administrator fügt im Seiteneditor **„Tabs / FAQ / Dialog +“** hinzu und konfiguriert unter *Interaktion* die Darstellungsart sowie die Einträge im Format `Beschriftung | Inhalt` (eine Zeile pro Eintrag). Danach den Block übernehmen, die Seite speichern und die Veröffentlichung aktualisieren.
+Besides static headings, texts, links and public collections, the Compose page runtime now supports **tabs**, **accordions/FAQ** and **modal dialogs**. In the page editor, the website administrator adds **"Tabs / FAQ / Dialog +"** and, under *Interaction*, configures the display type and the entries in the format `Label | Content` (one line per entry). Then apply the block, save the page and update the publication.
 
-- Tabs und Akkordeons benötigen 2–8 Einträge; ein Dialog benötigt genau einen Eintrag.
-- Einträge sind **reiner Text**, ohne HTML, JavaScript, Dateizugriff oder Core-Aktionen. Die gesamte Komponente funktioniert für anonyme Besucher ohne Login.
-- Tabs unterstützen Pfeiltasten, Pos1 und Ende. Akkordeons und Dialoge besitzen native Button-Bedienung; das Dialogfenster nutzt ein natives `dialog`-Element mit Escape-Schließen und Fokusführung.
-- Interaktionen bleiben auf die jeweilige Komponente beschränkt und werden **nicht** über Nelvi-Core-Capabilities ausgeführt. Geschützte Daten bleiben unverändert geschützt.
-- Das Workspace-Canvas zeigt eine beschreibende Vorschau; die wirkliche Interaktion findet auf der veröffentlichten Website statt.
+- Tabs and accordions need 2–8 entries; a dialog needs exactly one entry.
+- Entries are **plain text**, without HTML, JavaScript, file access or Core actions. The whole component works for anonymous visitors without sign-in.
+- Tabs support the arrow keys, Home and End. Accordions and dialogs have native button operation; the dialog window uses a native `dialog` element with closing by Escape and focus handling.
+- Interactions stay limited to the respective component and are **not** executed through Nelvi Core capabilities. Protected data stays protected unchanged.
+- The Workspace canvas shows a descriptive preview; the real interaction takes place on the published website.
 
-Beispiel der neuen strikt validierten Dokumentstruktur:
+Example of the new strictly validated document structure:
 
 ```json
-{"type":"interactive","interaction":{"kind":"tabs","items":[{"label":"Übersicht","text":"Willkommen"},{"label":"Kontakt","text":"Schreib uns eine Nachricht"}]}}
+{"type":"interactive","interaction":{"kind":"tabs","items":[{"label":"Overview","text":"Welcome"},{"label":"Contact","text":"Send us a message"}]}}
 ```
 
-Die Veröffentlichung unterliegt weiterhin dem bisherigen Compose-Review- und Publikationsprozess. Bestehende `version: 1`-Dokumente müssen nicht migriert werden.
+Publication is still subject to the existing Compose review and publication process. Existing `version: 1` documents need no migration.

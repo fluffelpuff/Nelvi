@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Nelvi application sources
 
 Each directory is a `nelvi.app-source/v1` source package. Source packages are build inputs, not runtime installation artifacts.

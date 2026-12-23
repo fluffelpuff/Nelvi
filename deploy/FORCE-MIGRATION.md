@@ -1,3 +1,5 @@
+**English** · [Deutsch](FORCE-MIGRATION.de.md) · [简体中文](FORCE-MIGRATION.zh-CN.md)
+
 # One-time FORCE conversion (development-only)
 
 Launch `./nelvi.sh`, choose **Update**, select the legacy Docker installation, set optional desktop client builds, and confirm **Run one-time FORCE conversion**.

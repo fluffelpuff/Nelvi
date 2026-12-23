@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Workflow — NService reference project
 
 Reference application source. Use the unmodified NDK-generated SDK in `sdk/`, the existing Core host-call bridge and NAR packaging contract.

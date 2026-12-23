@@ -23,7 +23,7 @@ for (const [name, condition] of [
   ['reject expired restore attempts', manager.includes('RecoveryRetention') && manager.includes('ErrNotFound')],
   ['refresh lease on each heartbeat', manager.includes('func (m *LeaseManager) RenewOnHeartbeat(') && handlers.includes('s.workspaceLeases.RenewOnHeartbeat(')],
   ['exclude expired restore options', handlers.includes('session.UpdatedAt.After(now.Add(-s.cfg.WorkspaceRecoveryRetention))')],
-  ['public operator documentation', docs.includes('120 Sekunden') && docs.includes('24 Stunden')],
+  ['public operator documentation', docs.includes('120 seconds') && docs.includes('24 hours')],
   ['regression tests', tests.includes('TestLifecycleExpiresLeaseAt120SecondsAndFencesStaleOwner') && tests.includes('TestLifecycleKeepsRecoveryForOneDayThenDeletesProviders') && tests.includes('TestLifecycleRejectsExpiredRecoveryEvenBeforeCleanup')],
 ]) assert.ok(condition, `Workspace lifecycle contract violated: ${name}`);
 console.log('OK Nelvi 1.0.0 workspace lifecycle: heartbeat, lease, retention, dual persistence, recovery and fencing contracts');

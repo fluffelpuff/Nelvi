@@ -1,3 +1,5 @@
+**English** · [Deutsch](SECURITY-NOTES.de.md) · [简体中文](SECURITY-NOTES.zh-CN.md)
+
 # NService security hardening — Build 26.11.0.20261101003
 
 Docker Engine **28+** is required. The controller selects its daemon through an explicit local Unix socket and verifies the configured daemon ID when strict pinning is enabled. The controller creates a separate Docker

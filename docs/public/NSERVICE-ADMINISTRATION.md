@@ -1,57 +1,58 @@
-# Nelvi 1.0.0 – NService-Verwaltung
+**English** · [Deutsch](NSERVICE-ADMINISTRATION.de.md) · [简体中文](NSERVICE-ADMINISTRATION.zh-CN.md)
 
-NService wird zentral über das vorhandene **Admin Center** verwaltet. Die Hintergrundverwaltung (`nelvi.background`) dient ausschließlich der Beobachtung von Aktivitäten, Laufzeitstatus, Health und Worker-Aktivitäten. Sie enthält keine administrativen NService-Steuerungsaktionen und besitzt keine `nelvi.platform.manage`-App-Berechtigung.
+# Nelvi 1.0.0 – NService administration
+
+NService is administered centrally through the existing **Admin Center**. Background management (`nelvi.background`) serves only to observe activities, runtime state, health and worker activities. It contains no administrative NService control actions and has no `nelvi.platform.manage` app permission.
 
 ## Admin Center
 
-Der NService-Bereich wird Plattformadministratoren im Admin Center angezeigt. Er verwendet die vorhandenen Core- und NAR-Schnittstellen:
+The NService area is shown to platform administrators in the Admin Center. It uses the existing Core and NAR interfaces:
 
-- `nar.artifacts.install` und den bestehenden NAR Store für Installation und Updates von `.nservice`-Artefakten;
-- `nar.installations.enable`, `nar.installations.disable`, `nar.installations.rollback` und `nar.installations.uninstall` für den Paket-Lifecycle;
-- `organizations.bundles.assign` und `organizations.bundles.unassign` für Organisationszuordnungen;
-- `nar.services.start`, `nar.services.stop` und `nar.services.restart` für Serviceinstanzen;
-- `nar.services.inspect` und `nar.services.logs` für Diagnose;
-- `nar.services.config.get` und `nar.services.config.set` für die vorhandene typisierte Service-Konfiguration;
-- `nar.services.secrets.bindings`, `nar.services.secrets.bind` und `secrets.list` für deklarierte organisationsbezogene Secret-Aliase.
+- `nar.artifacts.install` and the existing NAR store for installing and updating `.nservice` artifacts;
+- `nar.installations.enable`, `nar.installations.disable`, `nar.installations.rollback` and `nar.installations.uninstall` for the package lifecycle;
+- `organizations.bundles.assign` and `organizations.bundles.unassign` for organization assignments;
+- `nar.services.start`, `nar.services.stop` and `nar.services.restart` for service instances;
+- `nar.services.inspect` and `nar.services.logs` for diagnostics;
+- `nar.services.config.get` and `nar.services.config.set` for the existing typed service configuration;
+- `nar.services.secrets.bindings`, `nar.services.secrets.bind` and `secrets.list` for declared organization-related secret aliases.
 
-Es werden keine zusätzlichen Service-Stores, Konfigurationssysteme, Secret-Speicher, RPC-Transporte oder Dateisysteme eingeführt.
+No additional service stores, configuration systems, secret stores, RPC transports or file systems are introduced.
 
-## Organisationszugriff
+## Organization access
 
-Plattformadministratoren können Serviceinstanzen und deren Konfiguration organisationsübergreifend verwalten. Die Organisationszuordnung eines Service-Bundles erfolgt weiterhin über den bestehenden Organization-Bundle-Mechanismus. Ein Service kann nur in einer Organisation gestartet werden, der sein Bundle zugeordnet und aktiviert ist.
+Platform administrators can manage service instances and their configuration across organizations. A service bundle is still assigned to organizations through the existing organization bundle mechanism. A service can be started only in an organization to which its bundle is assigned and in which it is enabled.
 
-Normale Organisationsadministratoren bleiben auf ihren bestehenden Organisationszweig beschränkt. Die organisationsübergreifende Secret-Auflistung über `secrets.list` ist ausschließlich Plattformadministratoren erlaubt und liefert weiterhin nur Secret-Metadaten, niemals Secret-Werte.
+Regular organization administrators stay limited to their existing organization branch. Listing secrets across organizations through `secrets.list` is allowed only for platform administrators and still returns only secret metadata, never secret values.
 
-## Hintergrundverwaltung
+## Background management
 
-`nelvi.background` zeigt Service-Aktivitäten und Statusinformationen an. Start, Stop, Neustart, Paketinstallation, Konfiguration, Secret-Zuordnung, Updates und Rollbacks werden ausschließlich im Admin Center ausgeführt.
+`nelvi.background` shows service activities and status information. Start, stop, restart, package installation, configuration, secret assignment, updates and rollbacks are performed only in the Admin Center.
 
-## Dauerhafter Start- und Stopp-Wunsch
+## Lasting start and stop request
 
-Der Service-Runtime-Manager unterscheidet zwischen dem aktuellen Containerzustand (`state`)
-und dem administrativ gewünschten Zustand (`desiredState`). Der gewünschte Zustand ist
-entweder `running` oder `stopped` und wird durch die bestehende Core-Status-API
-zurückgegeben.
+The service runtime manager distinguishes between the current container state (`state`)
+and the administratively requested state (`desiredState`). The requested state is
+either `running` or `stopped` and is returned by the existing Core status API.
 
-Ein administrativer Stopp wird im **bestehenden Core-Settings-Store** dauerhaft
-hinterlegt. Dadurch wird ein automatisch gestarteter Organisationsservice nach
-einem Core-Neustart **nicht** unbeabsichtigt reaktiviert. Nur die explizite
-administrative Aktion Start oder Neustart hebt den Stopp wieder auf.
-Automatische App-Abhängigkeitsstarts und der Reconciliation-Zyklus respektieren
-den administrativ gestoppten Zustand.
+An administrative stop is stored permanently in the **existing Core settings store**.
+This way, an organization service that was started automatically is **not**
+reactivated unintentionally after a Core restart. Only the explicit
+administrative action Start or Restart lifts the stop again.
+Automatic app dependency starts and the reconciliation cycle respect
+the administratively stopped state.
 
-Wenn ein Stop während eines Deployments erfolgt, wird das laufende Deployment
-abgebrochen, der Service-Token sofort ungültig und die abschließende
-Container-Stop-Operation hinter das eventuell noch auslaufende Deployment
-serialisiert. Die Docker-Runtime verwendet weiterhin die bestehenden
-Graceful-Stop-Mechanismen. Der Core stoppt beim regulären eigenen Neustart
-nicht sämtliche weiterlaufenden Docker-Container; deren gewünschte Zustände
-werden beim erneuten Start reconciled.
+If a stop happens during a deployment, the running deployment is
+aborted, the service token becomes invalid at once and the final
+container stop operation is serialized behind the deployment that may still be
+running out. The Docker runtime still uses the existing
+graceful stop mechanisms. On its own regular restart, the Core does not stop
+all Docker containers that keep running; their requested states
+are reconciled at the next start.
 
-Diese Umsetzung benötigt keine separate NService-Datenbank oder einen zweiten
-Lifecycle-Manager. Die tatsächliche Docker-Isolation ist weiterhin in einer
-realen Zielinstallation zu prüfen.
+This implementation needs no separate NService database and no second
+lifecycle manager. The actual Docker isolation must still be checked in a
+real target installation.
 
-## Referenzservices
+## Reference services
 
-Die neuen Quellprojekte unter `src/examples/nservice/{profile,documents,workflow}` sind vollständige NDK-Projekte. Sie demonstrieren organisationsbezogene Konfiguration und Secret-Bindung, den vorhandenen File Service mit Transfer-Tickets, Core-vermitteltes Service-RPC, Notifications, Events sowie einen über die bestehende PHP-NAR-Worker-Runtime verarbeiteten Beispieljob. Die Projekte sind nicht automatisch installiert. Die erzeugten Referenz-Artefakte sind unsigniert und müssen vor einer vertrauensbasierten Installation mit NDK signiert werden. Die Steuerung erfolgt ausschließlich im Admin Center; `nelvi.background` bleibt lesend.
+The new source projects under `src/examples/nservice/{profile,documents,workflow}` are complete NDK projects. They demonstrate organization-related configuration and secret binding, the existing File Service with transfer tickets, Core-mediated service RPC, notifications, events and an example job processed through the existing PHP NAR worker runtime. The projects are not installed automatically. The generated reference artifacts are unsigned and must be signed with the NDK before a trust-based installation. Control happens only in the Admin Center; `nelvi.background` stays read-only.

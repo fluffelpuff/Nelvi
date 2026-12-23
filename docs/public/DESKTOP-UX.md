@@ -1,3 +1,5 @@
+**English** · [Deutsch](DESKTOP-UX.de.md) · [简体中文](DESKTOP-UX.zh-CN.md)
+
 # Nelvi 1.0.0 — Desktop UX Contract (binding for desktop applications)
 
 **Status:** binding desktop authoring contract for Nelvi-managed applications. **Basis:** reviewed UX-Labor 0.1.23 source and the existing shared Nexa/Window runtime. **Scope:** desktop/workspace application UI; apply a pattern only when its function exists. This is a design and interaction contract, **not** a claim that the current Admin Center already conforms.

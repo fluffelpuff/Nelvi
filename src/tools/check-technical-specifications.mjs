@@ -57,10 +57,31 @@ const orgSource=readSource('src/backend/internal/store/organizations.go');
 if (!orgSource.includes('DefaultOrganizationID = "org-default"')) fail('org root changed');
 if (!readSource('src/backend/internal/server/method_registry.go').includes('users.organization.move')) fail('organization move API changed');
 
-block('NAR.md','NAR-FORMATS',markdownTable(['Dateiendung','NAR-format'], extractFormats(nar).map(x=>['`'+x.ext+'`','`'+x.format+'`'])));
-block('NAR.md','NAR-LIMITS',markdownTable(['Go-Konstante','Wert (Go-Ausdruck)'],extractLimits(nar).map(x=>['`'+x.name+'`','`'+x.value+'`'])));
-block('NAR.md','APP-MANIFEST-FIELDS',markdownTable(['JSON-Feld','Go-Typ','Optional bei der Serialisierung'],manifest.map(f=>['`'+f.name+'`','`'+f.type+'`',f.optional?'ja':'nein'])));
-block('APP-API.md','CORE-APP-METHODS',markdownTable(['Methode (`appCallable`)','Nur lesend','Dynamische Prüfung','Statische Permissions'],core.map(m=>['`'+m.name+'`',m.readOnly?'ja':'nein',m.dynamic?'ja':'nein',m.permissions.length?m.permissions.map(x=>'`'+x+'`').join(', '):'—'])));
+// English is the primary documentation language; German and Simplified Chinese
+// are full translations with the same generated tables in their own language.
+const languages = [
+  {suffix:'', yes:'yes', no:'no', source:'Source reference',
+    formats:['File extension','NAR format'], limits:['Go constant','Value (Go expression)'],
+    manifest:['JSON field','Go type','Optional when serialized'],
+    methods:['Method (`appCallable`)','Read-only','Dynamic check','Static permissions']},
+  {suffix:'.de', yes:'ja', no:'nein', source:'Quellcode-Bezug',
+    formats:['Dateiendung','NAR-Format'], limits:['Go-Konstante','Wert (Go-Ausdruck)'],
+    manifest:['JSON-Feld','Go-Typ','Optional bei der Serialisierung'],
+    methods:['Methode (`appCallable`)','Nur lesend','Dynamische Prüfung','Statische Permissions']},
+  {suffix:'.zh-CN', yes:'是', no:'否', source:'源代码出处',
+    formats:['文件扩展名','NAR 格式'], limits:['Go 常量','值（Go 表达式）'],
+    manifest:['JSON 字段','Go 类型','序列化时可选'],
+    methods:['方法（`appCallable`）','只读','动态检查','静态权限']},
+];
+const localized = (doc, lang) => doc.replace(/\.md$/, lang.suffix + '.md');
+const methodTable = (lang, methods) => markdownTable(lang.methods, methods.map(m=>['`'+m.name+'`',m.readOnly?lang.yes:lang.no,m.dynamic?lang.yes:lang.no,m.permissions.length?m.permissions.map(x=>'`'+x+'`').join(', '):'—']));
+for (const lang of languages) {
+  const yesNo = value => value ? lang.yes : lang.no;
+  block(localized('NAR.md',lang),'NAR-FORMATS',markdownTable(lang.formats, extractFormats(nar).map(x=>['`'+x.ext+'`','`'+x.format+'`'])));
+  block(localized('NAR.md',lang),'NAR-LIMITS',markdownTable(lang.limits,extractLimits(nar).map(x=>['`'+x.name+'`','`'+x.value+'`'])));
+  block(localized('NAR.md',lang),'APP-MANIFEST-FIELDS',markdownTable(lang.manifest,manifest.map(f=>['`'+f.name+'`','`'+f.type+'`',yesNo(f.optional)])));
+  block(localized('APP-API.md',lang),'CORE-APP-METHODS',methodTable(lang, core));
+}
 
 function compare(text, name, content) {
   const start = `<!-- BEGIN GENERATED:${name} -->`;
@@ -71,31 +92,34 @@ function compare(text, name, content) {
   if(next===text && !text.includes(content))fail(`unable to replace ${name}`);
   return next;
 }
-function validateDocument(doc, contents) {
+function validateDocument(doc, contents, lang) {
   if(!contents.includes('1.0.0')) fail(`${doc} omits target version`);
   if(/\bRC\s*[-_.]?\s*\d+(?:[.-]\d+)*\b|1\.0\.0\s*[-.]\s*rc/i.test(contents))fail(`${doc} exposes internal release identifier`);
-  if(!contents.includes('Quellcode-Bezug') && ['NAR.md','NEXA.md','APP-API.md','ORGANIZATIONS.md'].includes(doc)) fail(`${doc} lacks traceable source attribution`);
+  if(!contents.includes(lang.source) && ['NAR.md','NEXA.md','APP-API.md','ORGANIZATIONS.md'].map(d=>localized(d,lang)).includes(doc)) fail(`${doc} lacks traceable source attribution`);
 }
-for (const doc of ['TECHNICAL-SPECIFICATIONS.md','NAR.md','NEXA.md','APP-API.md','ORGANIZATIONS.md','PERMISSIONS.md']) {
+for (const lang of languages) for (const base of ['TECHNICAL-SPECIFICATIONS.md','NAR.md','NEXA.md','APP-API.md','ORGANIZATIONS.md','PERMISSIONS.md']) {
+  const doc=localized(base,lang);
   const path=join(target, doc);
   if(!existsSync(path))fail(`document missing ${doc}`);
   const text=readFileSync(path,'utf8');
-  validateDocument(doc,text);
+  validateDocument(doc,text,lang);
   const blocks=[...generatedBlocks.entries()].filter(([name])=>name.startsWith(doc+':'));
   let expected=text;
   for(const [name,body] of blocks)expected=compare(expected,name.slice(doc.length+1),body);
   if (process.argv.includes('--write')) {if(expected!==text)writeFileSync(path,expected);}
   else if(expected!==text) fail(`${doc} differs from source-generated contract; run node tools/check-technical-specifications.mjs --write and review`);
 }
-const index=readFileSync(join(target,'TECHNICAL-SPECIFICATIONS.md'),'utf8');
-for(const doc of ['NAR.md','NEXA.md','APP-API.md','ORGANIZATIONS.md','PERMISSIONS.md'])if(!index.includes(`](${doc})`))fail(`public technical index does not link ${doc}`);
+for (const lang of languages) {
+  const index=readFileSync(join(target,localized('TECHNICAL-SPECIFICATIONS.md',lang)),'utf8');
+  for(const doc of ['NAR.md','NEXA.md','APP-API.md','ORGANIZATIONS.md','PERMISSIONS.md'])if(!index.includes(`](${localized(doc,lang)})`))fail(`public technical index ${localized('TECHNICAL-SPECIFICATIONS.md',lang)} does not link ${localized(doc,lang)}`);
+}
 const apiDoc=readFileSync(join(target,'APP-API.md'),'utf8');
 if (!apiDoc.includes('system.api.describe'))fail('authoritative Core interface guidance missing');
 if (!readFileSync(join(target,'PERMISSIONS.md'),'utf8').includes('dynamicPermission'))fail('dynamic permission documentation missing');
 if (!readFileSync(join(target,'ORGANIZATIONS.md'),'utf8').includes('org-default'))fail('root organization documentation missing');
 if(process.argv.includes('--self-test')) {
   const mutated=core.map(m=>({...m})); mutated[0].name += '.renamed';
-  const changed=markdownTable(['Methode (`appCallable`)','Nur lesend','Dynamische Prüfung','Statische Permissions'],mutated.map(m=>['`'+m.name+'`',m.readOnly?'ja':'nein',m.dynamic?'ja':'nein',m.permissions.length?m.permissions.map(x=>'`'+x+'`').join(', '):'—']));
+  const changed=methodTable(languages[0], mutated);
   if(changed===generatedBlocks.get('APP-API.md:CORE-APP-METHODS'))fail('mutation did not change API table');
   console.log('OK Nelvi technical documentation negative fixture detects API drift');
 }

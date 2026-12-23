@@ -1,14 +1,18 @@
-# Nelvi 1.0.0 – Dokumentationsportal
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
 
-Die [öffentliche Dokumentation](public/README.md) ist die **einzige maßgebliche Produktspezifikation** für Nelvi 1.0.0. Ihre [technischen Schnittstellen](public/TECHNICAL-SPECIFICATIONS.md) und [Betriebsanleitungen](public/DEPLOYMENT.md) sind konsolidiert. Der Dokumentationssatz ist bis zur erfolgreichen Freigabeprüfung ein Entwurf.
+# Nelvi 1.0.0 – Documentation portal
 
-## Verantwortlichkeiten
+The [public documentation](public/README.md) is the **only authoritative product specification** for Nelvi 1.0.0. Its [technical interfaces](public/TECHNICAL-SPECIFICATIONS.md) and [operating guides](public/DEPLOYMENT.md) are consolidated. Until the release check has passed, the documentation set is a draft.
 
-- `public/` – öffentliche Dokumentation, versionsgebunden und nur per Positivliste exportierbar
-- `NELVI-FRONTEND-DOCKER-BUILD-CONTRACT.md` – interner Frontend-Build- und Docker-Scope-Vertrag
-- `NELVI-NDK-BUILD-CONTRACT.md` – interner NDK-Paketierungsvertrag
+English is the primary language of the documentation. Every page is also available in German (`.de.md`) and Simplified Chinese (`.zh-CN.md`); if a translation differs, the English page applies.
 
-## Wartung und Export
+## Responsibilities
+
+- `public/` – public documentation, bound to the version and exportable only through an allowlist
+- `NELVI-FRONTEND-DOCKER-BUILD-CONTRACT.md` – internal frontend build and Docker scope contract
+- `NELVI-NDK-BUILD-CONTRACT.md` – internal NDK packaging contract
+
+## Maintenance and export
 
 ```sh
 cd src
@@ -17,6 +21,6 @@ npm run audit:documentation
 npm run export:documentation
 ```
 
-Die Quellcodeprüfungen für NAR, Nexa, App-API und den Betrieb laufen ausschließlich im vollständigen Monorepo. Der Frontend-Docker-Container enthält absichtlich keine Go-Backend-Dateien. Änderungen an öffentlichen Dokumenten müssen sämtliche Prüfungen bestehen; zusätzliche Dateien sind nur nach Aufnahme in `docs/public/manifest.json` exportierbar.
+The source checks for NAR, Nexa, the App API and operations run only in the complete monorepo. The frontend Docker container deliberately contains no Go backend files. Changes to public documents must pass all checks; additional files can be exported only after they are added to `docs/public/manifest.json`.
 
-Weitere Einstiegspunkte: [Projektübersicht](entrypoints/README.md) und [Release-Status](entrypoints/RELEASE.md).
+Further entry points: [Project overview](entrypoints/README.md) and [Release status](entrypoints/RELEASE.md).

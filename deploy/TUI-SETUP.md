@@ -1,3 +1,5 @@
+**English** · [Deutsch](TUI-SETUP.de.md) · [简体中文](TUI-SETUP.zh-CN.md)
+
 # Nelvi host setup
 
 Run `./nelvi.sh` to open the native Go host manager. Use `./nelvi.sh install`

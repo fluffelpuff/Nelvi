@@ -1,15 +1,17 @@
-# Nelvi 1.0.0 – Bereitstellung und Betrieb
+**English** · [Deutsch](DEPLOYMENT.de.md) · [简体中文](DEPLOYMENT.zh-CN.md)
 
-Nelvi besteht aus einem Go-Core, einem File Service, einem Angular-Frontend, PostgreSQL, Redis und einem S3-kompatiblen Objektspeicher. Der Host Manager richtet die verwaltete Laufzeit ein. Compose-Dateien sind interne Build- und Runtime-Verträge, kein alternativer Installationsweg. Ein erfolgreicher Quellcode-Test, NDK-Build oder Container-Build ist noch kein produktiver Freigabenachweis.
+# Nelvi 1.0.0 – Deployment and operation
 
-## Betriebsdokumentation
+Nelvi consists of a Go Core, a File Service, an Angular frontend, PostgreSQL, Redis and S3-compatible object storage. The host manager sets up the managed runtime. Compose files are internal build and runtime contracts, not an alternative installation path. A successful source test, NDK build or container build is not yet evidence of production approval.
 
-| Thema | Anleitung |
+## Operations documentation
+
+| Topic | Guide |
 | --- | --- |
-| Start und lokale Installation | [Installation](INSTALLATION.md) |
-| Umgebungsvariablen und Zugangsdaten | [Konfiguration](CONFIGURATION.md) |
-| Logs, Diagnose und Wartung | [Betrieb](OPERATIONS.md) |
-| Zugriffsgrenzen und Härtung | [Sicherheit](SECURITY.md) |
-| Daten sichern und wiederherstellen | [Backup und Wiederherstellung](BACKUP-RESTORE.md) |
+| Start and local installation | [Installation](INSTALLATION.md) |
+| Environment variables and credentials | [Configuration](CONFIGURATION.md) |
+| Logs, diagnostics and maintenance | [Operations](OPERATIONS.md) |
+| Access boundaries and hardening | [Security](SECURITY.md) |
+| Backing up and restoring data | [Backup and restore](BACKUP-RESTORE.md) |
 
-Vor einem öffentlichen Betrieb sämtliche Beispielpasswörter ersetzen, externes TLS und Netzwerkgrenzen einrichten, Datenwiederherstellung in einer Testumgebung prüfen und die [Release-Freigabe](RELEASE.md) abarbeiten.
+Before public operation, replace every example password, set up external TLS and network boundaries, test data recovery in a test environment and work through the [release approval](RELEASE.md).

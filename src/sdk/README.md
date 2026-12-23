@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Nelvi App SDK
 
 - `nexa/nelvi.nxsh`: host functions and events of Nelvi for Nexa programs.

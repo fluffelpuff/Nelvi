@@ -1,73 +1,75 @@
-# Nelvi 1.0.0 – Anwendungen in Nexa
+**English** · [Deutsch](NEXA.de.md) · [简体中文](NEXA.zh-CN.md)
 
-Nelvi-Anwendungen und Compose-Seiten sind in **Nexa** geschrieben. Oberfläche und Logik stehen in einem Programm. Der Nexa-Compiler `nexac` übersetzt die Quelldateien (`.nxsh`) in ein Programm (`.nxb`), das in der App (`.napp`) liegt und im Client in einer eigenen virtuellen Maschine je Fenster läuft. Der Core führt keine Anwendungslogik aus.
+# Nelvi 1.0.0 – Applications in Nexa
 
-Die Sprache selbst ist in der Dokumentation von Nexa beschrieben. Diese Seite beschreibt, was Nelvi dazugibt.
+Nelvi applications and Compose pages are written in **Nexa**. User interface and logic are in one program. The Nexa compiler `nexac` compiles the source files (`.nxsh`) into a program (`.nxb`), which is stored in the app (`.napp`) and runs in the client in a virtual machine of its own per window. The Core runs no application logic.
 
-## Minimalbeispiel
+The language itself is described in the Nexa documentation. This page describes what Nelvi adds.
+
+## Minimal example
 
 ```text
 @use nelvi "nelvi"
 
 component Main() {
 	fn greet() {
-		nelvi::Notify("Hallo aus Nelvi", "success");
+		nelvi::Notify("Hello from Nelvi", "success");
 	}
 
 	viewnml {
-		<section title="Willkommen" description="" icon="" variant="">
-			<button label="Begrüßen" icon="" tone="primary" presentation="normal" active={false} disabled={false} busy={false} on:click={greet} />
+		<section title="Welcome" description="" icon="" variant="">
+			<button label="Greet" icon="" tone="primary" presentation="normal" active={false} disabled={false} busy={false} on:click={greet} />
 		</section>
 	}
 }
 ```
 
-Das Programm beginnt mit der Komponente `Main`. Weitere `.nxsh`-Dateien im Ordner der Einstiegsdatei werden mit übersetzt.
+The program starts with the component `Main`. Further `.nxsh` files in the folder of the entry file are compiled with it.
 
-## Was Nelvi bereitstellt
+## What Nelvi provides
 
-Die Deklarationen liegen in `src/sdk/nexa` und in jedem mit `ndk create` erzeugten Projekt unter `sdk/nexa`:
+The declarations are in `src/sdk/nexa` and, in every project created with `ndk create`, under `sdk/nexa`:
 
-- `nelvi.nxsh`: Funktionen und Ereignisse mit ihren Datentypen (`nelvi::Name`).
-- `nelvi-ui.nxsh`: die Tags der Oberfläche.
-- `nelvi-lib.nxsh`: fertige Bausteine und Hilfsfunktionen, die selbst in Nexa geschrieben sind.
+- `nelvi.nxsh`: functions and events with their data types (`nelvi::Name`).
+- `nelvi-ui.nxsh`: the tags of the user interface.
+- `nelvi-lib.nxsh`: ready-made building blocks and helper functions, themselves written in Nexa.
 
-Die englischen Referenzen des NDK (`NEXA_API.md`, `NEXA_COMPONENTS.md`) führen alle Funktionen mit Core-Methode und Berechtigung sowie alle Tags auf.
+The NDK references (`NEXA_API.md`, `NEXA_COMPONENTS.md`) list all functions with their Core method and permission, and all tags.
 
-## Funktionen des Core
+## Core functions
 
-Jede Funktion des Core ruft genau eine Methode der [App-API](APP-API.md) auf. Der Core prüft Anmeldung, Organisation und Berechtigungen bei jedem Aufruf. Eine Funktion im Programm ist keine Berechtigungszusage: Die nötigen Berechtigungen müssen in `app.json` stehen und dem Benutzer erteilt sein.
+Every Core function calls exactly one method of the [App API](APP-API.md). The Core checks sign-in, organization and permissions on every call. A function in the program is no promise of permission: the required permissions must be in `app.json` and granted to the user.
 
-- Aufrufe an den Core brauchen `await` in einer `async fn`.
-- `nelvi::Name(…)` beendet den Handler bei einem Fehler. `nelvi::TryName(…)` gibt den Fehler als zweiten Wert zurück.
-- Frei geformte Werte wie Einstellungen oder Ergebnisse von Hintergrundaufgaben kommen als JSON-Text.
+- Calls to the Core need `await` in an `async fn`.
+- `nelvi::Name(…)` ends the handler on an error. `nelvi::TryName(…)` returns the error as second value.
+- Free-form values such as settings or results of background jobs arrive as JSON text.
 
-## Fenster
+## Windows
 
-Alle Fenster einer App verwenden dasselbe Programm. Jedes Fenster hat eine eigene virtuelle Maschine und einen eigenen Zustand.
+All windows of an app use the same program. Every window has a virtual machine and a state of its own.
 
-Die Nexa-VM ist ein fertiges Programm aus dem Nexa-Release. Der Workspace lädt und prüft sie einmal direkt nach der Anmeldung im Hintergrund. Alle Fenster verwenden diese geladene VM, daher startet nur noch die eigene Instanz des Fensters. Der Service Worker speichert die VM nach dem ersten Laden. Ein Fenster, das vor dem Ende des Vorladens geöffnet wird, wartet auf denselben Ladevorgang.
+The Nexa VM is a finished program from the Nexa release. The Workspace loads and checks it once in the background right after sign-in. All windows use this loaded VM, so only the window's own instance still has to start. The service worker stores the VM after the first load. A window opened before the preload has finished waits for the same load.
 
-- `nelvi::OpenWindow(windowType, parameters)` öffnet ein im Manifest deklariertes Fenster. `nelvi::LaunchParameter(name)` liest dort einen übergebenen Wert.
-- `nelvi::SetCommand(…)` meldet einen Befehl für Befehlspalette, Menü und Tastenkürzel an. Beim Ausführen kommt das Ereignis `CommandInvoked` mit der ID des Befehls.
-- `nelvi::PickFile(…)`, `nelvi::PickFiles(…)` und `nelvi::UploadFile(…)` verwenden den Dateidialog von Nelvi und benötigen `nelvi.files.use`.
-- `nelvi::Translate(key, parameters)` liest einen Text aus den Sprachdateien der App. Wechselt der Benutzer die Sprache, kommt das Ereignis `LocaleChanged`; eine App liest ihre Texte dann neu, statt das Fenster neu zu starten, damit Eingaben erhalten bleiben.
-- `nelvi::SetUnsaved(true)` meldet ungespeicherte Änderungen des Fensters. Schließen des Fensters, Beenden der App und Abmelden fragen dann zuerst nach; nach dem Speichern oder Verwerfen setzt die App den Wert mit `false` zurück.
+- `nelvi::OpenWindow(windowType, parameters)` opens a window declared in the manifest. `nelvi::LaunchParameter(name)` reads a value passed to it there.
+- `nelvi::SetCommand(…)` registers a command for the command palette, menu and keyboard shortcut. When it runs, the event `CommandInvoked` arrives with the ID of the command.
+- `nelvi::PickFile(…)`, `nelvi::PickFiles(…)` and `nelvi::UploadFile(…)` use the Nelvi file dialog and need `nelvi.files.use`.
+- `nelvi::Translate(key, parameters)` reads a text from the app's language files. When the user changes the language, the event `LocaleChanged` arrives; an app then reads its texts again instead of restarting the window, so that input is kept.
+- `nelvi::SetUnsaved(true)` reports unsaved changes of the window. Closing the window, quitting the app and signing out then ask first; after saving or discarding, the app resets the value with `false`.
 
-Ereignisse empfängt der Tag `<hostEvent name="CommandInvoked" on:raised={handler} />`; der Name steht ohne `nelvi::`.
+Events are received by the tag `<hostEvent name="CommandInvoked" on:raised={handler} />`; the name is given without `nelvi::`.
 
-## Oberfläche
+## User interface
 
-Die Tags aus `nelvi-ui.nxsh` sind die einzigen sichtbaren Elemente. HTML, eigene Stylesheets, DOM-Zugriff und JavaScript stehen nicht zur Verfügung. Ein Tag nennt alle seine Eigenschaften. Listen entstehen mit `<for>` und einer Zeilenkomponente. Darstellungsvarianten stehen jeder App zur Verfügung; Name oder ID einer App lösen keine Sonderdarstellung aus.
+The tags from `nelvi-ui.nxsh` are the only visible elements. HTML, custom style sheets, DOM access and JavaScript are not available. A tag names all its properties. Lists are built with `<for>` and a row component. Display variants are available to every app; the name or ID of an app triggers no special display.
 
-Für Aufbau und Verhalten gilt der [Desktop-UX-Standard](DESKTOP-UX.md).
+Structure and behavior follow the [desktop UX standard](DESKTOP-UX.md).
 
-## Grenzen
+## Limits
 
-- Die virtuelle Maschine läuft in der Browser-Sandbox und kennt keine Zugangsdaten. Freier Netzwerkzugriff, Browser-Speicher und Node.js-Module sind nicht erreichbar.
-- Ein Programm darf höchstens 1 MiB groß sein (`MaxNexaProgramBytes`).
-- Nelvi begrenzt Speicher, Laufzeit und Aufrufe je Fenster.
-- Ein Programm läuft nur, wenn es für die Nexa-Version der Nelvi-Installation gebaut wurde. Diese Version steht in `src/nexa-release.json`. `./nelvi.sh update-nexa` holt das neueste Nexa-Release, übernimmt die Prüfsummen aus dessen `SHA256SUMS`, übersetzt alle Apps und Beispiele mit dem neuen Compiler und schreibt die Datei erst danach. Ein Nexa-Update erscheint so immer mit einer neuen Nelvi-Version.
-- `ndk validate` übersetzt das Programm und prüft die Berechtigungen seiner Funktionen. Das Verhalten der App muss in Nelvi getestet werden.
+- The virtual machine runs in the browser sandbox and knows no credentials. Free network access, browser storage and Node.js modules are not reachable.
+- A program may be at most 1 MiB in size (`MaxNexaProgramBytes`).
+- Nelvi limits memory, run time and calls per window.
+- A program runs only if it was built for the Nexa version of the Nelvi installation. This version is in `src/nexa-release.json`. `./nelvi.sh update-nexa` fetches the newest Nexa release, takes the checksums from its `SHA256SUMS`, compiles all apps and examples with the new compiler and writes the file only afterwards. A Nexa update therefore always comes with a new Nelvi version.
+- `ndk validate` compiles the program and checks the permissions of its functions. The behavior of the app must be tested in Nelvi.
 
-Quellcode-Bezug (internes Monorepo): `src/sdk/nexa`, `src/frontend/src/app/apps/nexa`, `src/backend/internal/narsource/nexa.go`.
+Source reference (internal monorepo): `src/sdk/nexa`, `src/frontend/src/app/apps/nexa`, `src/backend/internal/narsource/nexa.go`.

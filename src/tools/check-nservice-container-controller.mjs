@@ -79,7 +79,7 @@ for (const token of ['maxServiceConfigBytes', 'serviceMissingRequiredSecrets', '
 for (const token of ['nar.services.config.get', 'nar.services.config.set', 'nar.services.secrets.bindings', 'nar.services.secrets.bind']) {
   if (!methods.includes(token) || !serviceConfig.includes('serviceConfigNamespacePrefix') || !settings.includes('RESERVED_SETTING')) fail(`missing service configuration administration contract ${token}`);
 }
-for (const token of ['configuration', 'secrets.resolve', 'nar.services.secrets.bind', 'Fedora und LXC sind keine Voraussetzung', 'nelvi.files.use', 'files.upload.create']) {
+for (const token of ['configuration', 'secrets.resolve', 'nar.services.secrets.bind', 'Fedora and LXC are no prerequisite', 'nelvi.files.use', 'files.upload.create']) {
   if (!publicNar.includes(token)) fail(`public NAR documentation missing service capability contract ${token}`);
 }
 if (!nar.includes('nelvi.files.use is only supported by container services')) fail('File Service permission must not be accepted by legacy callback services');

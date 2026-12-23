@@ -1,30 +1,36 @@
-# Nelvi 1.0.0 – Dokumentations- und Versionsregeln
+**English** · [Deutsch](VERSIONING.de.md) · [简体中文](VERSIONING.zh-CN.md)
 
-## Öffentliche Produktversion
+# Nelvi 1.0.0 – Documentation and versioning rules
 
-Nelvi-Builds verwenden das Schema **`YY.MM.R.YYMMDDN`**, beispielsweise `26.11.0.2611121`.
-`R` ist die Revisionsstufe: 0 = Grundversion, 1 = R1, 2 = R2. Im Startmenü erscheint nur `YY.MM` mit optionalem `R1`, `R2` usw.; in Einstellungen die volle installierte Version.
-`YY` sind die letzten beiden Ziffern des Jahres aus dem UTC-Build-Datum
-`YYMMDD`, `MM` ist dessen Monat und `N` der tägliche Zähler ohne führende Nullen (`1`, `2`, `12`, `192`, …).
-Jeder neue Build reserviert genau eine eindeutige Nummer; alle Buildarten teilen den
-Zähler. Stable ist eine separate, ausdrückliche Freigabe eines vorhandenen Images.
-Die tatsächlich installierte Version wird durch den Docker-Tag bzw. Image-Digest bestimmt.
+## Public product version
 
-Die maßgebliche Zielversion der öffentlichen Dokumentation ist **Nelvi 1.0.0**. Öffentliche Handbücher, Installationsanleitungen, Schnittstellendokumentation und Release Notes beschreiben diesen Produktstand ohne interne Entwicklungsschritt-Nummern.
+Nelvi builds use the scheme **`YY.MM.R.YYMMDDN`**, for example `26.11.0.2611121`.
+`R` is the revision level: 0 = base version, 1 = R1, 2 = R2. The start menu shows only `YY.MM` with an optional `R1`, `R2` and so on; Settings shows the full installed version.
+`YY` are the last two digits of the year from the UTC build date
+`YYMMDD`, `MM` is its month and `N` the daily counter without leading zeros (`1`, `2`, `12`, `192`, …).
+Every new build reserves exactly one unique number; all build types share the
+counter. Stable is a separate, explicit release of an existing image.
+The actually installed version is determined by the Docker tag or image digest.
 
-Interne Entwicklungsstände dürfen weiter in technischen Build-Metadaten, Testskripten und nicht veröffentlichten Entwicklungsarchiven unterschieden werden. Diese internen Kennungen sind **kein Bestandteil der öffentlichen 1.0.0-Dokumentation**.
+The authoritative target version of the public documentation is **Nelvi 1.0.0**. Public manuals, installation guides, interface documentation and release notes describe this product state without internal development step numbers.
 
-## Quelle der Wahrheit
+Internal development states may still be distinguished in technical build metadata, test scripts and unpublished development archives. These internal identifiers are **not part of the public 1.0.0 documentation**.
 
-- Für technische Aussagen gilt der tatsächliche Quellcode und die getestete Schnittstelle.
-- Veraltete Protokolle, nicht freigegebene Entwürfe und ersetzte Anleitungen dürfen nicht in die öffentliche Dokumentationsdistribution gelangen.
-- Die Dokumentation darf keine Verfügbarkeit, Produktionsfreigabe oder Plattformtests behaupten, die noch nicht nachgewiesen wurden.
-- Jede veröffentlichte lokale Verknüpfung muss innerhalb des ausgelieferten Dokumentationspakets auflösbar sein.
-- NDK und Betriebssystem dürfen getrennt gebaut werden; die dokumentierte API-Kompatibilität muss gemeinsam getestet werden.
+## Source of truth
 
-## Veröffentlichung
+- For technical statements, the actual source code and the tested interface apply.
+- Outdated logs, unapproved drafts and superseded guides must not get into the public documentation distribution.
+- The documentation must not claim availability, production approval or platform tests that have not yet been demonstrated.
+- Every published local link must resolve within the delivered documentation package.
+- The NDK and the operating system may be built separately; the documented API compatibility must be tested together.
 
-Der öffentliche Export ist eine ausdrückliche **Positivliste** freigegebener Dokumente. Dateien außerhalb dieser Positivliste dürfen nicht versehentlich aufgrund ihrer Lage im Monorepo mitveröffentlicht werden.
+## Languages
+
+English is the primary language of the documentation. Every document is also available in German (`.de.md`) and Simplified Chinese (`.zh-CN.md`) next to the English file. Each page starts with links to its other languages. If a translation differs from the English text, the English text applies.
+
+## Publication
+
+The public export is an explicit **allowlist** of approved documents. Files outside this allowlist must not be published by accident because of their location in the monorepo.
 
 ## Source archive and generated artifacts
 

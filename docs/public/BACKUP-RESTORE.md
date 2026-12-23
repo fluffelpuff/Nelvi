@@ -1,52 +1,54 @@
-# Nelvi 1.0.0 – Backup und Wiederherstellung
+**English** · [Deutsch](BACKUP-RESTORE.de.md) · [简体中文](BACKUP-RESTORE.zh-CN.md)
 
-Nelvi Core enthält eine eigene CLI für das Format `.nelvi-backup`. Diese Dokumentation beschreibt den **unterstützten Befehlssatz**, nicht automatisch einen geprüften Notfallwiederherstellungsplan für jede Installation.
+# Nelvi 1.0.0 – Backup and restore
 
-## Inhalt und Grenzen
+Nelvi Core contains a CLI of its own for the `.nelvi-backup` format. This documentation describes the **supported command set**, not automatically a tested disaster recovery plan for every installation.
 
-Ein Backup enthält den Nelvi-Persistenzzustand, referenzierte Blob-Objekte, installierte Bundle-Daten und Workspace-Recovery-Daten. Transiente Uploads, Redis-Streams und aktive Socket-/Lease-Zustände sind keine vollständigen Wiederherstellungsquellen. Der Secrets-Master-Key wird **nicht** in das Backup geschrieben und muss getrennt gesichert werden.
+## Content and limits
 
-## Native Core-CLI
+A backup contains the Nelvi persistence state, referenced blob objects, installed bundle data and workspace recovery data. Transient uploads, Redis streams and active socket and lease states are no complete sources for a restore. The Secrets-Master-Key is **not** written into the backup and must be backed up separately.
 
-In einer Umgebung mit Zugriff auf die konfigurierte PostgreSQL-/Blob-Persistenz und Bundle-Daten:
+## Native Core CLI
 
-```sh
-nelvi backup create --out /sicherer-pfad/nelvi.nelvi-backup
-nelvi backup verify /sicherer-pfad/nelvi.nelvi-backup
-nelvi backup inspect /sicherer-pfad/nelvi.nelvi-backup
-# Nur im dokumentierten Wartungsfenster, bei vollständig gestoppten Core-Instanzen:
-nelvi backup restore /sicherer-pfad/nelvi.nelvi-backup
-```
-
-`verify` und `inspect` prüfen Archivintegrität und Metadaten. `restore` prüft das Archiv erneut vor dem Einspielen, ist aber keine Zusicherung, dass die gesamte Installation ohne weitere Infrastrukturmaßnahmen betriebsbereit ist.
-
-## Vollständige Sicherung einer verwalteten Instanz
-
-Der Host Manager sichert eine ganze Instanz: beide Volumes der DinD-Engine, ihr Image, Konfiguration und Zugangsdaten sowie das installierte Release. Die Instanz wird angehalten, solange ihre Daten kopiert werden, und danach wieder gestartet.
+In an environment with access to the configured PostgreSQL and blob persistence and the bundle data:
 
 ```sh
-./nelvi.sh instances backup --instance ID --backup-dir /absoluter/neuer/ordner --confirm
-./nelvi.sh instances backup-verify --backup-dir /absoluter/ordner
-./nelvi.sh instances restore --backup-dir /absoluter/ordner --confirm
-./nelvi.sh instances restore --backup-dir /absoluter/ordner --replace --confirm
+nelvi backup create --out /secure-path/nelvi.nelvi-backup
+nelvi backup verify /secure-path/nelvi.nelvi-backup
+nelvi backup inspect /secure-path/nelvi.nelvi-backup
+# Only in the documented maintenance window, with all Core instances fully stopped:
+nelvi backup restore /secure-path/nelvi.nelvi-backup
 ```
 
-Im Menü steht „Vollständige Sicherung erstellen“ bei den Instanzen und „Sicherung wiederherstellen“ auf der Startseite.
+`verify` and `inspect` check the archive integrity and metadata. `restore` checks the archive again before importing it, but is no promise that the whole installation is ready for operation without further infrastructure work.
 
-- Der Zielordner darf noch nicht existieren und muss außerhalb von `NELVI_HOME` liegen. Plane freien Speicher für die Volumes und das Engine-Image ein.
-- Die Sicherung enthält **alle Zugangsdaten und Nutzerdaten unverschlüsselt**. Bewahre sie geschützt auf.
-- Spiele nur Sicherungen aus vertrauenswürdiger Quelle ein; die wiederhergestellte Engine läuft privilegiert.
-- Die Wiederherstellung behält den Instanznamen und benötigt dieselbe Prozessorarchitektur, freie Host-Ports und das entpackte Nelvi-Quellpaket.
-- `--replace` löscht die vorhandene Instanz mit allen Daten, nachdem die Sicherung geprüft wurde.
-- Wird eine Wiederherstellung unterbrochen, starte denselben Befehl erneut. Bis dahin ist die Instanz gesperrt.
-- Beim ersten Mal wird ein kleines Hilfs-Image gebaut; dafür ist Netzzugang nötig.
+## Complete backup of a managed instance
 
-Dieser Weg wurde bisher nicht auf einer echten Docker-Engine erprobt. Prüfe eine Wiederherstellung, bevor du dich darauf verlässt.
+The host manager backs up a whole instance: both volumes of the DinD engine, its image, configuration and credentials, and the installed release. The instance is stopped while its data is copied and started again afterwards.
 
-## Verwaltete Instanz: PostgreSQL-Export
+```sh
+./nelvi.sh instances backup --instance ID --backup-dir /absolute/new/folder --confirm
+./nelvi.sh instances backup-verify --backup-dir /absolute/folder
+./nelvi.sh instances restore --backup-dir /absolute/folder --confirm
+./nelvi.sh instances restore --backup-dir /absolute/folder --replace --confirm
+```
 
-Der Host Manager prüft die Identität der laufenden Instanz. Für den PostgreSQL-
-Sicherungspfad stehen folgende Befehle bereit:
+In the menu, "Create complete backup" is under the instances and "Restore backup" on the start page.
+
+- The target folder must not exist yet and must be outside `NELVI_HOME`. Plan free storage for the volumes and the engine image.
+- The backup contains **all credentials and user data unencrypted**. Keep it protected.
+- Restore only backups from a trusted source; the restored engine runs privileged.
+- The restore keeps the instance name and needs the same processor architecture, free host ports and the unpacked Nelvi source package.
+- `--replace` deletes the existing instance with all its data after the backup was checked.
+- If a restore is interrupted, run the same command again. Until then the instance is locked.
+- The first time, a small helper image is built; this needs network access.
+
+This path has not yet been tried on a real Docker engine. Test a restore before you rely on it.
+
+## Managed instance: PostgreSQL export
+
+The host manager checks the identity of the running instance. The following commands are available for the PostgreSQL
+backup path:
 
 ```sh
 ./nelvi.sh runtime audit --instance ID --json
@@ -54,14 +56,14 @@ Sicherungspfad stehen folgende Befehle bereit:
 ./nelvi.sh upgrades backup-verify --instance ID --backup-dir /absolute/private/backup --json
 ```
 
-Die PostgreSQL-Sicherung ist kein vollständiges `.nelvi-backup`. Für die Core-CLI
-müssen die verifizierte innere Engine, die richtige Instanz und deren Mounts
-feststehen. Eine Wiederherstellung erfordert ein gesondert abgestimmtes
-Offline-Wartungsfenster; es gibt keinen direkten Host-Compose-Start oder
-automatischen Restore. Archiv und Secrets-Key zusätzlich extern sichern.
+The PostgreSQL backup is no complete `.nelvi-backup`. For the Core CLI,
+the verified inner engine, the correct instance and its mounts
+must be established. A restore requires a separately agreed
+offline maintenance window; there is no direct host Compose start or
+automatic restore. Also back up the archive and the secrets key externally.
 
-## Schlüsselabgleich und Recovery
+## Key match and recovery
 
-Der Restore vergleicht den gespeicherten Secrets-Key-Fingerprint mit dem aktuell konfigurierten Schlüssel. `--ignore-secrets-key` umgeht die Übereinstimmungsprüfung, **entschlüsselt** aber keine Secrets. Diese Option nur in ausdrücklich bewerteten Ausnahmefällen verwenden. `NELVI_SAFE_MODE=true` und `NELVI_RECOVERY_MODE=true` sind gesonderte Betriebsmodi; ein beschädigter Persistenzzustand muss weiterhin offline wiederhergestellt werden.
+The restore compares the stored secrets key fingerprint with the currently configured key. `--ignore-secrets-key` bypasses the match check but does **not decrypt** any secrets. Use this option only in explicitly assessed exceptional cases. `NELVI_SAFE_MODE=true` and `NELVI_RECOVERY_MODE=true` are separate operating modes; a damaged persistence state must still be restored offline.
 
-Regelmäßig testen: Archiv erzeugen, auf getrenntem Zielsystem verifizieren, tatsächliche Restore-Probe mit gleichwertiger Konfiguration und Schlüssel ausführen, Anmeldung und Datei-/App-Zugriffe prüfen. Siehe [Betrieb](OPERATIONS.md) und [Sicherheit](SECURITY.md).
+Test regularly: create an archive, verify it on a separate target system, run an actual restore test with an equivalent configuration and key, and check sign-in and file and app access. See [Operations](OPERATIONS.md) and [Security](SECURITY.md).

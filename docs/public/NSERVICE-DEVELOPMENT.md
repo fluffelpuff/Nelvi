@@ -1,30 +1,32 @@
-# NService-Entwicklung mit dem NDK — Nelvi 1.0.0
+**English** · [Deutsch](NSERVICE-DEVELOPMENT.de.md) · [简体中文](NSERVICE-DEVELOPMENT.zh-CN.md)
 
-Diese Anleitung beschreibt den aktuellen Quellprojekt- und Buildprozess für containerbasierte `.nservice`-Dienste. Das NDK erzeugt aus einem Service-Quellprojekt ein kanonisches NAR-v1-Serviceartefakt. Laufzeit, Berechtigungen, Installation, Image-Build und Container-Lifecycle bleiben beim vorhandenen Nelvi Core und Service Controller.
+# NService development with the NDK — Nelvi 1.0.0
 
-## Projekt erzeugen
+This guide describes the current source project and build process for container-based `.nservice` services. From a service source project, the NDK creates a canonical NAR v1 service artifact. Runtime, permissions, installation, image build and container lifecycle stay with the existing Nelvi Core and Service Controller.
 
-Das NDK unterstützt Service-Projektvorlagen für die vorhandenen Quellruntimes Go, Node.js, Python und PHP:
+## Creating a project
+
+The NDK supports service project templates for the existing source runtimes Go, Node.js, Python and PHP:
 
 ```sh
 ndk create --type service --runtime go --id org.example.mail --name "Mail Service" ./mail-service
 ```
 
-Weitere verfügbare Quellvorlagen sind `node`, `python` und `php`. Die vorhandene Runtime `binary` bleibt für manuell bereitgestellte ausführbare Dateien verfügbar; sie hat keine Quellcodevorlage, weil das NDK kein plattformübergreifend ausführbares Programm für den Entwickler erzeugen kann.
+Further available source templates are `node`, `python` and `php`. The existing runtime `binary` stays available for manually provided executable files; it has no source template, because the NDK cannot create a cross-platform executable program for the developer.
 
-## Projektstruktur
+## Project structure
 
-Ein erzeugtes Projekt enthält:
+A generated project contains:
 
-- `service.json` – Quellprojekt-Metadaten und den kanonischen `nar.ServiceSpec`-Vertrag
-- den Runtime-Einstiegspunkt
-- die lokale NService-SDK-Implementierung für die gewählte Sprache
-- bei Go zusätzlich `go.mod`
-- `.gitignore` und eine kurze Projektanleitung
+- `service.json` – source project metadata and the canonical `nar.ServiceSpec` contract
+- the runtime entry point
+- the local NService SDK implementation for the chosen language
+- for Go, additionally `go.mod`
+- `.gitignore` and a short project guide
 
-Die `files`-Liste in `service.json` verbindet lokale Quelldateien mit den vorhandenen `nar.ServiceContainerFile`-Feldern `resource`, `path` und `executable`. Der Builder liest diese Quelldateien als NAR-Ressourcen ein und setzt die resultierenden Ressourcenreferenzen in `service.container.files`. Runtime- und API-Felder werden direkt in `nar.ServiceSpec` dekodiert; es gibt kein zweites Service-Runtime-Modell.
+The `files` list in `service.json` connects local source files with the existing `nar.ServiceContainerFile` fields `resource`, `path` and `executable`. The builder reads these source files as NAR resources and sets the resulting resource references in `service.container.files`. Runtime and API fields are decoded directly into `nar.ServiceSpec`; there is no second service runtime model.
 
-## Bauen und prüfen
+## Building and checking
 
 ```sh
 cd mail-service
@@ -37,39 +39,39 @@ ndk dependencies --source . --artifacts ./service-artifacts
 ndk dev --check --artifacts ./service-artifacts
 ```
 
-Das Artefakt wird standardmäßig unter `dist/<service-id>.nservice` erstellt. `ndk build` und `ndk package` sind gleichwertig. `ndk dev` baut das Serviceartefakt beim Ändern der Projektdateien erneut. Mit `--check` führt das NDK zusätzlich die lokale Sprachprüfung aus (Go: `go test ./...`, Node.js: `node --check`, Python: AST-Syntaxprüfung, PHP: `php -l`). `--artifacts DIR` löst deklarierte Service-Abhängigkeiten vor jedem Build gegen lokale `.nservice`-Artefakte auf. Das startet keinen Service außerhalb der Nelvi Runtime. Die App-Browser-Vorschau ist für Services nicht vorgesehen.
+By default the artifact is created under `dist/<service-id>.nservice`. `ndk build` and `ndk package` are equivalent. `ndk dev` builds the service artifact again when project files change. With `--check`, the NDK also runs the local language check (Go: `go test ./...`, Node.js: `node --check`, Python: AST syntax check, PHP: `php -l`). `--artifacts DIR` resolves declared service dependencies against local `.nservice` artifacts before every build. This starts no service outside the Nelvi runtime. The app browser preview is not intended for services.
 
-Der Builder verwendet dieselbe NAR-v1-Validierung wie Nelvi Core. Er prüft unter anderem die Ressourcenreferenzen, Runtime, Entry-Datei, Containerpfade, Healthcheck, API-Methoden, Berechtigungen, Konfiguration, Secrets, Worker und Service-Abhängigkeiten. Quelldateien, die über Symlinks aus dem Projektverzeichnis herausführen, werden abgewiesen.
+The builder uses the same NAR v1 validation as Nelvi Core. Among other things, it checks resource references, runtime, entry file, container paths, health check, API methods, permissions, configuration, secrets, workers and service dependencies. Source files that lead out of the project directory through symlinks are rejected.
 
-## SDK und Core-Integration
+## SDK and Core integration
 
-Die Vorlagen kapseln den bestehenden authentifizierten Host-Call-Vertrag `nelvi.service/1`. Sie verwenden die vom vorhandenen Service Controller gesetzten Umgebungsvariablen:
+The templates wrap the existing authenticated host-call contract `nelvi.service/1`. They use the environment variables set by the existing Service Controller:
 
 - `NELVI_CORE_URL`
 - `NELVI_SERVICE_TOKEN`
 - `NELVI_SERVICE_API_PORT`
 - `NELVI_FILE_SERVICE_URL` – only when `nelvi.files.use` is declared
 
-Der SDK-Client ruft die vorhandene Core-Host-Bridge auf. Er implementiert keinen eigenen RPC-Transport, Store, Secrets-Speicher oder Dateidienst. Die Methoden für Konfiguration, Secrets, Service-Aufrufe, Events und Notifications delegieren an die bereits vorhandenen Host-Calls. Dateizugriffe und Dateiübertragungen verwenden die vorhandenen `files.*`-Host-Calls, die bestehende File-Service-Datenebene und deren kurzlebige Transfer-Tickets.
+The SDK client calls the existing Core host bridge. It implements no RPC transport, store, secret storage or file service of its own. The methods for configuration, secrets, service calls, events and notifications delegate to the existing host calls. File access and file transfers use the existing `files.*` host calls, the existing File Service data plane and its short-lived transfer tickets.
 
-Für Dateioperationen muss der Service `nelvi.files.use` ausdrücklich in seiner obersten `permissions`-Liste deklarieren. Nur dann injiziert der bestehende Service Controller `NELVI_FILE_SERVICE_URL`. Ohne diese Capability bleiben Dateiübertragungen nicht verfügbar. Die SDKs stellen dafür `fileRoots`/`FileRoots`, `listFiles`/`ListFiles`, `statFile`/`StatFile`, `createFileFolder`/`CreateFileFolder`, `moveFile`/`MoveFile`, `deleteFile`/`DeleteFile`, `listFileVersions`/`ListFileVersions`, `restoreFileVersion`/`RestoreFileVersion`, `uploadFile`/`UploadFile` und `downloadFile`/`DownloadFile` bereit (jeweils sprachübliche Schreibweise). Go, Node.js und Python streamen Dateiübertragungen; PHP nimmt den Uploadinhalt als String und den Download als Stream-Ressource entgegen.
+For file operations, the service must declare `nelvi.files.use` explicitly in its top-level `permissions` list. Only then does the existing Service Controller inject `NELVI_FILE_SERVICE_URL`. Without this capability, file transfers stay unavailable. For this, the SDKs provide `fileRoots`/`FileRoots`, `listFiles`/`ListFiles`, `statFile`/`StatFile`, `createFileFolder`/`CreateFileFolder`, `moveFile`/`MoveFile`, `deleteFile`/`DeleteFile`, `listFileVersions`/`ListFileVersions`, `restoreFileVersion`/`RestoreFileVersion`, `uploadFile`/`UploadFile` and `downloadFile`/`DownloadFile` (each in the spelling usual for the language). Go, Node.js and Python stream file transfers; PHP takes the upload content as a string and the download as a stream resource.
 
-Die Vorlagen stellen einen privaten `POST /v1/invoke`-Endpunkt nach `nelvi.service/1` bereit. Er ist ausschließlich für die vom Core vermittelten Service-API-Aufrufe gedacht. Der Service-API-Port wird nicht auf dem Host oder im öffentlichen Netzwerk veröffentlicht. Die Berechtigung für jede Methode muss in `service.apiMethods` deklariert und zusätzlich in der obersten `permissions`-Liste des Serviceartefakts enthalten sein.
+The templates provide a private `POST /v1/invoke` endpoint according to `nelvi.service/1`. It is intended only for service API calls mediated by the Core. The service API port is not published on the host or in the public network. The permission for every method must be declared in `service.apiMethods` and also be contained in the top-level `permissions` list of the service artifact.
 
-Die bereitgestellte Beispielmethode `ping` demonstriert einen Service-Aufruf und einen Host-Call über `data.set`. Sie ist eine Vorlage, keine zusätzliche Core-Funktion.
+The provided example method `ping` demonstrates a service call and a host call through `data.set`. It is a template, not an additional Core function.
 
-## Konfiguration, Secrets und Abhängigkeiten
+## Configuration, secrets and dependencies
 
-Deklariere Konfigurationsfelder unter `service.configuration`, Secret-Aliase unter `service.secrets` und Service-Abhängigkeiten unter `service.serviceDependencies`. Verwende dafür die bestehenden NAR-Felder und Regeln. Tatsächliche Secret-Werte gehören weder in `service.json` noch in den Quellcode oder das signierte Artefakt. Ein Administrator bindet Organisations-Secrets später über die zentrale Nelvi-Verwaltung an die deklarierten Aliase.
+Declare configuration fields under `service.configuration`, secret aliases under `service.secrets` and service dependencies under `service.serviceDependencies`. Use the existing NAR fields and rules for this. Actual secret values belong neither in `service.json` nor in the source code or the signed artifact. An administrator later binds organization secrets to the declared aliases through the central Nelvi administration.
 
-Für Service-zu-Service-Aufrufe ist die vorhandene Capability `nelvi.services.invoke` erforderlich. Der Core prüft die deklarierte Abhängigkeit, Zielversion, API-Methode, Organisationszuordnung und Berechtigungen bei jedem Aufruf.
+Service-to-service calls need the existing capability `nelvi.services.invoke`. The Core checks the declared dependency, target version, API method, organization assignment and permissions on every call.
 
-## Signaturen und Abhängigkeiten
+## Signatures and dependencies
 
-`ndk sign` signiert ein gebautes NAR-Artefakt mit Ed25519. `ndk verify` prüft die kryptografische Signatur und kann optional mit `--public-key` und `--key-id` an einen erwarteten Herausgeberschlüssel gebunden werden. `ndk validate --require-signature` weist unsignierte Artefakte zurück. Eine gültige Signatur allein bedeutet keine Publisher-Vertrauensstellung; diese wird weiterhin separat durch die Nelvi-Core-Installationsrichtlinie entschieden.
+`ndk sign` signs a built NAR artifact with Ed25519. `ndk verify` checks the cryptographic signature and can optionally be bound to an expected publisher key with `--public-key` and `--key-id`. `ndk validate --require-signature` rejects unsigned artifacts. A valid signature alone does not mean publisher trust; that is still decided separately by the Nelvi Core installation policy.
 
-`ndk dependencies --source DIR --artifacts DIR` löst die in `nar.ServiceDependency` deklarierten Abhängigkeiten gegen lokale `.nservice`-Artefakte auf. Versionsangaben werden exakt abgeglichen. API-Methoden und die beidseitig erforderlichen Berechtigungen werden durch den kanonischen NAR-Bundle-Validator geprüft; das NDK führt keine eigene Kopie dieser Regeln.
+`ndk dependencies --source DIR --artifacts DIR` resolves the dependencies declared in `nar.ServiceDependency` against local `.nservice` artifacts. Version information is matched exactly. API methods and the permissions required on both sides are checked by the canonical NAR bundle validator; the NDK keeps no copy of its own of these rules.
 
-## Laufzeit und Installation
+## Runtime and installation
 
-Das NDK erzeugt das `.nservice`-Artefakt. Der vorhandene Nelvi Service Controller übernimmt weiterhin den Runtime-spezifischen Image-Build, Containerstart, Healthcheck und Lifecycle. Ein erfolgreiches NDK-Build ist keine Aussage darüber, dass ein Service bereits installiert, konfiguriert oder in einer echten Nelvi-Installation live getestet wurde.
+The NDK creates the `.nservice` artifact. The existing Nelvi Service Controller still takes care of the runtime-specific image build, container start, health check and lifecycle. A successful NDK build is no statement that a service has already been installed, configured or live-tested in a real Nelvi installation.

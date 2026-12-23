@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Nelvi NService reference integration
 
 Three complete `.nservice` source projects built with the **existing** Nelvi NDK source contract. No new Core API, storage system, RPC transport, secret store, file transfer or worker queue is introduced.

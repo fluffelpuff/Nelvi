@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Nelvi Minimal artifacts
 
 The current distribution manifest selects no optional artifacts. Core-owned

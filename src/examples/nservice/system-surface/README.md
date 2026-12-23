@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # System-Surface-Smoke (Phase 6, opt-in)
 
 A minimal NService container implementing the existing `nelvi.service/1`

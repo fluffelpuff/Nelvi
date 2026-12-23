@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Fedora standalone gateway
 
 Use the distro's **existing Nginx service** (`dnf install nginx` and

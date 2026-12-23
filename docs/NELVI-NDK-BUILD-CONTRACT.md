@@ -1,6 +1,8 @@
+**English** · [Deutsch](NELVI-NDK-BUILD-CONTRACT.de.md) · [简体中文](NELVI-NDK-BUILD-CONTRACT.zh-CN.md)
+
 # Nelvi NDK Release Contract
 
-Mandatory for every change to `ndk/`, NAR v1 validation/paketization,
+Mandatory for every change to `ndk/`, NAR v1 validation/packaging,
 `src/backend/internal/nar`, `src/backend/internal/narsource`, or the NDK release scripts.
 
 1. **Shared canonical implementation:** NDK must use the `nelvi/internal/nar`
@@ -38,15 +40,15 @@ python3 ndk/tools/release.py
 cd src && npm run check:contracts
 ```
 
-## Nelvi 1.0.0 LLM-Kit-Vertrag
+## Nelvi 1.0.0 LLM kit contract
 
-- `ndk llm export` muss offline auf allen acht CLI-Zielen vorhanden sein.
-- Die enthaltenen API-Spezifikationen und die Nexa-Deklarationen (`src/sdk/nexa/*.nxsh`) stimmen Byte für Byte mit ihren kanonischen Quellen überein (`python3 ndk/tools/sync_llm_kit.py --check`).
-- Das NDK exportiert eine reproduzierbare ZIP mit SHA-256-Dateimanifest und ersetzt niemals eine bestehende Datei.
-- Die Beispiel-App-Quellen werden durch denselben Go-NAR-Builder wie reguläre Apps validiert.
-- Interne Entwicklungsbezeichnungen dürfen nicht im öffentlichen LLM-Paket auftauchen.
-- Der vollständige Dokumentations- und NDK-Contract liegt außerhalb des Frontend-Docker-COPY-Kontexts; `check:frontend` darf ihn nicht benötigen.
-- Plattform-Releases enthalten zusätzlich zu ihrem NDK-Binary dieselbe ZIP unter `llm/` und eine separate herunterladbare ZIP mit SHA-256-Eintrag.
+- `ndk llm export` must be available offline on all eight CLI targets.
+- The included API specifications and the Nexa declarations (`src/sdk/nexa/*.nxsh`) match their canonical sources byte for byte (`python3 ndk/tools/sync_llm_kit.py --check`).
+- The NDK exports a reproducible ZIP with a SHA-256 file manifest and never replaces an existing file.
+- The example app sources are validated by the same Go NAR builder as regular apps.
+- Internal development identifiers must not appear in the public LLM package.
+- The complete documentation and NDK contract is outside the frontend Docker COPY context; `check:frontend` must not need it.
+- Platform releases contain, in addition to their NDK binary, the same ZIP under `llm/` and a separate downloadable ZIP with a SHA-256 entry.
 
 ## Developer Preview invariants
 
@@ -81,15 +83,15 @@ cd src && npm run check:contracts
 - The public VSIX metadata and README must reference only Nelvi 1.0.0,
   never internal development step identifiers.
 
-## Nelvi 1.0.0: Offline-Kompatibilitätsvertrag
+## Nelvi 1.0.0: Offline compatibility contract
 
-- `ndk compatibility --source . --target 1.0.0` nutzt die zu Nelvi 1.0.0 gehörende Funktionsliste `ndk/internal/compatibility/contracts/functions.json` und prüft damit die Importe des übersetzten Nexa-Programms.
-- Die Daten werden ausschließlich aus `src/backend/internal/server/method_registry.go` und den Nexa-Deklarationen erzeugt.
-- `python3 ndk/tools/sync_api_reference.py --check` ist Pflicht in NDK-Release und vollständiger Monorepo-Vertragsprüfung.
-- Bekannte, aber nicht `appCallable`-Methoden, unbekannte API-Aufrufe und fehlende Manifest-Permissions blockieren `ndk build` und `ndk validate`.
-- Laufzeitabhängige Rechteprüfungen erzeugen Warnungen, niemals eine gefälschte Freigabe.
-- Der Frontend-Docker-Build erhält keine neue Abhängigkeit zum Backend oder zu `ndk/`.
-- Die öffentliche Produktversion bleibt `1.0.0`; interne Versionskennungen dürfen nicht in NDK-Referenz-/LLM-Dokumente gelangen.
+- `ndk compatibility --source . --target 1.0.0` uses the function list belonging to Nelvi 1.0.0, `ndk/internal/compatibility/contracts/functions.json`, and checks the imports of the compiled Nexa program with it.
+- The data is generated only from `src/backend/internal/server/method_registry.go` and the Nexa declarations.
+- `python3 ndk/tools/sync_api_reference.py --check` is mandatory in the NDK release and the complete monorepo contract check.
+- Known methods that are not `appCallable`, unknown API calls and missing manifest permissions block `ndk build` and `ndk validate`.
+- Permission checks that depend on the runtime produce warnings, never a faked approval.
+- The frontend Docker build gets no new dependency on the backend or on `ndk/`.
+- The public product version stays `1.0.0`; internal version identifiers must not get into NDK reference or LLM documents.
 
 ## App install lifecycle integration gate
 

@@ -1,13 +1,15 @@
-# Nelvi 1.0.0 – NAR-Paketformat und Quellmanifest
+**English** · [Deutsch](NAR.de.md) · [简体中文](NAR.zh-CN.md)
 
-## Zwei Ebenen
+# Nelvi 1.0.0 – NAR package format and source manifest
 
-**`app.json` ist nur das NDK-Quellmanifest** (`schema: "nelvi.app-source/v1"`). Es wird nicht als JSON an Nelvi OS ausgeliefert. `ndk build` wandelt den Projektordner in ein **einzelnes kanonisch codiertes CBOR-Artefakt** um. Die Ressourcen liegen eingebettet im Dokument und werden über Ressourcen-IDs referenziert, nicht über Dateipfade.
+## Two levels
 
-## Unterstützte NAR-Formate
+**`app.json` is only the NDK source manifest** (`schema: "nelvi.app-source/v1"`). It is not delivered to Nelvi OS as JSON. `ndk build` turns the project folder into a **single canonically encoded CBOR artifact**. The resources are embedded in the document and referenced through resource IDs, not through file paths.
+
+## Supported NAR formats
 
 <!-- BEGIN GENERATED:NAR-FORMATS -->
-| Dateiendung | NAR-format |
+| File extension | NAR format |
 | --- | --- |
 | `.napp` | `nelvi.app` |
 | `.nservice` | `nelvi.service` |
@@ -15,37 +17,37 @@
 | `.nbundle` | `nelvi.bundle` |
 <!-- END GENERATED:NAR-FORMATS -->
 
-## NDK-Quellmanifest (`app.json`)
+## NDK source manifest (`app.json`)
 
 <!-- BEGIN GENERATED:APP-MANIFEST-FIELDS -->
-| JSON-Feld | Go-Typ | Optional bei der Serialisierung |
+| JSON field | Go type | Optional when serialized |
 | --- | --- | --- |
-| `type` | `string` | ja |
-| `native` | `*nar.NativeAppSpec` | ja |
-| `nativeBuild` | `*NativeBuildSource` | ja |
-| `nativeInstall` | `*nar.NativeInstallSpec` | ja |
-| `iconFile` | `string` | ja |
-| `schema` | `string` | nein |
-| `id` | `string` | nein |
-| `name` | `string` | nein |
-| `version` | `string` | nein |
-| `publisher` | `string` | nein |
-| `description` | `string` | nein |
-| `icon` | `string` | nein |
-| `entry` | `string` | nein |
-| `launchPermission` | `string` | nein |
-| `permissions` | `[]string` | nein |
-| `singleInstance` | `bool` | nein |
-| `guestAccess` | `bool` | ja |
-| `targets` | `[]string` | ja |
-| `delivery` | `string` | ja |
-| `defaultLocale` | `string` | ja |
-| `locales` | `map[string]string` | ja |
-| `windows` | `[]WindowDefinition` | nein |
-| `fileAssociations` | `[]nar.FileAssociation` | ja |
-| `pickFileOnLaunch` | `bool` | ja |
-| `oauthIntegrations` | `[]nar.OAuthIntegration` | ja |
-| `serviceDependencies` | `[]nar.ServiceDependency` | ja |
+| `type` | `string` | yes |
+| `native` | `*nar.NativeAppSpec` | yes |
+| `nativeBuild` | `*NativeBuildSource` | yes |
+| `nativeInstall` | `*nar.NativeInstallSpec` | yes |
+| `iconFile` | `string` | yes |
+| `schema` | `string` | no |
+| `id` | `string` | no |
+| `name` | `string` | no |
+| `version` | `string` | no |
+| `publisher` | `string` | no |
+| `description` | `string` | no |
+| `icon` | `string` | no |
+| `entry` | `string` | no |
+| `launchPermission` | `string` | no |
+| `permissions` | `[]string` | no |
+| `singleInstance` | `bool` | no |
+| `guestAccess` | `bool` | yes |
+| `targets` | `[]string` | yes |
+| `delivery` | `string` | yes |
+| `defaultLocale` | `string` | yes |
+| `locales` | `map[string]string` | yes |
+| `windows` | `[]WindowDefinition` | no |
+| `fileAssociations` | `[]nar.FileAssociation` | yes |
+| `pickFileOnLaunch` | `bool` | yes |
+| `oauthIntegrations` | `[]nar.OAuthIntegration` | yes |
+| `serviceDependencies` | `[]nar.ServiceDependency` | yes |
 <!-- END GENERATED:APP-MANIFEST-FIELDS -->
 
 ### Native Linux APK packages (runtime v2, DEV)
@@ -87,22 +89,22 @@ v2 packages is deliberately rejected; no v1 Docker-image fallback is allowed.
 Existing v1 packages retain their original contract until the planned cutover.
 No claim of real Firefox compatibility or availability is made by this example.
 
-### Native Linux Build-Pakete
+### Native Linux build packages
 
-Native Linux Apps können im Quellmanifest `nativeBuild` anstelle eines externen
-OCI-Image-Verweises deklarieren. Das NDK übernimmt den exakten Runtime-Release,
-den festen Debian-Snapshot, die Paketnamen und die begrenzten Launcher- und
-Konfigurationsdateien als kanonische, signierte NAR-Ressource `native.build`.
-Der daraus gebildete `nelvi-native-build:`-Verweis bezeichnet die Bauanleitung,
-nicht ein fertiges OCI-Image. Der verwaltete Controller erzeugt bei der Installation
-das Image auf seiner Docker-Engine; erst das geprüfte Ergebnis erhält eine
-verbindliche OCI-Image-ID in der bestehenden Image-Registry. Die vorhandene
-Herausgeber-Vertrauensprüfung bleibt verbindlich. Beliebige Dockerfiles oder
-Host-Build-Optionen sind nicht Teil dieses Vertrags. Der externe, digestgebundene
-Registry-Verweis bleibt alternativ unterstützt. Die tatsächliche Host-Abnahme
-des Build-Pfads ist noch nicht abgeschlossen.
+In the source manifest, native Linux apps can declare `nativeBuild` instead of a reference to an external
+OCI image. The NDK takes the exact runtime release,
+the fixed Debian snapshot, the package names and the limited launcher and
+configuration files into the canonical, signed NAR resource `native.build`.
+The `nelvi-native-build:` reference formed from it denotes the build instructions,
+not a finished OCI image. The managed controller creates the image on its
+Docker engine during installation; only the checked result gets a
+binding OCI image ID in the existing image registry. The existing
+publisher trust check stays binding. Arbitrary Dockerfiles or
+host build options are not part of this contract. The external, digest-bound
+registry reference stays supported as an alternative. The actual host acceptance
+of the build path is not yet complete.
 
-### Persönliche OAuth2-Integrationen
+### Personal OAuth2 integrations
 
 ```json
 "oauthIntegrations": [
@@ -140,30 +142,30 @@ not globally. The user consents at the external provider when signing in.
 Providers without permitted automatic registration cannot be made ready by
 Nelvi alone; the Core reports the dependency instead of fabricating success.
 
-Die Installationsvorschau zeigt OAuth-Anforderungen für jede App im Paket an.
-Sie steht für lokale Pakete und im App Store zur Verfügung. Die Bestätigung
-gilt für die geprüfte Paketdatei und den installierten Vorgänger.
-Aktualisierungen mit geänderten OAuth-Anforderungen verwenden diese Vorschau. Releases mit unveränderten Anforderungen behalten gültige persönliche
-Verbindungen. Deaktivierte und entfernte Apps können die Verbindungen nicht nutzen.
+The installation preview shows the OAuth requirements for every app in the package.
+It is available for local packages and in the App Store. The confirmation
+applies to the checked package file and the installed predecessor.
+Updates with changed OAuth requirements use this preview. Releases with unchanged requirements keep valid personal
+connections. Disabled and removed apps cannot use the connections.
 
-### Zielplattform eines signierten App-Pakets
+### Target platform of a signed app package
 
-Neue App-Pakete können im `app.json` mit `"targets": ["workspace"]`,
-`"targets": ["compose"]` oder `"targets": ["workspace", "compose"]`
-explizit ihre Ausführungsumgebung festlegen. Das NDK nimmt diese Eigenschaft
-in die **kanonisch signierten NAR-Daten** auf. Der Core setzt die Wahl bei der
-Workspace-Katalogausgabe und Ressourcenfreigabe sowie bei der Compose-App-
-Veröffentlichung und Grant-Prüfung durch.
+New app packages can set their execution environment explicitly in `app.json` with `"targets": ["workspace"]`,
+`"targets": ["compose"]` or `"targets": ["workspace", "compose"]`.
+The NDK includes this property
+in the **canonically signed NAR data**. The Core enforces the choice when
+producing the Workspace catalog and releasing resources, and when publishing Compose apps
+and checking grants.
 
-Bestehende Pakete **ohne `targets`** behalten ihre bisherige Kompatibilität;
-die neue Eigenschaft wird ihnen nicht nachträglich hinzugefügt. `targets`
-gewährt **keinen** öffentlichen Zugriff: dafür sind zusätzlich
-`guestAccess: true` vom Entwickler, `guestAllowed: true` vom Website-Administrator,
-eine aktive Veröffentlichung und die signierte App erforderlich. Programme von
-öffentlichen Gästen bleiben ausschließlich lokal. Der Core prüft weiterhin alle
-Sitzungen und Berechtigungen. Das Ziel `compose` stellt keine Workspace-Rechte bereit.
+Existing packages **without `targets`** keep their previous compatibility;
+the new property is not added to them afterwards. `targets`
+grants **no** public access: that additionally requires
+`guestAccess: true` from the developer, `guestAllowed: true` from the website administrator,
+an active publication and the signed app. Programs of
+public guests stay local only. The Core still checks all
+sessions and permissions. The target `compose` provides no Workspace rights.
 
-Ein App-Projekt kann beispielsweise so erzeugt werden:
+An app project can be created like this, for example:
 
 ```sh
 ndk create --id org.example.demo --name "Demo" demo
@@ -173,43 +175,43 @@ ndk build
 ndk validate dist/org.example.demo.napp
 ```
 
-Im Projekt stehen die Nexa-Quellen (`.nxsh`) als normale Dateien. Der Build übersetzt die `entry`-Datei mit den übrigen Quellen ihres Ordners und bettet das Programm als Ressource `ui.main` vom Typ `nexa` ein. Alle deklarierten Fenster verwenden dieses Programm; das NAR-Laufzeitformat kennt pro Fenster eine eigene UI-Ressourcen-ID.
+The project contains the Nexa sources (`.nxsh`) as normal files. The build compiles the `entry` file together with the other sources of its folder and embeds the program as resource `ui.main` of type `nexa`. All declared windows use this program; the NAR runtime format knows a UI resource ID of its own per window.
 
-Das Manifest muss mindestens ein Fenster enthalten; im validierten NAR-App-Dokument muss mindestens eines als `initial` markiert sein. Jedes Fenster referenziert ein eingebettetes Nexa-Programm.
+The manifest must contain at least one window; in the validated NAR app document, at least one must be marked as `initial`. Every window references an embedded Nexa program.
 
-### `.nservice`: Container-Ausführungsvertrag, Konfiguration und Secrets
+### `.nservice`: container execution contract, configuration and secrets
 
-Bestehende Services ohne `execution` bleiben im bisherigen `callback`-Format. Neue Container-Dienste deklarieren `execution: "container"`, eine unterstützte Laufzeitkennung und einen eingebetteten Einstiegspunkt. `container.files` ordnet eingebettete NAR-Ressourcen sicheren relativen Pfaden unter `/app` zu. Startargumente werden als Argumentliste übergeben; es wird kein Shell-Kommando zusammengesetzt. Der Vertrag umfasst `protocol: "nelvi.service/1"`, einen Prozess-Healthcheck und Ressourcenlimits.
+Existing services without `execution` stay in the previous `callback` format. New container services declare `execution: "container"`, a supported runtime identifier and an embedded entry point. `container.files` maps embedded NAR resources to safe relative paths under `/app`. Start arguments are passed as an argument list; no shell command is assembled. The contract covers `protocol: "nelvi.service/1"`, a process health check and resource limits.
 
-**Netzwerk ist für Services standardmäßig gesperrt.** Der Container-Vertrag akzeptiert ausschließlich `networkPolicy: "core-only"`; externe und frei definierbare Peer-Netzwerkregeln werden abgewiesen. `nelvi.files.use` ist die eng begrenzte Ausnahme für den vorhandenen File-Service-Datenpfad, wie unten beschrieben. Container-Services dürfen keine `nelvi.network.*`-Berechtigungen deklarieren. Der Core verweigert `network.request` für Service-Prozesse und Service-eigene Worker; er ist kein Internet-Proxy.
+**Network is blocked for services by default.** The container contract accepts only `networkPolicy: "core-only"`; external and freely definable peer network rules are rejected. `nelvi.files.use` is the narrowly limited exception for the existing File Service data path, as described below. Container services must not declare any `nelvi.network.*` permissions. The Core refuses `network.request` for service processes and service-owned workers; it is no internet proxy.
 
-Der Servicecontroller verwendet einen explizit konfigurierten lokalen Docker-Unix-Socket. Die aktuell unterstützte Docker-Engine muss mindestens Version 28 besitzen. Der erwartete Daemon-Identifier kann fest gepinnt werden; die Produktions-Compose-Konfiguration verlangt diesen Pin. **Der gewählte Docker Engine muss derselbe Engine sein, auf dem Core und die Service-Container laufen**, weil der Controller Core-Container und die zugehörigen Netzwerke innerhalb genau dieses Engines verwaltet. Für produktive Installationen wird eine dedizierte Docker-Engine empfohlen. Wie diese bereitgestellt wird, ist Deployment-Sache: direkt auf einem Host, in einer VM, in einem LXC oder in einer anderen geeigneten Umgebung. Fedora und LXC sind keine Voraussetzung und kein Bestandteil des Nelvi-Produktstandards. Ein entfernter Docker-Daemon wird in diesem Build noch nicht unterstützt; dafür ist später ein authentifizierter NService Node Agent vorgesehen.
+The service controller uses an explicitly configured local Docker Unix socket. The currently supported Docker Engine must be at least version 28. The expected daemon identifier can be pinned; the production Compose configuration requires this pin. **The selected Docker Engine must be the same engine on which the Core and the service containers run**, because the controller manages Core containers and the related networks within exactly this engine. A dedicated Docker Engine is recommended for production installations. How it is provided is a deployment matter: directly on a host, in a VM, in an LXC or in another suitable environment. Fedora and LXC are no prerequisite and not part of the Nelvi product standard. A remote Docker daemon is not supported yet in this build; an authenticated NService Node Agent is planned for that later.
 
-Jede Service-Instanz bekommt ein eigenes internes Docker-Netzwerk mit isoliertem Gateway. Standardmäßig sind nur diese Instanz und Core verbunden. Deklariert ein Service zusätzlich `nelvi.files.use`, wird ausschließlich der vorhandene Nelvi File Service als weiterer Peer in genau dieses Netzwerk aufgenommen. Andere Service-Netzwerke werden nicht geteilt, der Controller selbst ist nicht an ihnen angeschlossen, und Core routet nicht zwischen seinen Netzwerkschnittstellen. Service-Container erhalten keine veröffentlichten Ports, keinen Docker-Socket, keine Host-Mounts und keine zusätzlichen Linux-Capabilities. Der Controller baut Images offline und lädt keine Basisimages nach; Administratoren müssen freigegebene Runtime-Images vorab lokal bereitstellen.
+Every service instance gets an internal Docker network of its own with an isolated gateway. By default only this instance and the Core are connected. If a service also declares `nelvi.files.use`, only the existing Nelvi File Service is added as a further peer to exactly this network. Other service networks are not shared, the controller itself is not connected to them, and the Core does not route between its network interfaces. Service containers get no published ports, no Docker socket, no host mounts and no additional Linux capabilities. The controller builds images offline and does not download base images; administrators must provide approved runtime images locally beforehand.
 
-Der Dienst erhält `NELVI_CORE_URL` mit dem fest vorgegebenen Endpunkt `http://nelvi-core:8080/_nelvi/internal/services/host-call` sowie ein kryptografisch zufälliges, pro Service-Instanz vergebenes `NELVI_SERVICE_TOKEN`. Der Core authentifiziert dieses Token gegen die aktive Serviceinstanz und führt Aufrufe ausschließlich über die interne Host-Bridge aus.
+The service gets `NELVI_CORE_URL` with the fixed endpoint `http://nelvi-core:8080/_nelvi/internal/services/host-call` and a cryptographically random `NELVI_SERVICE_TOKEN` issued per service instance. The Core authenticates this token against the active service instance and performs calls only through the internal host bridge.
 
-Container-Services können eine typisierte, organisationsbezogene `configuration` deklarieren. Unterstützt werden `string`, `integer`, `number` und `boolean`; String-Felder können `enum` und `maxLength` definieren. Pflichtfelder und Standardwerte werden beim Speichern und Lesen validiert. Konfigurationswerte werden getrennt von den normalen Service-Daten gespeichert. Sensible Werte wie Passwörter, Tokens oder API-Schlüssel gehören nicht in `configuration`. Fehlende Pflichtfelder werden durch die Admin-RPC als `missingRequired` gemeldet; der Service erhält bei unvollständiger Konfiguration einen Fehler von `config.get`, der Service-Start wird in diesem Build aber noch nicht automatisch blockiert.
+Container services can declare a typed, organization-related `configuration`. Supported types are `string`, `integer`, `number` and `boolean`; string fields can define `enum` and `maxLength`. Required fields and default values are validated when saving and reading. Configuration values are stored separately from the normal service data. Sensitive values such as passwords, tokens or API keys do not belong in `configuration`. Missing required fields are reported by the admin RPC as `missingRequired`; with an incomplete configuration the service gets an error from `config.get`, but in this build the service start is not yet blocked automatically.
 
-Geheimnisse werden als benannte Aliase unter `service.secrets` deklariert. Das signierte NAR enthält nur Alias, Beschreibung und Pflichtkennzeichnung, niemals den tatsächlichen Secret-Verweis oder den Wert. Ein Organisationsadministrator bindet nach der Installation einen Alias an ein Secret der aktiven Organisation. In diesem Build sind dafür ausschließlich `organization`-Secrets freigegeben; System-, Bundle- und Addon-Secrets werden nicht an Container-Services weitergereicht. Der Service kann ausschließlich einen deklarierten Alias über den internen Host-Call `secrets.resolve` auflösen. Der Core prüft bei jedem Abruf die Serviceinstanz, die Organisation, den Alias und die aktuelle Secret-Zuordnung. Standardmäßig liefert der Aufruf UTF-8-Text; mit `encoding: "base64"` können binäre Secret-Werte verlustfrei übertragen werden. Ungültiges UTF-8 wird nicht stillschweigend ersetzt. Der Klartext wird nicht über eine Workspace-/WebSocket-RPC zurückgegeben. `required` verhindert in diesem Build noch nicht automatisch den Start der Serviceinstanz; die Bindungs-RPC meldet fehlende Pflicht-Aliase über `missingRequired`, und `secrets.resolve` liefert für einen ungebundenen Alias einen Fehler.
+Secrets are declared as named aliases under `service.secrets`. The signed NAR contains only alias, description and required flag, never the actual secret reference or the value. After installation, an organization administrator binds an alias to a secret of the active organization. In this build only `organization` secrets are released for this; system, bundle and add-on secrets are not passed on to container services. The service can resolve only a declared alias through the internal host call `secrets.resolve`. On every retrieval, the Core checks the service instance, the organization, the alias and the current secret assignment. By default the call returns UTF-8 text; with `encoding: "base64"`, binary secret values can be transferred without loss. Invalid UTF-8 is not replaced silently. The plain text is not returned through a Workspace or WebSocket RPC. In this build, `required` does not yet prevent the start of the service instance automatically; the binding RPC reports missing required aliases through `missingRequired`, and `secrets.resolve` returns an error for an unbound alias.
 
-Die zugehörigen Service-Host-Calls sind `config.get` und `secrets.resolve`. Administratoren verwalten Werte über `nar.services.config.get`, `nar.services.config.set`, `nar.services.secrets.bindings` und `nar.services.secrets.bind`. `config.set` ersetzt das vollständige Konfigurationsobjekt; `config.get` für Administratoren meldet fehlende Pflichtfelder über `missingRequired` sowie veraltete oder ungültige Werte über `invalidKeys`. Normale generische Settings-RPCs dürfen die reservierten Service-Konfigurations- und Secret-Binding-Namespaces nicht lesen oder verändern.
+The related service host calls are `config.get` and `secrets.resolve`. Administrators manage values through `nar.services.config.get`, `nar.services.config.set`, `nar.services.secrets.bindings` and `nar.services.secrets.bind`. `config.set` replaces the complete configuration object; for administrators, `config.get` reports missing required fields through `missingRequired` and outdated or invalid values through `invalidKeys`. Normal generic settings RPCs must not read or change the reserved service configuration and secret binding namespaces.
 
-Die zentrale administrative Verwaltung von NService befindet sich im bestehenden [Admin Center](NSERVICE-ADMINISTRATION.md). Die Hintergrundverwaltung zeigt nur Aktivitäten und Betriebszustände; sie ist keine zweite Service-Steuerungsoberfläche.
+The central administration of NService is in the existing [Admin Center](NSERVICE-ADMINISTRATION.md). Background management shows only activities and operating states; it is no second service control surface.
 
-Für die Erstellung eigener `.nservice`-Quellprojekte, die NDK-Projektvorlagen und die bereitgestellten Sprach-SDKs siehe [NService-Entwicklung mit dem NDK](NSERVICE-DEVELOPMENT.md). Das NDK verwendet für den Service-Runtime-Teil direkt den kanonischen `nar.ServiceSpec`; nur die Zuordnung lokaler Quelldateien zu NAR-Ressourcen ist build-spezifische Projektmetadaten.
+For creating your own `.nservice` source projects, the NDK project templates and the provided language SDKs, see [NService development with the NDK](NSERVICE-DEVELOPMENT.md). For the service runtime part, the NDK uses the canonical `nar.ServiceSpec` directly; only the mapping of local source files to NAR resources is build-specific project metadata.
 
-Container-Services können mit der im NAR-Dokument auf oberster Ebene deklarierten Berechtigung `nelvi.files.use` außerdem den vorhandenen virtuellen Nelvi File Service verwenden. Diese Berechtigung ist für Container-Services mit Organisations-Scope vorgesehen. Sie steht im top-level Feld `permissions` des NAR-Dokuments, nicht innerhalb des `service`-Objekts. Dafür wird kein eigener Service-Dateispeicher angelegt: Service-Dateien liegen im bestehenden `bundle`-Scope des zugehörigen NAR-Bundles und unterliegen dessen vorhandener Organisations- und Bundle-Speicherquote. Service und Apps desselben Bundles verwenden damit denselben Bundle-Dateibereich. Die gespeicherten Pfade bleiben je Organisation getrennt; die bestehende Bundle-Quotenberechnung wird unverändert weiterverwendet. Pfade werden relativ zur Bundle-Wurzel angegeben. Unterstützte Host-Calls sind `files.roots`, `files.list`, `files.stat`, `files.folder.create`, `files.upload.create`, `files.download.create`, `files.move`, `files.delete`, `files.versions.list` und `files.versions.restore`. ACL-Freigaben und andere Bundle-Dateibereiche werden nicht über die Service-Bridge freigegeben.
+With the permission `nelvi.files.use` declared at the top level of the NAR document, container services can also use the existing virtual Nelvi File Service. This permission is intended for container services with organization scope. It is in the top-level field `permissions` of the NAR document, not inside the `service` object. No separate service file storage is created for this: service files are in the existing `bundle` scope of the related NAR bundle and are subject to its existing organization and bundle storage quota. The service and the apps of the same bundle thus use the same bundle file area. The stored paths stay separate per organization; the existing bundle quota calculation is reused unchanged. Paths are given relative to the bundle root. Supported host calls are `files.roots`, `files.list`, `files.stat`, `files.folder.create`, `files.upload.create`, `files.download.create`, `files.move`, `files.delete`, `files.versions.list` and `files.versions.restore`. ACL shares and other bundle file areas are not released through the service bridge.
 
-Binärdaten laufen nicht durch den JSON-Host-Call: `files.upload.create` und `files.download.create` geben die bereits vom Core ausgestellten, kurzlebigen Nelvi-Transfer-Tickets zurück. Der Service überträgt die Bytes anschließend über `NELVI_FILE_SERVICE_URL` direkt an den vorhandenen File-Service-Datenpfad (`/_nelvi/internal/files/upload` beziehungsweise `/_nelvi/internal/files/download`) und verwendet den Header `Authorization: NelviFile <token>`. Der öffentliche Browser-Datenpfad bleibt getrennt; Diensttickets werden nur am internen Pfad angenommen. Bei delegierten Benutzerzugriffen prüft der File Service zusätzlich die ursprüngliche Workspace-Sitzung und deren aktuelle Zugangsberechtigung. Der File Service prüft das Ticket und nutzt dieselben Metadaten-, Blob-, Quoten- und Versionsspeicher wie Workspace und Apps. Der Service kombiniert die zurückgegebene relative URL mit `NELVI_FILE_SERVICE_URL` und sendet den Ticket-Header; die Bytes werden nicht base64-kodiert durch die Host-Bridge geschoben. Transfer-Tokens dürfen nicht protokolliert oder dauerhaft gespeichert werden. Ohne `nelvi.files.use` wird weder der File-Service-Endpunkt an den Container übergeben noch der File Service in dessen isoliertes Netzwerk aufgenommen.
+Binary data does not go through the JSON host call: `files.upload.create` and `files.download.create` return the short-lived Nelvi transfer tickets already issued by the Core. The service then transfers the bytes through `NELVI_FILE_SERVICE_URL` directly to the existing File Service data path (`/_nelvi/internal/files/upload` or `/_nelvi/internal/files/download`) and uses the header `Authorization: NelviFile <token>`. The public browser data path stays separate; service tickets are accepted only on the internal path. For delegated user access, the File Service also checks the original Workspace session and its current access authorization. The File Service checks the ticket and uses the same metadata, blob, quota and version stores as the Workspace and apps. The service combines the returned relative URL with `NELVI_FILE_SERVICE_URL` and sends the ticket header; the bytes are not pushed base64-encoded through the host bridge. Transfer tokens must not be logged or stored permanently. Without `nelvi.files.use`, neither is the File Service endpoint passed to the container nor is the File Service added to its isolated network.
 
-App-Service-RPC ist bereits implementiert: Eine App deklariert in `app.serviceDependencies` den Service und die erlaubten API-Methoden. Der Core prüft die aktive Organisationszuordnung, die exakte Serviceversion, die beidseitig deklarierten Berechtigungen und die Benutzerberechtigung bei jedem Aufruf. Öffentliche Compose-Gast-Apps dürfen keine NService-Container aufrufen.
+App service RPC is already implemented: an app declares the service and the allowed API methods in `app.serviceDependencies`. On every call, the Core checks the active organization assignment, the exact service version, the permissions declared on both sides and the user permission. Public Compose guest apps must not call NService containers.
 
-Container-Services können dieselbe `ServiceDependency`-Deklaration unter `service.serviceDependencies` verwenden. Damit wird kein zweites RPC-Protokoll eingeführt: Der aufrufende Service nutzt den bestehenden internen Host-Call `services.invoke`, und der Core verwendet denselben `nelvi.service/1`-Invoke-Vertrag wie bei App-Service-RPC. Der aufrufende Service muss zusätzlich `nelvi.services.invoke` in `permissions` deklarieren. Jede Abhängigkeit nennt `serviceId`, optional eine exakte `version` und die erlaubten `methods`. Für jede Methode müssen aufrufender und aufgerufener Service die von `apiMethods` geforderte Permission deklarieren. Der Core prüft bei jedem Aufruf den aktiven Organisationskontext, die installierte Zielversion, die laufende Zielinstanz und die Scope-Zuordnung. Der Zielservice muss bereits durch die bestehende Service-Runtime gestartet und gesund sein; ein Aufruf startet keine Container selbst. Selbst- und zyklische Abhängigkeitspfade werden abgewiesen. Die Call-Context-Metadaten enthalten aufrufende Service- und Instanz-ID sowie Organisations-/Benutzerkontext, aber niemals das Host-Call-Token. `nelvi.services.invoke` ist eine Service-Capability und ersetzt keine Benutzerberechtigung für App-Service-RPC.
+Container services can use the same `ServiceDependency` declaration under `service.serviceDependencies`. This introduces no second RPC protocol: the calling service uses the existing internal host call `services.invoke`, and the Core uses the same `nelvi.service/1` invoke contract as for app service RPC. The calling service must also declare `nelvi.services.invoke` in `permissions`. Every dependency names `serviceId`, optionally an exact `version`, and the allowed `methods`. For every method, the calling and the called service must declare the permission required by `apiMethods`. On every call, the Core checks the active organization context, the installed target version, the running target instance and the scope assignment. The target service must already be started by the existing service runtime and be healthy; a call starts no containers itself. Self-dependencies and cyclic dependency paths are rejected. The call context metadata contains the calling service and instance ID and the organization and user context, but never the host-call token. `nelvi.services.invoke` is a service capability and does not replace a user permission for app service RPC.
 
 **Workspace invocation authority.** Core-issued interactive invocations carry an opaque, short-lived credential in the internal `X-Nelvi-Service-Invocation` header. The generated Go, Node.js, Python and PHP SDKs automatically use it for host calls within the handler (Go handlers must propagate their provided context). The credential is bound to the target service instance generation and is revoked when the invocation ends. Core revalidates the original Workspace session, organization, domain or administrator admission, app access and the API permission chain. Nested service calls inherit and extend the same authority; delegated worker jobs persist the permission chain without persisting the credential. Service-owned transfer tickets created by the handler retain the original Workspace session and permission chain. Autonomous lifecycle work outside an invocation continues to use the independent instance credential. Custom SDKs must forward the invocation credential as the Bearer token on the existing host-call endpoint, never copy it into results, log it or fall back to the instance credential if a delegated call is rejected. This does not turn independent organization services into user-sandboxed code.
 
-Beispiel für Service-zu-Service-Abhängigkeiten im `.nservice`-Manifest:
+Example of service-to-service dependencies in the `.nservice` manifest:
 
 ```json
 {
@@ -222,7 +224,7 @@ Beispiel für Service-zu-Service-Abhängigkeiten im `.nservice`-Manifest:
 }
 ```
 
-Beispiel für den `service`-Teil eines Container-Services (die `resource`-IDs müssen auf Ressourcen im selben `.nservice` zeigen):
+Example of the `service` part of a container service (the `resource` IDs must point to resources in the same `.nservice`):
 
 ```json
 {
@@ -262,14 +264,14 @@ grant additional host or network capabilities.
 
 The runtime identifier selects a registered, network-restricted image builder/runtime adapter. A package cannot request arbitrary host paths, a different network policy or an alternate Docker daemon.
 
-## CBOR-Verträge und Grenzen
+## CBOR contracts and limits
 
-Die Formatversion des Artefakts ist `1`. Der NAR-Decoder akzeptiert nur das implementierte kanonische CBOR-Profil. Unbekannte Paketfelder, ungültige Ressourcenreferenzen oder nicht übereinstimmende SHA-256-Ressourcenprüfsummen werden zurückgewiesen. Die Datei-Endung muss zum `format` passen.
+The format version of the artifact is `1`. The NAR decoder accepts only the implemented canonical CBOR profile. Unknown package fields, invalid resource references or SHA-256 resource checksums that do not match are rejected. The file extension must match the `format`.
 
-Die aktuellen Obergrenzen aus der Go-Validierung sind:
+The current upper limits from the Go validation are:
 
 <!-- BEGIN GENERATED:NAR-LIMITS -->
-| Go-Konstante | Wert (Go-Ausdruck) |
+| Go constant | Value (Go expression) |
 | --- | --- |
 | `MaxArtifactBytes` | `256 * 1024 * 1024` |
 | `MaxResourceBytes` | `64 * 1024 * 1024` |
@@ -277,17 +279,17 @@ Die aktuellen Obergrenzen aus der Go-Validierung sind:
 | `MaxComponents` | `1024` |
 <!-- END GENERATED:NAR-LIMITS -->
 
-## Signaturen, Vertrauensstellung und Installation
+## Signatures, trust and installation
 
-NAR unterstützt Ed25519-Paketsignaturen. Eine **gültige Signatur belegt die Unverändertheit relativ zum verwendeten Schlüssel, nicht dessen Vertrauenswürdigkeit**. Repository-Vertrauen, administrative Installationsrechte und Organisationszuweisungen werden gesondert geprüft.
+NAR supports Ed25519 package signatures. A **valid signature proves that the package is unchanged relative to the key used, not that the key is trustworthy**. Repository trust, administrative installation rights and organization assignments are checked separately.
 
-Die NDK-CLI enthält `create`, `build`, `package`, `validate`, `inspect`, `dev`, `keygen`, `sign`, `doctor` und `version`. `ndk dev` erstellt neue Artefakte nach Dateiveränderungen; eine lokale vollständige Nelvi-UI-Laufzeit wird dadurch nicht gestartet.
+The NDK CLI contains `create`, `build`, `package`, `validate`, `inspect`, `dev`, `keygen`, `sign`, `doctor` and `version`. `ndk dev` creates new artifacts after file changes; it does not start a complete local Nelvi UI runtime.
 
-Quellcode-Bezug (internes Monorepo): `src/backend/internal/nar/model.go`, `src/backend/internal/nar/document.go`, `src/backend/internal/narsource/app.go`, `ndk/internal/cli/cli.go`.
+Source reference (internal monorepo): `src/backend/internal/nar/model.go`, `src/backend/internal/nar/document.go`, `src/backend/internal/narsource/app.go`, `ndk/internal/cli/cli.go`.
 
-## Compose-Besucher-Capabilities
+## Compose visitor capabilities
 
-Das signierte Ziel `app.targets` mit `compose` erlaubt lediglich die Ausführung in Compose, **nicht automatisch den Zugriff auf Core**. Für eine authentifizierte öffentliche Compose-App muss sich der Besucher mit einem gültigen IAM-Konto anmelden; Core prüft zusätzlich die veröffentlichte Host/Seite/Slot-Bindung, die Organisationszuweisung, `launchPermission` und die signierten App-Permissions. Die App eines angemeldeten Besuchers kann nur `entities.get`, `entities.query`, `entities.create`, `entities.update` und `entities.delete` verwenden. Jeder Entity-Typ braucht die passende, in NAR deklarierte und dem Besucher zugewiesene Operation-Permission; Schreiben erfordert `idempotencyKey`, Updates und Löschungen außerdem `expectedRevision`. Für individuelle Kunden-/Owner-Daten sind gesonderte serverseitige Datensatzregeln erforderlich. Apps anonymer Gäste besitzen weiterhin keinen Core-Zugriff.
+The signed target `app.targets` with `compose` only allows execution in Compose, **not automatically access to the Core**. For an authenticated public Compose app, the visitor must sign in with a valid IAM account; the Core also checks the published host/page/slot binding, the organization assignment, `launchPermission` and the signed app permissions. The app of a signed-in visitor can use only `entities.get`, `entities.query`, `entities.create`, `entities.update` and `entities.delete`. Every entity type needs the matching operation permission declared in the NAR and assigned to the visitor; writing requires `idempotencyKey`, updates and deletions also `expectedRevision`. Individual customer or owner data needs separate server-side record rules. Apps of anonymous guests still have no Core access.
 
 #### Native Runtime v2 graphical bootstrap packages (DEV 26.12.0.26120122)
 

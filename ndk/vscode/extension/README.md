@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Nelvi Developer Kit – VS Code Extension
 
 An offline VS Code extension (1.0.15) for **Nelvi 1.0.0** app and container-service development. Works on Windows, Linux, FreeBSD and macOS wherever a compatible VS Code extension host is available.

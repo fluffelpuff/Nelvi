@@ -1,52 +1,54 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Nelvi 1.0.0
 
 
-Nelvi ist eine browserbasierte Desktop- und App-Plattform mit Go-Core, Angular-Frontend und NAR-App-Laufzeit. Diese Codebasis bereitet die Produktversion **1.0.0** vor; eine Produktionsfreigabe ist noch nicht bestätigt.
+Nelvi is a browser-based desktop and app platform with a Go Core, an Angular frontend and the NAR app runtime. This code base prepares product version **1.0.0**; a production release has not been confirmed yet.
 
-## Einstieg
+## Getting started
 
-### macOS-Workspace-App (DEV)
+### macOS Workspace app (DEV)
 
-Der native macOS-Client verwendet **denselben Angular-Workspace wie Browser und PWA**. Der Auslieferungsmodus wird bei der Erstellung unveränderlich festgelegt und kann nicht in den Einstellungen geändert werden:
+The native macOS client uses **the same Angular Workspace as the browser and the PWA**. The delivery mode is fixed when it is built and cannot be changed in the settings:
 
 ```sh
-./build-app.sh --url https://DEIN-SERVER --mode serverside --platform mac --arch both
-./build-app.sh --url https://DEIN-SERVER --mode clientside --platform mac --arch both
+./build-app.sh --url https://YOUR-SERVER --mode serverside --platform mac --arch both
+./build-app.sh --url https://YOUR-SERVER --mode clientside --platform mac --arch both
 ```
 
-- **Serverside** (Standard): Workspace-Dateien werden aus dem konfigurierten Nelvi-Server geladen. Keine lokale Synchronisierung der NAPP-Ressourcen.
-- **Clientside**: derselbe Workspace inklusive Nexa-Laufzeit wird lokal mitgeliefert. Nach Anmeldung werden ausschließlich vom Core autorisierte clientseitige NAR-Ressourcen (Programme/Sprachen/Assets) über den bestehenden Resource Manager synchronisiert, gehasht und verschlüsselt im macOS-Benutzerspeicher zwischengespeichert. Bei Abmeldung wird der lokale Cache gelöscht. Identität, Berechtigungen, Sessions und alle serverseitigen Funktionen bleiben beim Core.
+- **Serverside** (default): Workspace files are loaded from the configured Nelvi server. No local synchronization of the NAPP resources.
+- **Clientside**: the same Workspace including the Nexa runtime is shipped locally. After sign-in, only client-side NAR resources authorized by the Core (programs, languages, assets) are synchronized through the existing Resource Manager, hashed and cached encrypted in the macOS user storage. On sign-out the local cache is deleted. Identity, permissions, sessions and all server-side functions stay with the Core.
 
-Die Serveradresse ist in beiden Varianten beim Build fixiert. Die Archive erhalten unterschiedliche `serverside`/`clientside`-Dateinamen, liegen unter `dist/desktop/macos/` und sind **unsigniert**. Ein vollständiger Offlinebetrieb ist nicht implementiert, denn Login, App-Katalog und Core-APIs bleiben serverabhängig.
+In both variants the server address is fixed at build time. The archives get different `serverside`/`clientside` file names, are placed under `dist/desktop/macos/` and are **unsigned**. Full offline operation is not implemented, because sign-in, the app catalog and the Core APIs stay dependent on the server.
 
-## Installation und Builds
+## Installation and builds
 
 ```sh
 ./nelvi.sh install
 ./nelvi.sh update
 ```
 
-Der Host Manager verwaltet alle Instanzen. Für Details siehe die Installationsanleitung.
+The host manager manages all instances. For details, see the installation guide.
 
-- [Dokumentation für Nelvi 1.0.0](../public/README.md) – öffentliche Handbücher, Architektur und Schnittstellen
-- [Installation](../public/INSTALLATION.md) – verwaltetes Setup und Erststart
-- [Betrieb](../public/OPERATIONS.md) – Diagnose, Wartung und Logs
-- [App-Entwicklung](../public/DEVELOPMENT.md) – eigene Apps mit dem Nelvi Development Kit (NDK) erstellen
-- [NDK Nexa Components (English)](../../ndk/NEXA_COMPONENTS.md) – alle Tags mit Eigenschaften, Slots und Ereignissen
-- [NDK Nexa API (English)](../../ndk/NEXA_API.md) – alle Funktionen mit Core-Methode und Berechtigungen
-- [Sicherheit](../public/SECURITY.md) – Betriebsgrenzen und notwendige Absicherung
-- [Release-Freigabe](../public/RELEASE.md) – noch ausstehende Freigabenachweise
+- [Documentation for Nelvi 1.0.0](../public/README.md) – public manuals, architecture and interfaces
+- [Installation](../public/INSTALLATION.md) – managed setup and first start
+- [Operations](../public/OPERATIONS.md) – diagnostics, maintenance and logs
+- [App development](../public/DEVELOPMENT.md) – create your own apps with the Nelvi Development Kit (NDK)
+- [NDK Nexa Components](../../ndk/NEXA_COMPONENTS.md) – all tags with properties, slots and events
+- [NDK Nexa API](../../ndk/NEXA_API.md) – all functions with Core method and permissions
+- [Security](../public/SECURITY.md) – operating limits and required hardening
+- [Release approval](../public/RELEASE.md) – release evidence still outstanding
 
-## Quellcode
+## Source code
 
 - `src/backend/` – Nelvi Core in Go
-- `src/frontend/` – Angular-Oberfläche
-- `src/apps/` – verwaltete System-Apps
-- `ndk/` – plattformübergreifendes Nelvi Development Kit (eigenes Go-Modul)
-- `docs/public/` – alleinige Quelle für den öffentlichen Dokumentationsexport
-- `docs/` – Dokumentationsportal und interne Build-Contracts
+- `src/frontend/` – Angular user interface
+- `src/apps/` – managed system apps
+- `ndk/` – cross-platform Nelvi Development Kit (separate Go module)
+- `docs/public/` – sole source for the public documentation export
+- `docs/` – documentation portal and internal build contracts
 
-## Dokumentation prüfen
+## Checking the documentation
 
 ```sh
 cd src
@@ -54,14 +56,14 @@ npm run check:documentation
 npm run export:documentation
 ```
 
-Der Export verwendet ausschließlich die Dateien der Positivliste in `docs/public/manifest.json`. Die vollständigen Vertragsprüfungen laufen getrennt von den Frontend-Docker-Checks; die Build-Infrastruktur benötigt den realen Docker-Dateikontext, siehe [Frontend-Build-Contract](../NELVI-FRONTEND-DOCKER-BUILD-CONTRACT.md).
+The export uses only the files of the allowlist in `docs/public/manifest.json`. The complete contract checks run separately from the frontend Docker checks; the build infrastructure needs the real Docker file context, see the [frontend build contract](../NELVI-FRONTEND-DOCKER-BUILD-CONTRACT.md).
 
 The optional Compose container compiles its Go service with CGO and runs with libpq on Debian Bookworm.
 
-## Docker-Buildversionen
+## Docker build versions
 
-Neue Builds verwenden die unveränderliche UTC-Kennung `YY.MM.R.YYMMDDN` (z. B. `26.11.0.2611124`), mit einem Tageszähler ohne führende Nullen und ohne feste Stellenzahl. Historische Versionen werden nicht umbenannt. Der Veröffentlichungsstatus *Stable* bleibt davon unabhängig: Welche Version tatsächlich läuft, bestimmen die bereitgestellten Docker-Images. Das Release-System tauscht keine laufenden Container aus.
+New builds use the immutable UTC identifier `YY.MM.R.YYMMDDN` (for example `26.11.0.2611124`), with a daily counter without leading zeros and without a fixed number of digits. Historical versions are not renamed. The publication status *Stable* is independent of this: which version actually runs is determined by the provided Docker images. The release system does not swap running containers.
 
-Distributionsbranding (Name, Logo, Icon, Farben und PWA-Identität) wird beim Frontend-Build aus `src/distributions/$NELVI_DISTRIBUTION/` kompiliert. Der Erststart benötigt dafür keine Core-HTTP-Anfrage. Organisationsbranding bleibt sitzungsbezogen.
+Distribution branding (name, logo, icon, colors and PWA identity) is compiled into the frontend build from `src/distributions/$NELVI_DISTRIBUTION/`. The first start needs no Core HTTP request for this. Organization branding stays bound to the session.
 
-Beim Start prüft der Browser über `/nelvi-frontend-version.json` (No-Store) die ausgelieferte Frontend-Version vor dem Desktop. Die bestehende Angular-PWA-Logik aktualisiert automatisch; bei nicht bestätigter Aktualisierung bleibt der Desktop gesperrt. Es gibt keine manuelle Update-Banner-Komponente. Normale App-Speicher- und Recovery-Funktionen bleiben erhalten.
+At start, the browser checks the delivered frontend version through `/nelvi-frontend-version.json` (no-store) before the desktop. The existing Angular PWA logic updates automatically; if the update is not confirmed, the desktop stays locked. There is no manual update banner component. Normal app storage and recovery functions are kept.

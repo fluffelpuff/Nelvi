@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Official Nelvi distribution recipe
 
 This directory is the source definition for the official Nelvi distribution.

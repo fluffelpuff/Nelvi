@@ -1,63 +1,65 @@
-# Nelvi 1.0.0 – Betrieb und Fehlerdiagnose
+**English** · [Deutsch](OPERATIONS.de.md) · [简体中文](OPERATIONS.zh-CN.md)
 
-Die folgenden Befehle verwenden den verwalteten Host Manager.
+# Nelvi 1.0.0 – Operations and troubleshooting
 
-## Laufenden Stack prüfen
+The following commands use the managed host manager.
+
+## Checking the running stack
 
 ```sh
 ./nelvi.sh instances status --json
 ./nelvi.sh runtime audit --instance demo --json
 ```
 
-Die verwaltete Instanz enthält `nelvi-core`, `nelvi-file-service` und `nelvi-frontend`. Ihre Logs und Gesundheitszustände gehören zur geprüften inneren Engine, nicht zur äußeren Docker Engine.
+The managed instance contains `nelvi-core`, `nelvi-file-service` and `nelvi-frontend`. Their logs and health states belong to the verified inner engine, not to the outer Docker Engine.
 
-Ergänzend die tatsächlichen Gesundheitsendpunkte und Funktionen testen; `/health/ready` ist vom Core vorgesehen, aber die Endpunkt-Erreichbarkeit hängt von der Netzwerk-/Proxy-Konfiguration ab. Ein laufender Prozess alleine bedeutet nicht, dass Datenbank, Redis oder Objektzugriff funktionieren.
+In addition, test the actual health endpoints and functions; `/health/ready` is provided by the Core, but whether the endpoint is reachable depends on the network and proxy configuration. A running process alone does not mean that the database, Redis or object access work.
 
-## Häufige Fehlerbilder
+## Common failure patterns
 
-| Fehlerbild | Erste Prüfung | Nächster Schritt |
+| Failure pattern | First check | Next step |
 | --- | --- | --- |
-| Frontend-Build scheitert | Exakte Fehlzeile im `nelvi-frontend`-Build, fehlende Quelldatei oder npm-Abhängigkeit | Den echten Frontend-Docker-Build reparieren, nicht per zusätzlichem Backend-COPY umgehen. |
-| Anmeldung nicht möglich | Core-Logs, Persistenz, Bootstrap-Konfiguration, Browser-Origin | Administrator- und Sessionkontext prüfen. |
-| App erscheint nicht | Installationsstatus, Organisationszuweisung, App-Diagnose, Benutzerberechtigungen | Laufzeit-/Katalogfehler separat prüfen. |
-| Dateiübertragung schlägt fehl | File-Service-Logs, Objekt-Store und PostgreSQL | Service-Token, Bucket, Zugangsdaten und Netzwerk prüfen. |
-| Hohe CPU-Last | Core-, Redis- und Metrics-Agent-Logs sowie Container-Ressourcen | Erst Messung und reproduzierbares Lastprofil, dann Optimierung. |
+| Frontend build fails | Exact failing line in the `nelvi-frontend` build, missing source file or npm dependency | Fix the real frontend Docker build; do not work around it with an additional backend COPY. |
+| Sign-in not possible | Core logs, persistence, bootstrap configuration, browser origin | Check the administrator and session context. |
+| App does not appear | Installation state, organization assignment, app diagnostics, user permissions | Check runtime and catalog errors separately. |
+| File transfer fails | File Service logs, object store and PostgreSQL | Check service token, bucket, credentials and network. |
+| High CPU load | Core, Redis and metrics agent logs and container resources | First measure and find a reproducible load profile, then optimize. |
 
-## Datenhaltung
+## Data storage
 
-Die Instanz enthält persistente Volumes für PostgreSQL, Redis, Objekt-Store, Nelvi-Daten und Bundles. Container und Datenvolumes dürfen nicht als Routine-Reparatur gelöscht werden.
+The instance contains persistent volumes for PostgreSQL, Redis, the object store, Nelvi data and bundles. Containers and data volumes must not be deleted as a routine repair.
 
-Für Datensicherung das unterstützte Backup-Format `.nelvi-backup` verwenden und Backup-Dateien zusätzlich außerhalb der betroffenen Docker-Volumes sichern. Das Zurückspielen erfordert angehaltene Core-Instanzen. Siehe [Backup und Wiederherstellung](BACKUP-RESTORE.md).
+For backups, use the supported backup format `.nelvi-backup` and also keep backup files outside the affected Docker volumes. Restoring requires stopped Core instances. See [Backup and restore](BACKUP-RESTORE.md).
 
-## Änderungen sicher ausrollen
+## Rolling out changes safely
 
-Vor einem Versionswechsel: Daten-/Schlüsselsicherung prüfen, Image-/Konfigurationsstand dokumentieren, Wartungsfenster wählen, neuen Stack testen und Wiederanlauf sowie kritische App-Flows überprüfen. Die Tests in der [Release-Freigabe](RELEASE.md) sind nicht durch reine Docker-Build-Erfolge ersetzbar.
+Before a version change: check the data and key backup, document the image and configuration state, choose a maintenance window, test the new stack and verify the restart and critical app flows. The tests in the [release approval](RELEASE.md) cannot be replaced by mere Docker build successes.
 
-## Workspace-Sitzungen prüfen
+## Checking workspace sessions
 
-Unterbrochene Verbindungen dürfen nicht dauerhaft einen Workspace blockieren. Nach 120 Sekunden ohne erfolgreiche Lease-Erneuerung wird die Sperre ungültig. Der Core setzt verwaiste Sitzungen beim Start und anschließend regelmäßig auf `SUSPENDED`. Die Fensterzustände bleiben höchstens 24 Stunden seit der letzten Aktualisierung wiederherstellbar. Danach löscht die Wartung Sitzung, Provider-Stände und Mutationsverlauf. Die Authentifizierung wird davon unabhängig verwaltet.
+Interrupted connections must not block a workspace permanently. After 120 seconds without a successful lease renewal, the lease becomes invalid. The Core sets orphaned sessions to `SUSPENDED` at start and regularly afterwards. Window states stay recoverable for at most 24 hours after the last update. After that, maintenance deletes the session, provider states and mutation history. Authentication is managed independently of this.
 
-Bei einer vermeintlich gesperrten Sitzung zuerst prüfen, ob der ursprüngliche Browser-Client noch erreichbar ist. Falls nicht, bis zum Lease-Ende warten, die Anmeldeseite neu laden und die Wiederherstellungsoption erneut abrufen. Fehler der automatischen Bereinigung werden im Core-Log als `workspace.lifecycle_cleanup_failed` erfasst. Die Metrik `nelvi_workspace_lifecycle_total` zählt Übergänge zu `SUSPENDED` und entfernte Sessions.
+For a session that seems locked, first check whether the original browser client is still reachable. If not, wait until the lease ends, reload the sign-in page and fetch the recovery option again. Errors of the automatic cleanup are logged in the Core log as `workspace.lifecycle_cleanup_failed`. The metric `nelvi_workspace_lifecycle_total` counts transitions to `SUSPENDED` and removed sessions.
 
-## Skalierungs- und Lastprüfung
+## Scaling and load checks
 
-Die Organisationsauflistung verwendet einen **anfragegebundenen Hierarchieindex**. Dieser berechnet erreichbare Unterorganisationen und Sortierschlüssel einmal statt durch wiederholte vollständige Baumdurchläufe. Der Index speichert **keine Benutzerberechtigungen** und wird nicht über Anfragen hinweg behalten; Änderungen an Organisationszuordnungen gelten daher ohne Cache-Invalidierung bei der nächsten Anfrage. Gesperrte oder nicht zugeordnete Organisationen werden weiterhin nach den bestehenden Core-Regeln behandelt.
+Listing organizations uses a **request-bound hierarchy index**. It computes reachable sub-organizations and sort keys once instead of through repeated full tree walks. The index stores **no user permissions** and is not kept across requests; changes to organization assignments therefore apply at the next request without cache invalidation. Locked or unassigned organizations are still treated according to the existing Core rules.
 
-Mit Go lassen sich die Abfragepfade reproduzierbar auf demselben Rechner messen:
+With Go, the query paths can be measured reproducibly on the same machine:
 
 ```sh
 go test -C src/backend ./internal/store -run '^TestOrganizationIndex' -count=1
 go test -C src/backend ./internal/store -run '^$' -bench '^BenchmarkOrganizationList$' -benchtime=100ms -count=1
 ```
 
-Die Benchmarks nutzen synthetische Organisationshierarchien; diese Laufzeiten sind **keine** Aussagen über vollständige Benutzer-Anmeldungen, HTTP-Latenzen oder reale Mandantenlast.
+The benchmarks use synthetic organization hierarchies; these run times are **not** statements about complete user sign-ins, HTTP latencies or real tenant load.
 
-Bei einem bereits lokal gestarteten Nelvi-Stack kann ein **begrenzter, nur auf `127.0.0.1` arbeitender** HTTP-/WebSocket-Test ausgeführt werden:
+With a Nelvi stack already started locally, a **bounded** HTTP and WebSocket test that **works only on `127.0.0.1`** can be run:
 
 ```sh
 python3 src/tools/measure-compose-load.py --port 18080 --http-requests 160 --ws-connections 24 --concurrency 8 --report compose-load-report.json
 ```
 
-In der isolierten CI erfasst der innere Docker-Probe-Adapter zusätzlich einen *einzelnen* `docker stats`-Schnappschuss. Ohne diesen Adapter kein `--project` verwenden. Die JSON-Ausgabe dokumentiert Anzahl, Fehlerrate, Durchsatz sowie p50/p95/p99 der erfolgreichen Probes. Der Prozess endet mit Exit-Code 1, sobald eine HTTP-Anfrage oder ein WebSocket-Upgrade fehlschlägt. Die HTTP-Probe fordert nur die Startseite an, die WebSocket-Probe prüft den Upgrade-Handshake; authentifizierte Benutzeraktionen, lang andauernde WebSocket-Sitzungen, Datenbank-Durchsatz und reale NAPP-Starts sind **nicht** Bestandteil dieses kleinen Lasttests. Ein erfolgreicher Lauf ist keine Kapazitätszertifizierung.
+In the isolated CI, the inner Docker probe adapter also captures a *single* `docker stats` snapshot. Do not use `--project` without this adapter. The JSON output documents the count, error rate, throughput and p50/p95/p99 of the successful probes. The process ends with exit code 1 as soon as an HTTP request or a WebSocket upgrade fails. The HTTP probe requests only the start page, the WebSocket probe checks the upgrade handshake; authenticated user actions, long-running WebSocket sessions, database throughput and real NAPP starts are **not** part of this small load test. A successful run is no capacity certification.
 
-In der CI-Pipeline laufen dieselben begrenzten Prüfungen nach dem tatsächlichen Compose-Start. Die Berichte bleiben auch bei Fehlern als Artifacts erhalten. Für produktive Kapazitätsplanung sind längere, separat genehmigte Mehrbenutzer-Szenarien und Messungen der PostgreSQL-/Redis-Last notwendig.
+In the CI pipeline, the same bounded checks run after the actual Compose start. The reports are kept as artifacts even on failures. Production capacity planning needs longer, separately approved multi-user scenarios and measurements of the PostgreSQL and Redis load.

@@ -77,6 +77,12 @@ function getManifest() {
     const path = join(publicDir, rel);
     if (!existsSync(path)) fail(`Manifest-Dokument fehlt: ${rel}`);
     allowedSet.add(path);
+    // Every listed English document must also exist in German and Simplified Chinese.
+    for (const suffix of ['.de.md', '.zh-CN.md']) {
+      const translation = join(publicDir, rel.replace(/\.md$/, suffix));
+      if (!existsSync(translation)) fail(`Übersetzung fehlt: ${relative(publicDir, translation)}`);
+      allowedSet.add(translation);
+    }
   }
   const unlisted = walk(publicDir, p => extname(p).toLowerCase() === '.md').filter(p => !allowedSet.has(p));
   if (unlisted.length) fail(`nicht klassifizierte öffentliche Markdown-Dateien: ${unlisted.map(p=>relative(publicDir,p)).join(', ')}`);

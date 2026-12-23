@@ -8,7 +8,10 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const read=p=>readFileSync(join(root,p),'utf8');
 const fail=message=>{throw new Error('Nelvi 1.0.0 documentation layout contract: '+message)};
 const archived=JSON.parse(read('.internal/documentation/ARCHIVE-MANIFEST.json')).documents;
-const allowedDocs=new Set(['README.md','NELVI-FRONTEND-DOCKER-BUILD-CONTRACT.md','NELVI-NDK-BUILD-CONTRACT.md']);
+// English is primary; every page also exists in German (.de.md) and Simplified Chinese (.zh-CN.md).
+const withTranslations=names=>names.flatMap(n=>[n,n.replace(/\.md$/,'.de.md'),n.replace(/\.md$/,'.zh-CN.md')]);
+const allowedDocs=new Set(withTranslations(['README.md','NELVI-FRONTEND-DOCKER-BUILD-CONTRACT.md','NELVI-NDK-BUILD-CONTRACT.md']));
+const entryPoints=withTranslations(['docs/entrypoints/README.md','docs/entrypoints/RELEASE.md','docs/README.md']);
 const internalVersion=/\bRC\s*[-_.]?\s*\d+(?:[.-]\d+)*\b|\b1\.0\.0\s*[-.]\s*rc\b/i;
 const links=text=>{
   const result=[];let fenced=false;
@@ -32,7 +35,7 @@ function validateEntry(path,body){
 function checkLayout({entryOverride, docsOverride}={}){
   const rootMarkdown = readdirSync(root, {withFileTypes:true}).filter(e=>e.isFile()&&/\.md$/i.test(e.name)).map(e=>e.name);
   if(rootMarkdown.length!==1 || rootMarkdown[0]!=="AGENTS.md")fail("root Markdown must contain only AGENTS.md");
-  for(const p of ['docs/entrypoints/README.md','docs/entrypoints/RELEASE.md','docs/README.md']){
+  for(const p of entryPoints){
     validateEntry(p,entryOverride?.[p]??read(p));
   }
   const current=docsOverride??readdirSync(join(root,'docs'),{withFileTypes:true})
@@ -54,7 +57,7 @@ function selfTest(){
   const cases=[
     [{ 'docs/entrypoints/README.md':'# Nelvi 1.0.0\nInternal RC10.57'},undefined,'internal version'],
     [{ 'docs/entrypoints/README.md':'# Nelvi 1.0.0\n[obsolete](docs/NELVI-NAR-V1.md)' },undefined,'broken canonical link'],
-    [undefined,['README.md','NELVI-FRONTEND-DOCKER-BUILD-CONTRACT.md','NELVI-NDK-BUILD-CONTRACT.md','OBSOLETE.md'],'obsolete documentation'],
+    [undefined,[...allowedDocs,'OBSOLETE.md'],'obsolete documentation'],
   ];
   for(const [entryOverride,docsOverride,expected] of cases){
     let rejected=false;

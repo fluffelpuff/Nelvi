@@ -1,312 +1,314 @@
-# Nelvi 1.0.0 – Core-API für Apps
+**English** · [Deutsch](APP-API.de.md) · [简体中文](APP-API.zh-CN.md)
 
-## Vertragsquelle
+# Nelvi 1.0.0 – Core API for apps
 
-Die Core-Methode `system.api.describe` stellt die aktuelle Methodenbeschreibung zur Laufzeit bereit. Eine App darf nur Methoden verwenden, die `appCallable` sind. Zusätzlich prüft der Server statische Rechte sowie bei `dynamicPermission` die konkreten Ressourcen-/Kontextrechte. Der folgende Katalog ist **keine allgemeine Freigabe für alle Apps**.
+## Contract source
 
-Bei getrennter Enterprise-Workspace-Bereitstellung beschränkt der Core die Methodenbeschreibung und Methodenausführung zusätzlich auf den jeweiligen Zugang. Im Consumer Workspace nicht zugelassene Methoden liefern `WORKSPACE_ADMIN_REQUIRED`, unabhängig von der Administratorrolle. Die übrigen App- und Ressourcenrechte bleiben wirksam.
+The Core method `system.api.describe` provides the current method description at runtime. An app may only use methods that are `appCallable`. In addition, the server checks static rights and, for `dynamicPermission`, the concrete resource and context rights. The following catalog is **no general release for all apps**.
+
+With a separate Enterprise Workspace deployment, the Core additionally limits the method description and method execution to the respective access. Methods not permitted in the Consumer Workspace return `WORKSPACE_ADMIN_REQUIRED`, regardless of the administrator role. The other app and resource rights stay in effect.
 
 In the Enterprise Consumer Workspace, runtime session reads, lifecycle actions and session events are limited to the caller’s own sessions in the active organization and the originally admitted verified Workspace domain, even for an administrator. The optional `accessScope` field in runtime session results is Core-assigned, opaque authority information; apps cannot supply, change or use it to authenticate. An unbound legacy runtime is not admitted on a split Enterprise ingress. Native stream attachments and runtime recovery also retain the original Workspace admission. Provider reads omit internal endpoint and metadata fields; development fixture providers and administrative provider inventory events are excluded. Administrative native installation, image preparation and finalization jobs are not exposed through consumer job methods or job events. Terminal reconnects remain bound to the original workspace host and ingress; terminal background commands and output revalidate the current domain assignment. OAuth resource streams revalidate the original Core session, domain, app authorization and connection while streaming and stop when that authority is no longer valid. Apps must handle access denials and stream cancellation without retrying through another ingress.
 
 Interactive worker commands, NAR workers and addon-delegated worker jobs retain their Core-assigned original Workspace access scope. Consumer job reads, cancellation and job events require the same verified domain, active organization and owner. `accessScope` in job results is opaque read-only metadata, not an input or a credential. Nested worker jobs inherit the original scope. Scoped jobs and addon host calls revalidate current access; unbound interactive jobs are not admitted after an Enterprise ingress split. Autonomous service and schedule jobs retain their own service authority.
 
-Eine App ruft Methoden über die Funktionen aus [NEXA.md](NEXA.md) auf, zum Beispiel:
+An app calls methods through the functions from [NEXA.md](NEXA.md), for example:
 
 ```text
 SystemInfoView info = await nelvi::SystemInfo();
 ```
 
-Dabei müssen die jeweilige Methode, ihr Datenmodell, die Organisation und sämtliche erforderlichen Berechtigungen tatsächlich vorhanden sein. Der Katalog enthält Methodenkennzeichen, jedoch nicht sämtliche methodenspezifischen Parameter-/Antwortschemata. Diese müssen aus den jeweiligen Schemaregistrierungen beziehungsweise der Laufzeitbeschreibung geprüft werden.
+The respective method, its data model, the organization and all required permissions must actually exist. The catalog contains method flags, but not all method-specific parameter and response schemas. These must be checked against the respective schema registrations or the runtime description.
 
 ## Nested IAM groups
 
 Group creation and update (`groups.create`, `groups.update`, `organizations.groups.create`, `organizations.groups.update`) accept `memberGroupIds` (optional array of same-scope group IDs). Omission preserves links on update; an empty array removes them. Responses expose these direct links. Membership of a child implies membership of its parents, transitively. Cycles, unknown and cross-organization groups and built-in groups as children are rejected. Only platform-root administrators can change global/root links. Global administrative ingress evaluates current effective global membership for human accounts; organization-only membership cannot grant it. Management assignment lists contain direct assignments, while session identity and authorization contain resolved groups and effective role. `assignedRole` identifies the persisted role when admin authority is resolved. Do not copy effective session groups into editable direct assignments.
 
-## Fehlerform
+## Error form
 
-Fehler werden über das Nelvi-Protokoll strukturiert zurückgemeldet, beispielsweise mit `code`, `message`, `category`, `retryable` und `details`. Clients müssen mit Berechtigungsfehlern, ungültigen Parametern und nicht verfügbaren Ressourcen rechnen; Fehlerantworten nicht als leere erfolgreiche Ergebnisse behandeln.
+Errors are reported back in a structured way through the Nelvi protocol, for example with `code`, `message`, `category`, `retryable` and `details`. Clients must expect permission errors, invalid parameters and unavailable resources; do not treat error responses as empty successful results.
 
-## App-aufrufbare Core-Methoden
+## App-callable Core methods
 
-Die Tabelle stammt aus `src/backend/internal/server/method_registry.go`. `dynamisch` bedeutet: zusätzliche kontext-/ressourcenbezogene Serverprüfung. Die Tabelle wird bei jeder vollständigen Dokumentationsprüfung gegen die Registry abgeglichen.
+The table comes from `src/backend/internal/server/method_registry.go`. "Dynamic check" means an additional context- or resource-related server check. The table is compared against the registry on every complete documentation check.
 
 <!-- BEGIN GENERATED:CORE-APP-METHODS -->
-| Methode (`appCallable`) | Nur lesend | Dynamische Prüfung | Statische Permissions |
+| Method (`appCallable`) | Read-only | Dynamic check | Static permissions |
 | --- | --- | --- | --- |
-| `addons.audit.list` | ja | nein | `nelvi.addons.read`, `nelvi.audit.read` |
-| `addons.health` | ja | nein | `nelvi.addons.read` |
-| `addons.status` | ja | nein | `nelvi.addons.read` |
-| `apps.catalog` | ja | nein | — |
-| `apps.services.invoke` | nein | ja | — |
-| `apps.services.prepare` | nein | ja | — |
-| `audit.commands.list` | ja | nein | `nelvi.audit.read` |
-| `auth.oauth2.connection.disconnect` | nein | nein | `nelvi.oauth2.connect` |
-| `auth.oauth2.connection.open` | nein | nein | `nelvi.oauth2.connect` |
-| `auth.oauth2.connection.request` | nein | nein | `nelvi.oauth2.request` |
-| `auth.oauth2.connection.start` | nein | nein | `nelvi.oauth2.connect` |
-| `auth.oauth2.connection.stream` | nein | nein | `nelvi.oauth2.request` |
-| `auth.oauth2.connections` | ja | nein | `nelvi.oauth2.connect` |
-| `auth.oauth2.my-connections` | ja | nein | `nelvi.settings.read` |
-| `auth.oauth2.my-disconnect` | nein | nein | `nelvi.settings.write` |
-| `auth.oauth2.providers.manage.delete` | nein | nein | `nelvi.settings.write` |
-| `auth.oauth2.providers.manage.list` | ja | nein | `nelvi.settings.read` |
-| `auth.oauth2.providers.manage.save` | nein | nein | `nelvi.settings.write` |
-| `auth.oauth2.providers.manage.subject.bind` | nein | nein | `nelvi.settings.write` |
-| `auth.oauth2.providers.manage.subject.unbind` | nein | nein | `nelvi.settings.write` |
-| `background.status` | ja | nein | `nelvi.background.read` |
-| `bundles.disable` | nein | nein | `nelvi.bundles.manage` |
-| `bundles.enable` | nein | nein | `nelvi.bundles.manage` |
-| `bundles.install` | nein | nein | `nelvi.bundles.manage` |
-| `bundles.list` | ja | nein | `nelvi.bundles.read` |
-| `bundles.prepare` | nein | nein | `nelvi.bundles.manage`, `nelvi.files.use` |
-| `bundles.rollback` | nein | nein | `nelvi.bundles.manage` |
-| `bundles.uninstall` | nein | nein | `nelvi.bundles.manage` |
-| `commands.execute` | nein | ja | — |
-| `compose.domains.bind` | nein | nein | `nelvi.organizations.manage` |
-| `compose.domains.list` | ja | nein | `nelvi.organizations.manage` |
-| `compose.domains.remove` | nein | nein | `nelvi.organizations.manage` |
-| `compose.pages.archive` | nein | nein | `nelvi.organizations.manage` |
-| `compose.pages.create` | nein | nein | `nelvi.organizations.manage` |
-| `compose.pages.get` | ja | nein | `nelvi.organizations.read` |
-| `compose.pages.list` | ja | nein | `nelvi.organizations.read` |
-| `compose.pages.revisions` | ja | nein | `nelvi.organizations.read` |
-| `compose.pages.seo.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.pages.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.publications.list` | ja | nein | `nelvi.organizations.manage` |
-| `compose.publications.publish` | nein | nein | `nelvi.organizations.manage` |
-| `compose.publications.restore` | nein | nein | `nelvi.organizations.manage` |
-| `compose.publications.unpublish` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.archive` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.chrome.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.create` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.get` | ja | nein | `nelvi.organizations.read` |
-| `compose.sites.list` | ja | nein | `nelvi.organizations.read` |
-| `compose.sites.media.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.project.assign` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.templates.resolve` | ja | nein | `nelvi.organizations.read` |
-| `compose.sites.templates.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.theme.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.sites.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.submissions.delete` | nein | nein | `nelvi.organizations.manage` |
-| `compose.submissions.list` | ja | nein | `nelvi.organizations.manage` |
-| `compose.templates.libraries.list` | ja | nein | `nelvi.organizations.read` |
-| `compose.templates.libraries.update` | nein | nein | `nelvi.organizations.manage` |
-| `compose.templates.projects.create` | nein | nein | `nelvi.organizations.manage` |
-| `compose.templates.revisions.list` | ja | nein | `nelvi.organizations.read` |
-| `compose.templates.revisions.restore` | nein | nein | `nelvi.organizations.manage` |
-| `entities.create` | nein | ja | — |
-| `entities.delete` | nein | ja | — |
-| `entities.get` | ja | ja | — |
-| `entities.query` | ja | ja | — |
-| `entities.update` | nein | ja | — |
-| `files.archive.list` | ja | ja | — |
-| `files.copy` | nein | ja | — |
-| `files.delete` | nein | ja | — |
-| `files.download.create` | nein | ja | — |
-| `files.folder.create` | nein | ja | — |
-| `files.grants.set` | nein | ja | — |
-| `files.list` | ja | ja | — |
-| `files.move` | nein | ja | — |
-| `files.quota` | ja | nein | `nelvi.files.use` |
-| `files.roots` | ja | ja | — |
-| `files.shared.children` | ja | ja | — |
-| `files.shares.set` | nein | ja | — |
-| `files.shares.targets` | ja | ja | — |
-| `files.stat` | ja | ja | — |
-| `files.status` | ja | ja | — |
-| `files.upload.create` | nein | ja | — |
-| `files.versions.list` | ja | ja | — |
-| `files.versions.restore` | nein | ja | — |
-| `groups.create` | nein | nein | `nelvi.groups.manage` |
-| `groups.delete` | nein | nein | `nelvi.groups.manage` |
-| `groups.list` | ja | nein | `nelvi.groups.manage` |
-| `groups.update` | nein | nein | `nelvi.groups.manage` |
-| `jobs.cancel` | nein | ja | — |
-| `jobs.clear-terminal` | nein | nein | `nelvi.jobs.manage` |
-| `jobs.get` | ja | ja | — |
-| `jobs.list` | ja | nein | `nelvi.jobs.read` |
-| `jobs.remove` | nein | nein | `nelvi.jobs.manage` |
-| `jobs.retry` | nein | nein | `nelvi.jobs.manage` |
-| `jobs.status` | ja | nein | `nelvi.jobs.read` |
-| `nar.addons.api.call` | nein | ja | — |
-| `nar.addons.command.execute` | nein | ja | — |
-| `nar.addons.list` | ja | nein | `nelvi.addons.read` |
-| `nar.artifacts.capabilities` | ja | nein | `nelvi.bundles.read` |
-| `nar.artifacts.inspect` | ja | nein | `nelvi.bundles.manage`, `nelvi.files.use` |
-| `nar.artifacts.install` | nein | nein | `nelvi.bundles.manage`, `nelvi.files.use` |
-| `nar.bundles.disable` | nein | nein | `nelvi.bundles.manage` |
-| `nar.bundles.enable` | nein | nein | `nelvi.bundles.manage` |
-| `nar.bundles.install` | nein | nein | `nelvi.bundles.manage`, `nelvi.files.use` |
-| `nar.bundles.list` | ja | nein | `nelvi.bundles.read` |
-| `nar.bundles.uninstall` | nein | nein | `nelvi.bundles.manage` |
-| `nar.components.list` | ja | nein | `nelvi.bundles.read` |
-| `nar.event-subscriptions.list` | ja | nein | `nelvi.background.read` |
-| `nar.inbox.inspect` | ja | nein | `nelvi.bundles.manage` |
-| `nar.inbox.install` | nein | nein | `nelvi.bundles.manage` |
-| `nar.inbox.list` | ja | nein | `nelvi.bundles.manage` |
-| `nar.installations.diagnose` | ja | nein | `nelvi.bundles.read` |
-| `nar.installations.disable` | nein | nein | `nelvi.bundles.manage` |
-| `nar.installations.enable` | nein | nein | `nelvi.bundles.manage` |
-| `nar.installations.get` | ja | nein | `nelvi.bundles.read` |
-| `nar.installations.list` | ja | nein | `nelvi.bundles.read` |
-| `nar.installations.rollback` | nein | nein | `nelvi.bundles.manage` |
-| `nar.installations.uninstall` | nein | nein | `nelvi.bundles.manage` |
-| `nar.native-images.list` | ja | nein | `nelvi.bundles.manage` |
-| `nar.native-install-jobs.list` | ja | nein | `nelvi.bundles.manage` |
-| `nar.schedules.list` | ja | nein | `nelvi.background.read` |
-| `nar.services.config.get` | ja | nein | `nelvi.organizations.read` |
-| `nar.services.config.set` | nein | nein | `nelvi.organizations.manage` |
-| `nar.services.inspect` | ja | nein | `nelvi.background.read` |
-| `nar.services.list` | ja | nein | `nelvi.background.read` |
-| `nar.services.logs` | ja | nein | `nelvi.platform.manage` |
-| `nar.services.restart` | nein | nein | `nelvi.platform.manage` |
-| `nar.services.secrets.bind` | nein | nein | `nelvi.organizations.manage`, `nelvi.secrets.manage` |
-| `nar.services.secrets.bindings` | ja | nein | `nelvi.organizations.read`, `nelvi.secrets.read` |
-| `nar.services.start` | nein | nein | `nelvi.platform.manage` |
-| `nar.services.stop` | nein | nein | `nelvi.platform.manage` |
-| `nar.workers.list` | ja | nein | `nelvi.background.read` |
-| `nar.workers.start` | nein | ja | — |
-| `network.audit.list` | ja | nein | `nelvi.network.read` |
-| `network.request` | nein | ja | — |
-| `network.status` | ja | nein | `nelvi.network.read` |
-| `organizations.archive` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.assignments.list` | ja | nein | `nelvi.organizations.manage` |
-| `organizations.branding.get` | ja | nein | `nelvi.organizations.read` |
-| `organizations.branding.update` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.bundles.assign` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.bundles.audience.set` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.bundles.list` | ja | nein | `nelvi.organizations.read` |
-| `organizations.bundles.unassign` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.create` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.delete` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.domains.access.update` | nein | nein | — |
-| `organizations.domains.audience.options` | ja | nein | — |
-| `organizations.domains.available-for-compose` | ja | nein | — |
-| `organizations.domains.delegations.list` | ja | nein | — |
-| `organizations.domains.delegations.set` | nein | nein | — |
-| `organizations.domains.delete` | nein | nein | — |
-| `organizations.domains.list` | ja | nein | — |
-| `organizations.domains.save` | nein | nein | — |
-| `organizations.domains.verify` | nein | nein | — |
-| `organizations.groups.create` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.groups.delete` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.groups.list` | ja | nein | `nelvi.organizations.read` |
-| `organizations.groups.update` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.hierarchy` | ja | nein | `nelvi.organizations.read` |
-| `organizations.list` | ja | nein | `nelvi.organizations.read` |
-| `organizations.me` | ja | nein | `nelvi.organizations.read` |
-| `organizations.migration.report` | ja | nein | `nelvi.organizations.manage` |
-| `organizations.move` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.path` | ja | nein | `nelvi.organizations.read` |
-| `organizations.permissions.list` | ja | nein | `nelvi.organizations.read` |
-| `organizations.restore` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.storage.list` | ja | nein | `nelvi.organizations.read` |
-| `organizations.storage.set` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.update` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.users.assignment.update` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.users.create` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.users.delete` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.users.list` | ja | nein | `nelvi.organizations.manage` |
-| `organizations.users.password` | nein | nein | `nelvi.organizations.manage` |
-| `organizations.users.update` | nein | nein | `nelvi.organizations.manage` |
-| `permissions.catalog` | ja | nein | `nelvi.groups.manage` |
-| `registry.reload` | nein | nein | `nelvi.registry.reload` |
-| `registry.snapshot` | ja | nein | `nelvi.registry.read` |
-| `repositories.add` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.catalog` | ja | nein | `nelvi.repositories.read` |
-| `repositories.install` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.list` | ja | nein | `nelvi.repositories.read` |
-| `repositories.refresh` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.remove` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.sync-status` | ja | nein | `nelvi.repositories.read` |
-| `repositories.trust-key` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.trust-policy` | nein | nein | `nelvi.repositories.manage` |
-| `repositories.untrust-key` | nein | nein | `nelvi.repositories.manage` |
-| `runtime.native.admin.action` | nein | nein | `nelvi.runtime.manage` |
-| `runtime.native.admin.diagnostics` | ja | nein | `nelvi.runtime.manage` |
-| `runtime.native.admin.diagnostics.raw` | ja | nein | `nelvi.runtime.manage`, `nelvi.platform.manage` |
-| `runtime.native.quota.get` | ja | nein | `nelvi.runtime.manage` |
-| `runtime.native.quota.set` | nein | nein | `nelvi.runtime.manage` |
-| `runtime.providers.list` | ja | nein | `nelvi.runtime.use` |
-| `runtime.providers.resolve` | ja | nein | `nelvi.runtime.use` |
-| `runtime.sessions.attach` | nein | nein | `nelvi.runtime.use` |
-| `runtime.sessions.create` | nein | nein | `nelvi.runtime.use` |
-| `runtime.sessions.get` | ja | nein | `nelvi.runtime.use` |
-| `runtime.sessions.list` | ja | nein | `nelvi.runtime.use` |
-| `runtime.sessions.resize` | nein | nein | `nelvi.runtime.use` |
-| `runtime.sessions.start` | nein | nein | `nelvi.runtime.use` |
-| `runtime.sessions.suspend` | nein | nein | `nelvi.runtime.use` |
-| `runtime.sessions.terminate` | nein | nein | `nelvi.runtime.use` |
-| `schemas.get` | ja | nein | `nelvi.registry.read` |
-| `schemas.list` | ja | nein | `nelvi.registry.read` |
-| `secrets.audit.list` | ja | nein | `nelvi.secrets.read`, `nelvi.audit.read` |
-| `secrets.create` | nein | nein | `nelvi.secrets.manage` |
-| `secrets.delete` | nein | nein | `nelvi.secrets.manage` |
-| `secrets.list` | ja | nein | `nelvi.secrets.read` |
-| `secrets.rotate` | nein | nein | `nelvi.secrets.manage` |
-| `secrets.status` | ja | nein | `nelvi.secrets.read` |
-| `secrets.update` | nein | nein | `nelvi.secrets.manage` |
-| `service-accounts.create` | nein | nein | `nelvi.serviceAccounts.manage` |
-| `service-accounts.delete` | nein | nein | `nelvi.serviceAccounts.manage` |
-| `service-accounts.list` | ja | nein | `nelvi.serviceAccounts.manage` |
-| `service-accounts.update` | nein | nein | `nelvi.serviceAccounts.manage` |
-| `sessions.list` | ja | nein | `nelvi.sessions.manage` |
-| `sessions.revoke` | nein | nein | `nelvi.sessions.manage` |
-| `sessions.revoke-all` | nein | nein | `nelvi.sessions.manage` |
-| `settings.get` | ja | ja | — |
-| `settings.update` | nein | ja | — |
-| `storage.accessible.list` | ja | nein | `nelvi.files.use` |
-| `storage.assignments.create` | nein | nein | `nelvi.organizations.manage` |
-| `storage.assignments.list` | ja | nein | `nelvi.organizations.read` |
-| `storage.assignments.options` | ja | nein | `nelvi.organizations.read` |
-| `storage.assignments.revoke` | nein | nein | `nelvi.organizations.manage` |
-| `storage.groups.delete` | nein | nein | `nelvi.organizations.manage` |
-| `storage.groups.list` | ja | nein | `nelvi.organizations.read` |
-| `storage.groups.save` | nein | nein | `nelvi.organizations.manage` |
-| `storage.groups.source.add` | nein | nein | `nelvi.organizations.manage` |
-| `storage.groups.source.remove` | nein | nein | `nelvi.organizations.manage` |
-| `storage.primary.list` | ja | nein | `nelvi.organizations.read` |
-| `storage.primary.set` | nein | nein | `nelvi.organizations.manage` |
-| `storage.sources.delete` | nein | nein | `nelvi.organizations.manage` |
-| `storage.sources.groupable` | ja | nein | `nelvi.organizations.read` |
-| `storage.sources.list` | ja | nein | `nelvi.organizations.read` |
-| `storage.sources.save` | nein | nein | `nelvi.organizations.manage` |
-| `storage.sources.test` | nein | nein | `nelvi.organizations.manage` |
-| `system.activity.snapshot` | ja | nein | `nelvi.system.read` |
-| `system.api.describe` | ja | nein | — |
-| `system.cluster` | ja | nein | `nelvi.system.read` |
-| `system.health.probe` | ja | nein | `nelvi.system.read` |
-| `system.info` | ja | nein | `nelvi.system.read` |
-| `system.observability` | ja | nein | `nelvi.system.read` |
-| `system.performance.snapshot` | ja | nein | `nelvi.system.read` |
-| `system.performance.subscribe` | ja | nein | `nelvi.system.read` |
-| `system.performance.unsubscribe` | ja | nein | `nelvi.system.read` |
-| `system.ping` | ja | nein | — |
-| `system.recovery` | ja | nein | `nelvi.system.read` |
-| `system.tests.catalog` | ja | nein | `nelvi.system.read` |
-| `system.tests.run` | ja | nein | `nelvi.system.read` |
-| `terminal.session.action.respond` | nein | ja | — |
-| `terminal.session.close` | nein | ja | — |
-| `terminal.session.open` | nein | ja | — |
-| `terminal.session.resize` | nein | ja | — |
-| `terminal.session.restore` | nein | ja | — |
-| `terminal.session.write` | nein | ja | — |
-| `tokens.create` | nein | nein | `nelvi.tokens.manage` |
-| `tokens.list` | ja | nein | `nelvi.tokens.manage` |
-| `tokens.revoke` | nein | nein | `nelvi.tokens.manage` |
-| `users.create` | nein | nein | `nelvi.users.manage` |
-| `users.delete` | nein | nein | `nelvi.users.manage` |
-| `users.list` | ja | nein | `nelvi.users.manage` |
-| `users.organization.move` | nein | nein | `nelvi.users.manage` |
-| `users.organizations.list` | ja | nein | `nelvi.users.manage` |
-| `users.password` | nein | nein | `nelvi.users.manage` |
-| `users.update` | nein | nein | `nelvi.users.manage` |
-| `wallpapers.unsplash.search` | ja | nein | `nelvi.settings.read` |
-| `wallpapers.unsplash.select` | nein | nein | `nelvi.settings.write` |
-| `wallpapers.unsplash.status` | ja | nein | `nelvi.settings.read` |
+| `addons.audit.list` | yes | no | `nelvi.addons.read`, `nelvi.audit.read` |
+| `addons.health` | yes | no | `nelvi.addons.read` |
+| `addons.status` | yes | no | `nelvi.addons.read` |
+| `apps.catalog` | yes | no | — |
+| `apps.services.invoke` | no | yes | — |
+| `apps.services.prepare` | no | yes | — |
+| `audit.commands.list` | yes | no | `nelvi.audit.read` |
+| `auth.oauth2.connection.disconnect` | no | no | `nelvi.oauth2.connect` |
+| `auth.oauth2.connection.open` | no | no | `nelvi.oauth2.connect` |
+| `auth.oauth2.connection.request` | no | no | `nelvi.oauth2.request` |
+| `auth.oauth2.connection.start` | no | no | `nelvi.oauth2.connect` |
+| `auth.oauth2.connection.stream` | no | no | `nelvi.oauth2.request` |
+| `auth.oauth2.connections` | yes | no | `nelvi.oauth2.connect` |
+| `auth.oauth2.my-connections` | yes | no | `nelvi.settings.read` |
+| `auth.oauth2.my-disconnect` | no | no | `nelvi.settings.write` |
+| `auth.oauth2.providers.manage.delete` | no | no | `nelvi.settings.write` |
+| `auth.oauth2.providers.manage.list` | yes | no | `nelvi.settings.read` |
+| `auth.oauth2.providers.manage.save` | no | no | `nelvi.settings.write` |
+| `auth.oauth2.providers.manage.subject.bind` | no | no | `nelvi.settings.write` |
+| `auth.oauth2.providers.manage.subject.unbind` | no | no | `nelvi.settings.write` |
+| `background.status` | yes | no | `nelvi.background.read` |
+| `bundles.disable` | no | no | `nelvi.bundles.manage` |
+| `bundles.enable` | no | no | `nelvi.bundles.manage` |
+| `bundles.install` | no | no | `nelvi.bundles.manage` |
+| `bundles.list` | yes | no | `nelvi.bundles.read` |
+| `bundles.prepare` | no | no | `nelvi.bundles.manage`, `nelvi.files.use` |
+| `bundles.rollback` | no | no | `nelvi.bundles.manage` |
+| `bundles.uninstall` | no | no | `nelvi.bundles.manage` |
+| `commands.execute` | no | yes | — |
+| `compose.domains.bind` | no | no | `nelvi.organizations.manage` |
+| `compose.domains.list` | yes | no | `nelvi.organizations.manage` |
+| `compose.domains.remove` | no | no | `nelvi.organizations.manage` |
+| `compose.pages.archive` | no | no | `nelvi.organizations.manage` |
+| `compose.pages.create` | no | no | `nelvi.organizations.manage` |
+| `compose.pages.get` | yes | no | `nelvi.organizations.read` |
+| `compose.pages.list` | yes | no | `nelvi.organizations.read` |
+| `compose.pages.revisions` | yes | no | `nelvi.organizations.read` |
+| `compose.pages.seo.update` | no | no | `nelvi.organizations.manage` |
+| `compose.pages.update` | no | no | `nelvi.organizations.manage` |
+| `compose.publications.list` | yes | no | `nelvi.organizations.manage` |
+| `compose.publications.publish` | no | no | `nelvi.organizations.manage` |
+| `compose.publications.restore` | no | no | `nelvi.organizations.manage` |
+| `compose.publications.unpublish` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.archive` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.chrome.update` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.create` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.get` | yes | no | `nelvi.organizations.read` |
+| `compose.sites.list` | yes | no | `nelvi.organizations.read` |
+| `compose.sites.media.update` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.project.assign` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.templates.resolve` | yes | no | `nelvi.organizations.read` |
+| `compose.sites.templates.update` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.theme.update` | no | no | `nelvi.organizations.manage` |
+| `compose.sites.update` | no | no | `nelvi.organizations.manage` |
+| `compose.submissions.delete` | no | no | `nelvi.organizations.manage` |
+| `compose.submissions.list` | yes | no | `nelvi.organizations.manage` |
+| `compose.templates.libraries.list` | yes | no | `nelvi.organizations.read` |
+| `compose.templates.libraries.update` | no | no | `nelvi.organizations.manage` |
+| `compose.templates.projects.create` | no | no | `nelvi.organizations.manage` |
+| `compose.templates.revisions.list` | yes | no | `nelvi.organizations.read` |
+| `compose.templates.revisions.restore` | no | no | `nelvi.organizations.manage` |
+| `entities.create` | no | yes | — |
+| `entities.delete` | no | yes | — |
+| `entities.get` | yes | yes | — |
+| `entities.query` | yes | yes | — |
+| `entities.update` | no | yes | — |
+| `files.archive.list` | yes | yes | — |
+| `files.copy` | no | yes | — |
+| `files.delete` | no | yes | — |
+| `files.download.create` | no | yes | — |
+| `files.folder.create` | no | yes | — |
+| `files.grants.set` | no | yes | — |
+| `files.list` | yes | yes | — |
+| `files.move` | no | yes | — |
+| `files.quota` | yes | no | `nelvi.files.use` |
+| `files.roots` | yes | yes | — |
+| `files.shared.children` | yes | yes | — |
+| `files.shares.set` | no | yes | — |
+| `files.shares.targets` | yes | yes | — |
+| `files.stat` | yes | yes | — |
+| `files.status` | yes | yes | — |
+| `files.upload.create` | no | yes | — |
+| `files.versions.list` | yes | yes | — |
+| `files.versions.restore` | no | yes | — |
+| `groups.create` | no | no | `nelvi.groups.manage` |
+| `groups.delete` | no | no | `nelvi.groups.manage` |
+| `groups.list` | yes | no | `nelvi.groups.manage` |
+| `groups.update` | no | no | `nelvi.groups.manage` |
+| `jobs.cancel` | no | yes | — |
+| `jobs.clear-terminal` | no | no | `nelvi.jobs.manage` |
+| `jobs.get` | yes | yes | — |
+| `jobs.list` | yes | no | `nelvi.jobs.read` |
+| `jobs.remove` | no | no | `nelvi.jobs.manage` |
+| `jobs.retry` | no | no | `nelvi.jobs.manage` |
+| `jobs.status` | yes | no | `nelvi.jobs.read` |
+| `nar.addons.api.call` | no | yes | — |
+| `nar.addons.command.execute` | no | yes | — |
+| `nar.addons.list` | yes | no | `nelvi.addons.read` |
+| `nar.artifacts.capabilities` | yes | no | `nelvi.bundles.read` |
+| `nar.artifacts.inspect` | yes | no | `nelvi.bundles.manage`, `nelvi.files.use` |
+| `nar.artifacts.install` | no | no | `nelvi.bundles.manage`, `nelvi.files.use` |
+| `nar.bundles.disable` | no | no | `nelvi.bundles.manage` |
+| `nar.bundles.enable` | no | no | `nelvi.bundles.manage` |
+| `nar.bundles.install` | no | no | `nelvi.bundles.manage`, `nelvi.files.use` |
+| `nar.bundles.list` | yes | no | `nelvi.bundles.read` |
+| `nar.bundles.uninstall` | no | no | `nelvi.bundles.manage` |
+| `nar.components.list` | yes | no | `nelvi.bundles.read` |
+| `nar.event-subscriptions.list` | yes | no | `nelvi.background.read` |
+| `nar.inbox.inspect` | yes | no | `nelvi.bundles.manage` |
+| `nar.inbox.install` | no | no | `nelvi.bundles.manage` |
+| `nar.inbox.list` | yes | no | `nelvi.bundles.manage` |
+| `nar.installations.diagnose` | yes | no | `nelvi.bundles.read` |
+| `nar.installations.disable` | no | no | `nelvi.bundles.manage` |
+| `nar.installations.enable` | no | no | `nelvi.bundles.manage` |
+| `nar.installations.get` | yes | no | `nelvi.bundles.read` |
+| `nar.installations.list` | yes | no | `nelvi.bundles.read` |
+| `nar.installations.rollback` | no | no | `nelvi.bundles.manage` |
+| `nar.installations.uninstall` | no | no | `nelvi.bundles.manage` |
+| `nar.native-images.list` | yes | no | `nelvi.bundles.manage` |
+| `nar.native-install-jobs.list` | yes | no | `nelvi.bundles.manage` |
+| `nar.schedules.list` | yes | no | `nelvi.background.read` |
+| `nar.services.config.get` | yes | no | `nelvi.organizations.read` |
+| `nar.services.config.set` | no | no | `nelvi.organizations.manage` |
+| `nar.services.inspect` | yes | no | `nelvi.background.read` |
+| `nar.services.list` | yes | no | `nelvi.background.read` |
+| `nar.services.logs` | yes | no | `nelvi.platform.manage` |
+| `nar.services.restart` | no | no | `nelvi.platform.manage` |
+| `nar.services.secrets.bind` | no | no | `nelvi.organizations.manage`, `nelvi.secrets.manage` |
+| `nar.services.secrets.bindings` | yes | no | `nelvi.organizations.read`, `nelvi.secrets.read` |
+| `nar.services.start` | no | no | `nelvi.platform.manage` |
+| `nar.services.stop` | no | no | `nelvi.platform.manage` |
+| `nar.workers.list` | yes | no | `nelvi.background.read` |
+| `nar.workers.start` | no | yes | — |
+| `network.audit.list` | yes | no | `nelvi.network.read` |
+| `network.request` | no | yes | — |
+| `network.status` | yes | no | `nelvi.network.read` |
+| `organizations.archive` | no | no | `nelvi.organizations.manage` |
+| `organizations.assignments.list` | yes | no | `nelvi.organizations.manage` |
+| `organizations.branding.get` | yes | no | `nelvi.organizations.read` |
+| `organizations.branding.update` | no | no | `nelvi.organizations.manage` |
+| `organizations.bundles.assign` | no | no | `nelvi.organizations.manage` |
+| `organizations.bundles.audience.set` | no | no | `nelvi.organizations.manage` |
+| `organizations.bundles.list` | yes | no | `nelvi.organizations.read` |
+| `organizations.bundles.unassign` | no | no | `nelvi.organizations.manage` |
+| `organizations.create` | no | no | `nelvi.organizations.manage` |
+| `organizations.delete` | no | no | `nelvi.organizations.manage` |
+| `organizations.domains.access.update` | no | no | — |
+| `organizations.domains.audience.options` | yes | no | — |
+| `organizations.domains.available-for-compose` | yes | no | — |
+| `organizations.domains.delegations.list` | yes | no | — |
+| `organizations.domains.delegations.set` | no | no | — |
+| `organizations.domains.delete` | no | no | — |
+| `organizations.domains.list` | yes | no | — |
+| `organizations.domains.save` | no | no | — |
+| `organizations.domains.verify` | no | no | — |
+| `organizations.groups.create` | no | no | `nelvi.organizations.manage` |
+| `organizations.groups.delete` | no | no | `nelvi.organizations.manage` |
+| `organizations.groups.list` | yes | no | `nelvi.organizations.read` |
+| `organizations.groups.update` | no | no | `nelvi.organizations.manage` |
+| `organizations.hierarchy` | yes | no | `nelvi.organizations.read` |
+| `organizations.list` | yes | no | `nelvi.organizations.read` |
+| `organizations.me` | yes | no | `nelvi.organizations.read` |
+| `organizations.migration.report` | yes | no | `nelvi.organizations.manage` |
+| `organizations.move` | no | no | `nelvi.organizations.manage` |
+| `organizations.path` | yes | no | `nelvi.organizations.read` |
+| `organizations.permissions.list` | yes | no | `nelvi.organizations.read` |
+| `organizations.restore` | no | no | `nelvi.organizations.manage` |
+| `organizations.storage.list` | yes | no | `nelvi.organizations.read` |
+| `organizations.storage.set` | no | no | `nelvi.organizations.manage` |
+| `organizations.update` | no | no | `nelvi.organizations.manage` |
+| `organizations.users.assignment.update` | no | no | `nelvi.organizations.manage` |
+| `organizations.users.create` | no | no | `nelvi.organizations.manage` |
+| `organizations.users.delete` | no | no | `nelvi.organizations.manage` |
+| `organizations.users.list` | yes | no | `nelvi.organizations.manage` |
+| `organizations.users.password` | no | no | `nelvi.organizations.manage` |
+| `organizations.users.update` | no | no | `nelvi.organizations.manage` |
+| `permissions.catalog` | yes | no | `nelvi.groups.manage` |
+| `registry.reload` | no | no | `nelvi.registry.reload` |
+| `registry.snapshot` | yes | no | `nelvi.registry.read` |
+| `repositories.add` | no | no | `nelvi.repositories.manage` |
+| `repositories.catalog` | yes | no | `nelvi.repositories.read` |
+| `repositories.install` | no | no | `nelvi.repositories.manage` |
+| `repositories.list` | yes | no | `nelvi.repositories.read` |
+| `repositories.refresh` | no | no | `nelvi.repositories.manage` |
+| `repositories.remove` | no | no | `nelvi.repositories.manage` |
+| `repositories.sync-status` | yes | no | `nelvi.repositories.read` |
+| `repositories.trust-key` | no | no | `nelvi.repositories.manage` |
+| `repositories.trust-policy` | no | no | `nelvi.repositories.manage` |
+| `repositories.untrust-key` | no | no | `nelvi.repositories.manage` |
+| `runtime.native.admin.action` | no | no | `nelvi.runtime.manage` |
+| `runtime.native.admin.diagnostics` | yes | no | `nelvi.runtime.manage` |
+| `runtime.native.admin.diagnostics.raw` | yes | no | `nelvi.runtime.manage`, `nelvi.platform.manage` |
+| `runtime.native.quota.get` | yes | no | `nelvi.runtime.manage` |
+| `runtime.native.quota.set` | no | no | `nelvi.runtime.manage` |
+| `runtime.providers.list` | yes | no | `nelvi.runtime.use` |
+| `runtime.providers.resolve` | yes | no | `nelvi.runtime.use` |
+| `runtime.sessions.attach` | no | no | `nelvi.runtime.use` |
+| `runtime.sessions.create` | no | no | `nelvi.runtime.use` |
+| `runtime.sessions.get` | yes | no | `nelvi.runtime.use` |
+| `runtime.sessions.list` | yes | no | `nelvi.runtime.use` |
+| `runtime.sessions.resize` | no | no | `nelvi.runtime.use` |
+| `runtime.sessions.start` | no | no | `nelvi.runtime.use` |
+| `runtime.sessions.suspend` | no | no | `nelvi.runtime.use` |
+| `runtime.sessions.terminate` | no | no | `nelvi.runtime.use` |
+| `schemas.get` | yes | no | `nelvi.registry.read` |
+| `schemas.list` | yes | no | `nelvi.registry.read` |
+| `secrets.audit.list` | yes | no | `nelvi.secrets.read`, `nelvi.audit.read` |
+| `secrets.create` | no | no | `nelvi.secrets.manage` |
+| `secrets.delete` | no | no | `nelvi.secrets.manage` |
+| `secrets.list` | yes | no | `nelvi.secrets.read` |
+| `secrets.rotate` | no | no | `nelvi.secrets.manage` |
+| `secrets.status` | yes | no | `nelvi.secrets.read` |
+| `secrets.update` | no | no | `nelvi.secrets.manage` |
+| `service-accounts.create` | no | no | `nelvi.serviceAccounts.manage` |
+| `service-accounts.delete` | no | no | `nelvi.serviceAccounts.manage` |
+| `service-accounts.list` | yes | no | `nelvi.serviceAccounts.manage` |
+| `service-accounts.update` | no | no | `nelvi.serviceAccounts.manage` |
+| `sessions.list` | yes | no | `nelvi.sessions.manage` |
+| `sessions.revoke` | no | no | `nelvi.sessions.manage` |
+| `sessions.revoke-all` | no | no | `nelvi.sessions.manage` |
+| `settings.get` | yes | yes | — |
+| `settings.update` | no | yes | — |
+| `storage.accessible.list` | yes | no | `nelvi.files.use` |
+| `storage.assignments.create` | no | no | `nelvi.organizations.manage` |
+| `storage.assignments.list` | yes | no | `nelvi.organizations.read` |
+| `storage.assignments.options` | yes | no | `nelvi.organizations.read` |
+| `storage.assignments.revoke` | no | no | `nelvi.organizations.manage` |
+| `storage.groups.delete` | no | no | `nelvi.organizations.manage` |
+| `storage.groups.list` | yes | no | `nelvi.organizations.read` |
+| `storage.groups.save` | no | no | `nelvi.organizations.manage` |
+| `storage.groups.source.add` | no | no | `nelvi.organizations.manage` |
+| `storage.groups.source.remove` | no | no | `nelvi.organizations.manage` |
+| `storage.primary.list` | yes | no | `nelvi.organizations.read` |
+| `storage.primary.set` | no | no | `nelvi.organizations.manage` |
+| `storage.sources.delete` | no | no | `nelvi.organizations.manage` |
+| `storage.sources.groupable` | yes | no | `nelvi.organizations.read` |
+| `storage.sources.list` | yes | no | `nelvi.organizations.read` |
+| `storage.sources.save` | no | no | `nelvi.organizations.manage` |
+| `storage.sources.test` | no | no | `nelvi.organizations.manage` |
+| `system.activity.snapshot` | yes | no | `nelvi.system.read` |
+| `system.api.describe` | yes | no | — |
+| `system.cluster` | yes | no | `nelvi.system.read` |
+| `system.health.probe` | yes | no | `nelvi.system.read` |
+| `system.info` | yes | no | `nelvi.system.read` |
+| `system.observability` | yes | no | `nelvi.system.read` |
+| `system.performance.snapshot` | yes | no | `nelvi.system.read` |
+| `system.performance.subscribe` | yes | no | `nelvi.system.read` |
+| `system.performance.unsubscribe` | yes | no | `nelvi.system.read` |
+| `system.ping` | yes | no | — |
+| `system.recovery` | yes | no | `nelvi.system.read` |
+| `system.tests.catalog` | yes | no | `nelvi.system.read` |
+| `system.tests.run` | yes | no | `nelvi.system.read` |
+| `terminal.session.action.respond` | no | yes | — |
+| `terminal.session.close` | no | yes | — |
+| `terminal.session.open` | no | yes | — |
+| `terminal.session.resize` | no | yes | — |
+| `terminal.session.restore` | no | yes | — |
+| `terminal.session.write` | no | yes | — |
+| `tokens.create` | no | no | `nelvi.tokens.manage` |
+| `tokens.list` | yes | no | `nelvi.tokens.manage` |
+| `tokens.revoke` | no | no | `nelvi.tokens.manage` |
+| `users.create` | no | no | `nelvi.users.manage` |
+| `users.delete` | no | no | `nelvi.users.manage` |
+| `users.list` | yes | no | `nelvi.users.manage` |
+| `users.organization.move` | no | no | `nelvi.users.manage` |
+| `users.organizations.list` | yes | no | `nelvi.users.manage` |
+| `users.password` | no | no | `nelvi.users.manage` |
+| `users.update` | no | no | `nelvi.users.manage` |
+| `wallpapers.unsplash.search` | yes | no | `nelvi.settings.read` |
+| `wallpapers.unsplash.select` | no | no | `nelvi.settings.write` |
+| `wallpapers.unsplash.status` | yes | no | `nelvi.settings.read` |
 <!-- END GENERATED:CORE-APP-METHODS -->
 
-Quellcode-Bezug (internes Monorepo): `src/backend/internal/server/method_registry.go`, `src/backend/internal/server/server.go`.
+Source reference (internal monorepo): `src/backend/internal/server/method_registry.go`, `src/backend/internal/server/server.go`.
 
 ### Core release identity
 

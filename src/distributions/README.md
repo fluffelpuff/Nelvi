@@ -1,3 +1,5 @@
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
 # Nelvi distribution recipes
 
 This repository can contain multiple **build-time recipes**, but a built Nelvi image and a running Nelvi instance contain exactly one selected distribution.

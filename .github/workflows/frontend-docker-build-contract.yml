@@ -10,7 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch commits of a SHA-256 repository, so check out with git directly.
+      - name: Check out repository (SHA-256)
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          AUTH="http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git -c "$AUTH" fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
       - name: Verify frontend source boundary and compile production Angular
         run: docker build --progress=plain -f docker/frontend/Dockerfile -t nelvi-frontend:contract .
       - name: Compile Compose Angular image and run compiled-asset security gates

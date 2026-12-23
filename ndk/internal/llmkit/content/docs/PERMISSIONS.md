@@ -1,28 +1,30 @@
-# Nelvi 1.0.0 – Berechtigungen und Sicherheitsgrenzen
+**English** · [Deutsch](PERMISSIONS.de.md) · [简体中文](PERMISSIONS.zh-CN.md)
 
-## Mehrere unabhängige Prüfungen
+# Nelvi 1.0.0 – Permissions and security boundaries
 
-Für die Sichtbarkeit und Nutzung einer App sind **Paketstatus**, **Organisationsfreigabe/Zielgruppe**, **Benutzerberechtigungen** und die **Berechtigung der konkreten API-Operation** relevant. Diese Prüfungen sind nicht austauschbar. Die Installation eines Pakets ist weder seine organisationsweite Freigabe noch eine Erlaubnis, beliebige API-Aufrufe auszuführen.
+## Several independent checks
 
-- Das Manifest benennt die benötigten Permissions und optional eine `launchPermission` für Katalogsichtbarkeit/Start.
-- Der Core definiert pro Methode `appCallable`, optionale statische `permissions` und gegebenenfalls `dynamicPermission`.
-- Dynamische Methoden (beispielsweise `entities.*`, `files.*` und `settings.*`) prüfen Ressource und Mandantenkontext zusätzlich.
-- Die Mandantengrenze bleibt auf die direkte Organisation und ihre erlaubten Nachkommen beschränkt. Ein global klingendes Management-Recht gibt keinen automatischen Zugriff auf andere Mandantenzweige.
+Whether an app is visible and usable depends on the **package state**, the **organization release/audience**, the **user permissions** and the **permission of the specific API operation**. These checks are not interchangeable. Installing a package is neither its organization-wide release nor permission to make arbitrary API calls.
 
-## Service-Capabilities
+- The manifest names the required permissions and optionally a `launchPermission` for catalog visibility and start.
+- The Core defines per method `appCallable`, optional static `permissions` and, where needed, `dynamicPermission`.
+- Dynamic methods (for example `entities.*`, `files.*` and `settings.*`) also check the resource and the tenant context.
+- The tenant boundary stays limited to the direct organization and its permitted descendants. A management right that sounds global gives no automatic access to other tenant branches.
 
-`nelvi.services.invoke` ist eine deklarative Capability für Container-Services. Sie erlaubt ausschließlich Aufrufe der im eigenen `service.serviceDependencies`-Manifest freigegebenen API-Methoden über die bestehende NService-Host-Bridge. Der Core prüft zusätzlich die beidseitige API-Permission, Serviceversion, Organisationszuordnung und Laufzeitbereitschaft. Diese Capability ist keine Benutzerberechtigung und gewährt Apps oder angemeldeten Benutzern keinen zusätzlichen RPC-Zugriff.
+## Service capabilities
 
-## Paketvertrauen
+`nelvi.services.invoke` is a declarative capability for container services. It only allows calls to the API methods released in the service's own `service.serviceDependencies` manifest, through the existing NService host bridge. The Core also checks the API permission on both sides, the service version, the organization assignment and runtime readiness. This capability is not a user permission and grants apps or signed-in users no additional RPC access.
 
-NAR-Signaturen verwenden Ed25519. Die erfolgreiche kryptografische Signaturprüfung bedeutet **nicht**, dass der Aussteller von einer konkreten Nelvi-Installation als vertrauenswürdig eingestuft wird. Ein berechtigter Administrator muss Installations- und Vertrauensrichtlinien separat beachten.
+## Package trust
+
+NAR signatures use Ed25519. A successful cryptographic signature check does **not** mean that a particular Nelvi installation trusts the issuer. An authorized administrator must observe installation and trust policies separately.
 
 ## Nexa
 
-Ein Programm erreicht nur die von Nelvi bereitgestellten Funktionen und Tags; Browser- und Node-APIs stehen nicht zur Verfügung. Diese Grenze ergänzt, aber ersetzt **nicht** die serverseitige Autorisierung.
+A program reaches only the functions and tags that Nelvi provides; browser and Node APIs are not available. This boundary complements, but does **not** replace, server-side authorization.
 
-## Diagnose und Freigabe
+## Diagnostics and release
 
-Das NDK validiert Paketstruktur und bestimmte Quelldaten. Die NAR-Installationsdiagnose prüft weitere Zustände, testet jedoch nicht sämtliche realen Laufzeitpfade. Vor produktivem Einsatz müssen Berechtigungen, Organisationswechsel, Startverhalten und Nebenwirkungen der App in einer Nelvi-Instanz geprüft werden.
+The NDK validates the package structure and certain source data. The NAR installation diagnostics check further states but do not test every real runtime path. Before production use, the permissions, organization changes, start behavior and side effects of the app must be checked in a Nelvi instance.
 
-Weitere Details stehen im [App-API-Katalog](APP-API.md), im [Organisationsmodell](ORGANIZATIONS.md) und in der [NAR-Spezifikation](NAR.md).
+More details are in the [App API catalog](APP-API.md), the [organization model](ORGANIZATIONS.md) and the [NAR specification](NAR.md).

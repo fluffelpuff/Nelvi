@@ -1,40 +1,42 @@
-# Nelvi 1.0.0 – Sicherheit und Betriebsgrenzen
+**English** · [Deutsch](SECURITY.de.md) · [简体中文](SECURITY.zh-CN.md)
 
-Dieses Dokument ist eine Betreiber-Checkliste, **keine** Zusage allgemeiner Sicherheits-, Datenschutz- oder Zertifizierungskonformität.
+# Nelvi 1.0.0 – Security and operating limits
 
-## Grenzen und Berechtigungen
+This document is an operator checklist, **not** a promise of general security, data protection or certification compliance.
 
-- Der Core prüft App-Aufrufe und Berechtigungen serverseitig im Benutzer-, App- und Organisationskontext; eine installierte App erhält nicht automatisch Zugriff auf alle Daten. Details: [Berechtigungen](PERMISSIONS.md).
-- Admin-Installation, Paketvalidierung, Signaturprüfung, Publisher-Vertrauen und Organisationsfreigabe sind getrennte Entscheidungen. Eine kryptografisch gültige Signatur allein ist kein Vertrauensnachweis.
-- Apps laufen in der virtuellen Maschine von Nexa; sie ist keine Node.js- oder Browser-Laufzeit. Nur dokumentierte APIs einsetzen.
-- Technische Administratoren in einer Kundenorganisation erhalten **keinen** systemweiten Zugriff auf Instanzeinstellungen und System-Secrets. Diese Operationen sind Plattformadministratoren mit Home-Organisation am Nelvi-Root vorbehalten.
-- Benutzerbezogene Einstellungen anderer Identitäten sind nur bei tatsächlicher Berechtigung **und** innerhalb des zugewiesenen Organisationsbaums erreichbar. Gemischte Einstellungsanforderungen werden vor Änderungen auf alle notwendigen Berechtigungen geprüft.
-- Die technischen Nelvi-Systemgruppen sind keine Organisationsgruppen; sie dürfen nicht über eine Organisationszuordnung delegiert werden. Alte Gruppen mit Wildcard (`*`) können darüber keine Plattformrechte vergeben.
+## Boundaries and permissions
 
-## Betreiberpflichten vor Netzwerkfreigabe
+- The Core checks app calls and permissions on the server in the user, app and organization context; an installed app does not automatically get access to all data. Details: [Permissions](PERMISSIONS.md).
+- Admin installation, package validation, signature check, publisher trust and organization release are separate decisions. A cryptographically valid signature alone is no proof of trust.
+- Apps run in the Nexa virtual machine; it is no Node.js or browser runtime. Use only documented APIs.
+- Technical administrators in a customer organization get **no** system-wide access to instance settings and system secrets. These operations are reserved for platform administrators whose home organization is the Nelvi root.
+- User-related settings of other identities are reachable only with an actual permission **and** within the assigned organization tree. Mixed settings requests are checked for all required permissions before changes.
+- The technical Nelvi system groups are not organization groups; they must not be delegated through an organization assignment. Old groups with a wildcard (`*`) cannot grant platform rights that way.
 
-1. Alle Entwicklungswerte aus `.env.example` bzw. Compose-Fallbacks durch eigene lange Geheimnisse ersetzen; Zugangsdaten niemals im Repository oder Client hinterlegen.
-2. Externe Anbindung über geeignetes TLS, Reverse-Proxy und Netzsegmentierung absichern. Datenbank, Redis, Objekt-Store und interne Dienst-APIs dürfen nicht unnötig öffentlich erreichbar sein.
-3. `NELVI_PUBLIC_ORIGIN` und `NELVI_WS_ALLOWED_ORIGINS` auf tatsächliche vertrauenswürdige Origins beschränken; Origin-Verhalten für verwendete Clients testen.
-4. `NELVI_SECRETS_MASTER_KEY` bzw. die entsprechende Datei getrennt von den Datenvolumes geschützt sichern. Bei Verlust sind verschlüsselte Secrets ggf. nicht wiederherstellbar.
-5. Logs und Metriken vor unzulässiger Offenlegung schützen; Zugang zu Metriken nur für berechtigte Systeme bereitstellen.
-6. Rollen und Organisationshierarchie mit negativen Zugriffstests überprüfen, bevor Kundendaten eingebracht werden.
-7. Updates und Sicherungen inklusive Wiederherstellung regelmäßig erproben; öffentliche Freigabe erst nach Ende-zu-Ende-Tests.
+## Operator duties before network release
 
-## nservice-Container und Netzwerkgrenzen
+1. Replace all development values from `.env.example` and the Compose fallbacks with your own long secrets; never store credentials in the repository or the client.
+2. Secure external access with suitable TLS, a reverse proxy and network segmentation. The database, Redis, the object store and internal service APIs must not be publicly reachable without need.
+3. Restrict `NELVI_PUBLIC_ORIGIN` and `NELVI_WS_ALLOWED_ORIGINS` to the actually trusted origins; test the origin behavior for the clients in use.
+4. Back up `NELVI_SECRETS_MASTER_KEY` or the corresponding file protected and separate from the data volumes. If it is lost, encrypted secrets may not be recoverable.
+5. Protect logs and metrics from improper disclosure; provide access to metrics only for authorized systems.
+6. Check roles and the organization hierarchy with negative access tests before customer data is brought in.
+7. Try out updates and backups including restore regularly; release publicly only after end-to-end tests.
 
-Jede `.nservice`-Containerinstanz wird vom separaten `nelvi-service-controller` verwaltet und erhält ein eigenes internes Docker-Netzwerk, das nur sie selbst und den Core enthält. Servicecontainer erhalten keine Controller-Verbindung, keine gemeinsam genutzten Service-Netzwerke, keine veröffentlichten Ports, keinen Docker-Socket und keine Host-Mounts. Der Core routet nicht zwischen seinen Netzwerkschnittstellen. Externe Netzwerkaufrufe über `network.request` sind für Services und ihre Worker gesperrt; der Core darf nicht als Internet-Proxy verwendet werden.
+## nservice containers and network boundaries
 
-Der Servicecontroller besitzt über den ausgewählten Docker-Socket weitreichende Verwaltungsrechte für genau diesen Docker-Daemon. Der eingebundene `docker.sock` muss zum bewusst ausgewählten Engine gehören; der Controller darf nicht versehentlich auf einen anderen Docker-Daemon zeigen. Core und NService-Container müssen auf demselben Docker Engine laufen, da der Controller Core-Container und Service-Netzwerke innerhalb dieses Engines verwaltet. Für Produktivinstallationen wird eine dedizierte Docker-Engine empfohlen; deren Bereitstellung ist installationsabhängig und kann direkt auf einem Host, in einer VM oder in einem LXC erfolgen. Fedora und LXC sind keine Produktvoraussetzung. Der Controller erhält ausschließlich den Socket des bewusst ausgewählten Engines. `NELVI_SERVICE_CONTROLLER_DOCKER_DAEMON_ID` pinnt in der Produktionskonfiguration dessen erwartete Daemon-ID; ein abweichender Daemon oder Docker Engine vor Version 28 führt zu einem nicht bereiten Controller (`/readyz` = HTTP 503). Der Daemon-ID-Pin ersetzt keine reale Prüfung der Host-, Kernel- und Netzwerkgrenzen.
+Every `.nservice` container instance is managed by the separate `nelvi-service-controller` and gets an internal Docker network of its own that contains only itself and the Core. Service containers get no connection to the controller, no shared service networks, no published ports, no Docker socket and no host mounts. The Core does not route between its network interfaces. External network calls through `network.request` are blocked for services and their workers; the Core must not be used as an internet proxy.
 
-Der Controller muss privat bleiben, darf keinen Host-Port veröffentlichen und benötigt ein eigenes zufälliges `NELVI_SERVICE_CONTROLLER_TOKEN`. Servicecontainer erhalten davon unabhängig nur ein zufälliges, kurzlebig verwaltetes Instanz-Token für den eingeschränkten Core-Host-Call-Endpunkt. Freigegebene Runtime-Basisimages müssen Administratoren lokal bereitstellen; der Controller führt keine `docker pull`-Operationen aus.
+Through the selected Docker socket, the service controller has far-reaching administration rights for exactly this Docker daemon. The mounted `docker.sock` must belong to the deliberately selected engine; the controller must not point to another Docker daemon by mistake. The Core and the NService containers must run on the same Docker Engine, because the controller manages Core containers and service networks within this engine. A dedicated Docker Engine is recommended for production installations; how it is provided depends on the installation and can be directly on a host, in a VM or in an LXC. Fedora and LXC are no product requirement. The controller gets only the socket of the deliberately selected engine. In the production configuration, `NELVI_SERVICE_CONTROLLER_DOCKER_DAEMON_ID` pins its expected daemon ID; a different daemon or a Docker Engine before version 28 leads to a controller that is not ready (`/readyz` = HTTP 503). The daemon ID pin does not replace a real check of the host, kernel and network boundaries.
 
-## Docker-Zugriff des Metrics-Agent
+The controller must stay private, must not publish a host port and needs a random `NELVI_SERVICE_CONTROLLER_TOKEN` of its own. Independently of that, service containers get only a random, short-lived managed instance token for the restricted Core host-call endpoint. Administrators must provide approved runtime base images locally; the controller performs no `docker pull` operations.
 
-Der optionale `nelvi-metrics-agent` erreicht Docker über den privaten Read-Proxy. Dessen Socket-Pfad wird auf dem Host des ausgewählten Docker-Daemons aufgelöst. Der Socket muss zu genau dem Engine gehören, das für diese Nelvi-Installation vorgesehen ist. Die Mount-Option `:ro` beschränkt **nicht** die Autorität eines Docker-API-Sockets zuverlässig auf lesende Operationen; der Read-Proxy bleibt deshalb eine privilegierte Komponente und muss privat bleiben. Auch ein `:ro`-Mount ist keine Docker-API-Berechtigungsprüfung.
+## Docker access of the metrics agent
 
-## Backups und Geheimnisse
+The optional `nelvi-metrics-agent` reaches Docker through the private read proxy. Its socket path is resolved on the host of the selected Docker daemon. The socket must belong to exactly the engine intended for this Nelvi installation. The mount option `:ro` does **not** reliably limit the authority of a Docker API socket to read operations; the read proxy therefore remains a privileged component and must stay private. A `:ro` mount is no Docker API permission check either.
 
-Das `.nelvi-backup`-Format enthält gespeicherte Daten und verschlüsselte Secrets, **nicht** den Secrets-Master-Key. Den Schlüssel separat und geschützt sichern; Backup-Verschlüsselung auf Transport- und Speicherebene und Berechtigungen organisatorisch sicherstellen. Der Verlust des Backups oder Schlüssels kann nicht allein durch eine signierte NAPP kompensiert werden.
+## Backups and secrets
 
-Weitere Details: [Konfiguration](CONFIGURATION.md), [Backup und Wiederherstellung](BACKUP-RESTORE.md), [Release-Freigabe](RELEASE.md).
+The `.nelvi-backup` format contains stored data and encrypted secrets, **not** the Secrets-Master-Key. Back up the key separately and protected; ensure backup encryption at transport and storage level and permissions organizationally. Losing the backup or the key cannot be compensated by a signed NAPP alone.
+
+More details: [Configuration](CONFIGURATION.md), [Backup and restore](BACKUP-RESTORE.md), [Release approval](RELEASE.md).

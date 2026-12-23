@@ -1,35 +1,37 @@
-# Nelvi 1.0.0 – Release-Freigabe
+**English** · [Deutsch](RELEASE.de.md) · [简体中文](RELEASE.zh-CN.md)
 
-Dieses Dokument definiert die Anforderungen für die spätere Veröffentlichung von Nelvi 1.0.0. Es ist noch **keine Freigabebestätigung**.
+# Nelvi 1.0.0 – Release approval
+
+This document defines the requirements for the later publication of Nelvi 1.0.0. It is **not yet a release confirmation**.
 
 ## Beta 1
 
-Beta 1 ist eine Stabilitätsausgabe. Im Mittelpunkt stehen der Grundbetrieb und die mitgelieferten Apps: Installation und Update über `nelvi.sh`, Anmeldung, Organisationen, Benutzer, Dateien, Einstellungen, Admin Center, App-Installation und Compose.
+Beta 1 is a stability release. Its focus is basic operation and the bundled apps: installation and update through `nelvi.sh`, sign-in, organizations, users, files, settings, Admin Center, app installation and Compose.
 
-- Die Native Linux Runtime und ihr grafischer Zugang über VNC gehören nicht zum Umfang von Beta 1. Die Runtime bleibt experimentell und ist bei einer neuen Installation ausgeschaltet; nur eine ausdrückliche Einstellung in der Host-Konfiguration schaltet sie ein, und ein Update behält diese Einstellung bei. Für eingeschaltete Native-Funktionen gibt es in Beta 1 keine Stabilitätszusage.
-- Die Weiterentwicklung der Native Linux Runtime und von VNC beginnt nach Beta 1.
+- The Native Linux Runtime and its graphical access through VNC are not part of the Beta 1 scope. The runtime remains experimental and is switched off on a new installation; only an explicit setting in the host configuration switches it on, and an update keeps that setting. Beta 1 makes no stability promise for Native functions that are switched on.
+- Further development of the Native Linux Runtime and of VNC starts after Beta 1.
 
-## Technische Nachweise
+## Technical evidence
 
-- Vollständige Frontend- und Backend-Tests erfolgreich ausführen.
-- Angular-Produktionsbuild und die tatsächlichen Docker-Images erfolgreich erstellen.
-- Den gesamten Stack in einer kontrollierten Integrationsumgebung starten und Kernfunktionen testen.
-- NAR-Paketinstallation, Organisationsfreigaben, App-Start und App-Diagnose Ende-zu-Ende prüfen.
-- NDK-Builds und App-Beispiele prüfen; plattformspezifische Laufzeittests von reiner Cross-Kompilierung unterscheiden.
-- Betriebskonfiguration, Backup, Restore, Zugangsdaten und Sicherheitsannahmen prüfen.
+- Run the complete frontend and backend tests successfully.
+- Build the Angular production build and the actual Docker images successfully.
+- Start the whole stack in a controlled integration environment and test the core functions.
+- Check NAR package installation, organization releases, app start and app diagnostics end to end.
+- Check NDK builds and app examples; distinguish platform-specific runtime tests from mere cross-compilation.
+- Check the operating configuration, backup, restore, credentials and security assumptions.
 
-## Verbindliche Integrationsprüfung
+## Mandatory integration check
 
-Die Build- und Integrationstests in `.github/workflows/nelvi-integration-gate.yml` sind vor einer Veröffentlichung auszuführen. Sie erstellen die Produktionsfassung des Angular-Frontends, prüfen den Go-Core und das NDK, bauen den Compose-Stack und prüfen HTTP-Bereitschaft, WebSocket-Handshake und die Abschirmung interner Endpunkte. Die produktiven Secret-Anforderungen werden separat gegen die Compose-Konfiguration kontrolliert.
+The build and integration tests in `.github/workflows/nelvi-integration-gate.yml` must be run before a publication. They build the production version of the Angular frontend, check the Go Core and the NDK, build the Compose stack and check HTTP readiness, the WebSocket handshake and the shielding of internal endpoints. The production secret requirements are checked separately against the Compose configuration.
 
-Ein nicht ausgeführter, wegen fehlender Abhängigkeiten blockierter oder fehlgeschlagener Test darf nicht als bestanden gelten. Ein erfolgreicher CI-Build allein ersetzt weder Browser- und Benutzerabläufe noch einen getesteten Restore mit PostgreSQL und dem Objekt-Store.
+A test that was not run, was blocked by missing dependencies or failed must not count as passed. A successful CI build alone replaces neither browser and user flows nor a tested restore with PostgreSQL and the object store.
 
-## Dokumentation
+## Documentation
 
-- Architektur, NAR, Nexa, öffentliche APIs und Berechtigungen gegen den Code abgleichen.
-- [Installation](INSTALLATION.md), [Konfiguration](CONFIGURATION.md), [Betrieb](OPERATIONS.md), [Sicherheit](SECURITY.md) und [Backup/Wiederherstellung](BACKUP-RESTORE.md) anhand realer Umgebungen und gegen den dokumentierten Code prüfen.
-- Einen Restore inklusive getrennt gesichertem Secrets-Schlüssel und Prüfung des Betriebs nach Wiederanlauf nachweisen.
-- Alte Entwicklungsnotizen und interne Testkennungen aus der öffentlichen Dokumentation ausschließen.
-- Den Dokumentations-Contract einschließlich aller lokalen Links erfolgreich ausführen.
+- Compare architecture, NAR, Nexa, public APIs and permissions against the code.
+- Check [Installation](INSTALLATION.md), [Configuration](CONFIGURATION.md), [Operations](OPERATIONS.md), [Security](SECURITY.md) and [Backup and restore](BACKUP-RESTORE.md) in real environments and against the documented code.
+- Demonstrate a restore including the separately backed-up secrets key and a check of operation after the restart.
+- Keep old development notes and internal test identifiers out of the public documentation.
+- Run the documentation contract, including all local links, successfully.
 
-Ein Prüfschritt darf erst als bestanden ausgewiesen werden, nachdem er in der relevanten Umgebung tatsächlich durchgeführt wurde.
+A check may be reported as passed only after it was actually performed in the relevant environment.
