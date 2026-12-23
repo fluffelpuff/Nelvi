@@ -85,7 +85,11 @@ if udp_probe 11.90.0.3; then echo 'FAIL: alternate DNS accepted'; exit 1; fi
 if probe "$router" 10.90.0.2 80 >/dev/null 2>&1 || probe "$public" 10.90.0.2 80 >/dev/null 2>&1; then echo 'FAIL: unsolicited ingress accepted'; exit 1; fi
 # Test postrouting with ordinary masquerade: original conntrack source must still match.
 ip netns exec "$router" nft -f - <<'RULES'
-table ip lab_snat { chain post { type nat hook postrouting priority srcnat; policy accept; oifname "wan0" masquerade; } }
+table ip lab_snat {
+ chain post { type nat hook postrouting priority srcnat; policy accept;
+  oifname "wan0" masquerade
+ }
+}
 RULES
 probe "$app" 11.90.0.3 443
 # Source spoofing from the dedicated link must be denied; source-specific

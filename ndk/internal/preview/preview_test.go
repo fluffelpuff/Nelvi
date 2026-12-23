@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +21,9 @@ import (
 
 func sourceProject(t *testing.T) string {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in compiler is a shell script")
+	}
 	// A compiler that copies the entry: the preview passes the program on unread.
 	compiler := filepath.Join(t.TempDir(), "nexac")
 	if err := os.WriteFile(compiler, []byte("#!/bin/sh\ngrep -q component \"$4\" || exit 1\n{ printf NXBF; cat \"$4\"; } > \"$3\"\n"), 0755); err != nil {

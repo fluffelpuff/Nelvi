@@ -19,6 +19,8 @@ jobs:
           set -euo pipefail
           AUTH="http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
           git init -q --object-format=sha256 .
+          # Keep files byte for byte as committed, also on Windows.
+          git config core.autocrlf false
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
           git -c "$AUTH" fetch -q --depth=1 origin "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
@@ -31,7 +33,12 @@ jobs:
       - name: Verify Workspace security headers on built frontend image
         run: |
           set -euo pipefail
-          container=$(docker run -d -p 127.0.0.1:18080:8080 nelvi-frontend:contract)
+          # The nginx template needs the same variables the Compose file passes.
+          container=$(docker run -d \
+            -e NELVI_SYSTEM_UI_HOST=surface.disabled.invalid \
+            -e NELVI_INGRESS_PROXY_SECRET="$(openssl rand -hex 32)" \
+            -e NELVI_TLS_PROXY_CIDR=127.0.0.1/32 \
+            -p 127.0.0.1:18080:8080 nelvi-frontend:contract)
           trap 'docker rm -f "$container" >/dev/null' EXIT
           docker exec "$container" nginx -t
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
@@ -39,7 +46,10 @@ jobs:
             sleep 1
           done
           curl --fail --silent -D /tmp/nelvi-document-headers -o /dev/null http://127.0.0.1:18080/
-          curl --fail --silent -D /tmp/nelvi-main-headers -o /dev/null http://127.0.0.1:18080/main.js
+          # Angular names the script main-<hash>.js; /main.js would fall back to the document.
+          main=$(curl --fail --silent http://127.0.0.1:18080/ | grep -oE 'src="main-[A-Za-z0-9_-]+\.js"' | head -1 | cut -d'"' -f2)
+          test -n "$main"
+          curl --fail --silent -D /tmp/nelvi-main-headers -o /dev/null "http://127.0.0.1:18080/$main"
           grep -qi "script-src 'self' 'wasm-unsafe-eval'" /tmp/nelvi-document-headers
           if grep -qi "wasm-unsafe-eval" /tmp/nelvi-main-headers; then
             echo 'Only the document may load and run WebAssembly' >&2

@@ -41,6 +41,8 @@ jobs:
           set -euo pipefail
           AUTH="http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
           git init -q --object-format=sha256 .
+          # Keep files byte for byte as committed, also on Windows.
+          git config core.autocrlf false
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
           git -c "$AUTH" fetch -q --tags origin "+refs/heads/*:refs/remotes/origin/*"
           git checkout -q --detach "$GITHUB_SHA"

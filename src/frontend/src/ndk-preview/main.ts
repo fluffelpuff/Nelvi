@@ -115,6 +115,8 @@ class NdkPreviewComponent {
         openSystemSurface: () => { throw offline('A system surface'); },
         setChrome: () => undefined,
         setStatus: text => { if (text) this.log('status', text); },
+        // The preview has no close confirmation for unsaved changes.
+        setUnsaved: () => undefined,
         openWindow: windowType => {
           if (!this.snapshot()?.windows?.some(window => window.id === windowType)) throw new Error(`Unknown window ${windowType}`);
           this.opened.update(list => list.includes(windowType) ? list : [...list, windowType]);
