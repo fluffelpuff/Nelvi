@@ -148,7 +148,7 @@ func (r *Runner) Invoke(parent context.Context, inv Invocation, host HostCall) (
 	if err != nil {
 		return Result{}, err
 	}
-	defer os.RemoveAll(sandbox)
+	defer removeSandbox(sandbox)
 
 	memory := r.cfg.DefaultMemory
 	if inv.Addon.MemoryMB > 0 {
@@ -386,6 +386,19 @@ func (r *Runner) prepareSandbox(bundleRoot, relativeEntry string) (string, strin
 	})
 	entry := filepath.Join(codeRoot, filepath.Base(entrySource))
 	return root, entry, nil
+}
+
+// removeSandbox deletes a sandbox. prepareSandbox makes the code directories
+// read-only (0500); without write permission on them, a process that is not
+// root could not delete the files inside and would leave the sandbox behind.
+func removeSandbox(root string) {
+	_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			_ = os.Chmod(path, 0o700)
+		}
+		return nil
+	})
+	_ = os.RemoveAll(root)
 }
 
 func securePath(root, relative string) (string, error) {
