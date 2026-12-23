@@ -1,0 +1,15 @@
+import {readFileSync,existsSync,readdirSync} from 'node:fs';
+const read=p=>readFileSync(p,'utf8'); const need=(s,t,m)=>{if(!s.includes(t))throw new Error(m)};
+if(!/^\d{2}\.\d{2}\.\d{1,3}\.\d{6}[1-9]\d*$/.test(read('../VERSION').trim()))throw new Error('VERSION is not a dated development release');
+const manifest=JSON.parse(read('apps/apps/app.json'));
+if(manifest.id!=='nelvi.apps'||manifest.delivery!=='prebuilt')throw new Error('Apps source package invalid');
+for(const p of ['nelvi.bundles.read','nelvi.bundles.manage','nelvi.platform.manage'])if(!manifest.permissions.includes(p))throw new Error('Apps permission missing '+p);
+const program=read('apps/apps/ui/apps.nxsh')+read('apps/apps/locales/de-DE.json');
+for(const t of ['App Store','artifactKind','sourceLabel','managementLabel','Enthaltene Komponenten','apps.enable','apps.disable','apps.uninstall'])need(program,t,'Apps UI missing '+t);
+for(const t of ['nelvi::TryEnableInstallation','nelvi::TryDisableInstallation','nelvi::TryUninstallInstallation','removable','disableable','sourceType'])need(program,t,'Apps program missing '+t);
+if(!existsSync('distributions/nelvi/artifacts/nelvi.apps.napp'))throw new Error('nelvi.apps.napp missing');
+const dist=JSON.parse(read('distributions/nelvi/distribution.json'));
+if(dist.artifacts.some(x=>x.path==='artifacts/nelvi.apps.napp'))throw new Error('retired App Store must not ship in the official distribution');
+const admin=readdirSync('apps/admin-center/ui').filter(name => name.endsWith('.nxsh')).map(name => read(`apps/admin-center/ui/${name}`)).join('\n');
+for(const token of ['<PackagesPage','<CatalogPage','component FileInstall('])need(admin,token,'Admin Center owns app management: missing '+token);
+console.log('OK  RC5.3 app and component management contracts');

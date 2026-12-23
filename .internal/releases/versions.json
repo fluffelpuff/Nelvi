@@ -1,0 +1,3046 @@
+{
+  "currentVersion": "26.12.0.26122316",
+  "previousVersions": [
+    {
+      "note": "Original Workspace-Core distribution and subsequent corrections under the same archive version",
+      "version": "1.0.0-rc.11.0"
+    },
+    {
+      "note": "Reserved for the already supplied Workspace correction and Docker hotfix; no RC11.1 ZIP was issued",
+      "version": "1.0.0-rc.11.1"
+    },
+    {
+      "note": "Consumed by a pre-release ZIP with stale generated system-app catalog; superseded before user release by RC11.3",
+      "version": "1.0.0-rc.11.2"
+    },
+    {
+      "note": "Verified release version contracts and Workspace organization-based Single App View",
+      "version": "1.0.0-rc.11.3"
+    },
+    {
+      "note": "Independent Workspace Tab Mode and permitted-mode policy",
+      "version": "1.0.0-rc.11.4"
+    },
+    {
+      "note": "Sidebar Mode (superseded by Angular event expression build fix)",
+      "version": "1.0.0-rc.11.5"
+    },
+    {
+      "note": "Angular template event-expression build contract and correction",
+      "version": "1.0.0-rc.11.6"
+    },
+    {
+      "note": "Dashboard Mode with scoped widget preferences",
+      "version": "1.0.0-rc.11.7"
+    },
+    {
+      "note": "Workspace stabilization, mode policy, responsive behavior and lifecycle fix",
+      "version": "1.0.0-rc.11.8"
+    },
+    {
+      "note": "NAR access, app script, CSP and Docker security release hardening",
+      "version": "1.0.0-rc.11.9"
+    },
+    {
+      "note": "Workspace architecture and stability with five independent mode adapters",
+      "version": "1.0.0-rc.11.10"
+    },
+    {
+      "note": "NDK to Core app runtime integration and lifecycle tests",
+      "version": "1.0.0-rc.11.11"
+    },
+    {
+      "note": "Performance and production validation test gates; incomplete real Docker and browser acceptance",
+      "version": "1.0.0-rc.11.12"
+    },
+    {
+      "note": "Compose system foundation: optional Angular app and Go Compose runtime",
+      "version": "1.0.0-rc.12.0"
+    },
+    {
+      "note": "Angular multi-project build selection hotfix for Workspace and Compose",
+      "version": "1.0.0-rc.12.1"
+    },
+    {
+      "note": "Compose CGO/libpq Docker build compatibility hotfix",
+      "version": "1.0.0-rc.12.2"
+    },
+    {
+      "note": "Desktop glass hotfix; follow-up to restore visible wallpaper transmission",
+      "version": "1.0.0-rc.12.3"
+    },
+    {
+      "note": "Desktop and inset glass opacity attempt; Mac transparency preference regression remained",
+      "version": "1.0.0-rc.12.4"
+    },
+    {
+      "note": "macOS reduced transparency CSS-only fallback correction; real app stacking regression remained",
+      "version": "1.0.0-rc.12.5"
+    },
+    {
+      "note": "Desktop glass compositor trial; actual app-window and window-body were still opaque in user browser",
+      "version": "1.0.0-rc.12.6"
+    },
+    {
+      "note": "Desktop glass ancestor transparency attempt, failed in actual macOS/Brave environment",
+      "version": "1.0.0-rc.12.7"
+    },
+    {
+      "note": "Desktop glass and shell wallpaper restoration; frontend wallpaper test kept obsolete .desktop cover assertion",
+      "version": "1.0.0-rc.12.8"
+    },
+    {
+      "note": "Glass material regression: light inset sidebar and opaque backing in dark mode",
+      "version": "1.0.0-rc.12.9"
+    },
+    {
+      "note": "Desktop-sidebar wallpaper absent in the real browser despite backdrop transparency and fixture checks",
+      "version": "1.0.0-rc.12.10"
+    },
+    {
+      "note": "Wallpaper-glass attachment using fixed positioning; remained inconsistent with transformed window body",
+      "version": "1.0.0-rc.12.11"
+    },
+    {
+      "note": "Desktop sidebar wallpaper compositing layer with viewport-aligned background",
+      "version": "1.0.0-rc.12.12"
+    },
+    {
+      "note": "macOS-style darker app markup sidebar material over synchronized Desktop wallpaper",
+      "version": "1.0.0-rc.12.13"
+    },
+    {
+      "note": "Desktop sidebar chrome/corner geometry, 6% transparency; frontend style size budget exceeded",
+      "version": "1.0.0-rc.12.14"
+    },
+    {
+      "note": "Frontend component style budget buildfix, preserving sidebar and window materials",
+      "version": "1.0.0-rc.12.15"
+    },
+    {
+      "note": "Finder-like Files sidebar pilot, intentionally scoped only to Files app",
+      "version": "1.0.0-rc.12.16"
+    },
+    {
+      "note": "Compose websites, pages and organization-scoped authoring foundations",
+      "version": "1.0.0-rc.12.17"
+    },
+    {
+      "note": "Compose domain routing and Files-only sidebar transparency material",
+      "version": "1.0.0-rc.12.18"
+    },
+    {
+      "note": "Compose Workspace app and shared sidebar tint; frontend Docker build blocked by full-source distribution assertion",
+      "version": "1.0.0-rc.12.19"
+    },
+    {
+      "note": "Frontend Docker source-scope fix for Compose admin regression test; public Compose runtime remains pending",
+      "version": "1.0.0-rc.12.20"
+    },
+    {
+      "note": "Adaptive 94% frame-color sidebar glass and browser color tests; obsolete high-contrast pixel regression remained",
+      "version": "1.0.0-rc.12.21"
+    },
+    {
+      "note": "Sidebar transparency regression and Compose Workspace-only boundary",
+      "version": "1.0.0-rc.12.22"
+    },
+    {
+      "note": "Public Compose website renderer V1; Docker frontend build blocked by full-source test",
+      "version": "1.0.0-rc.12.23"
+    },
+    {
+      "note": "Compose renderer frontend Docker build context repair and regression tests",
+      "version": "1.0.0-rc.12.24"
+    },
+    {
+      "note": "Compose Workspace editor V1 with private draft preview and revision-safe saves",
+      "version": "1.0.0-rc.12.25"
+    },
+    {
+      "note": "Compose shared app markup navigation controls and workspace history integration",
+      "version": "1.0.0-rc.12.26"
+    },
+    {
+      "note": "Compose Workspace publishing V1, revisions and rollback",
+      "version": "1.0.0-rc.12.27"
+    },
+    {
+      "note": "Compose website overview validation and API errors surfaced",
+      "version": "1.0.0-rc.12.28"
+    },
+    {
+      "note": "Compose Core Domain APIs registered for app markup Workspace and tenant-scoped access",
+      "version": "1.0.0-rc.12.29"
+    },
+    {
+      "note": "Compose V1 complete Workspace API audit and public publishing validation",
+      "version": "1.0.0-rc.12.30"
+    },
+    {
+      "note": "Compose V1 integration stability and HTTP smoke gate",
+      "version": "1.0.0-rc.12.31"
+    },
+    {
+      "note": "Compose V1 layout primitives, nested sections, containers and columns",
+      "version": "1.0.0-rc.12.32"
+    },
+    {
+      "note": "Compose V1 visual editor with direct selection and drag/drop",
+      "version": "1.0.0-rc.12.33"
+    },
+    {
+      "note": "Compose V1 global website theme and public publication snapshots",
+      "version": "1.0.0-rc.12.34"
+    },
+    {
+      "note": "Compose V1 Angular strict-theme-template build fix",
+      "version": "1.0.0-rc.12.35"
+    },
+    {
+      "note": "Compose V1 media links and reusable content components",
+      "version": "1.0.0-rc.12.36"
+    },
+    {
+      "note": "Compose V1 media command registry Docker build fix",
+      "version": "1.0.0-rc.12.37"
+    },
+    {
+      "note": "Compose V1 isolated frontend VERSION-scope build hotfix",
+      "version": "1.0.0-rc.12.38"
+    },
+    {
+      "note": "Compose V1 navigation, header and footer",
+      "version": "1.0.0-rc.12.39"
+    },
+    {
+      "note": "Compose V1 inline and full-page declarative app references",
+      "version": "1.0.0-rc.12.40"
+    },
+    {
+      "note": "Compose V1 safe public app mount boundary, visitor auth denied by default",
+      "version": "1.0.0-rc.12.41"
+    },
+    {
+      "note": "Compose V1 authenticated embedded-app runner on the Nelvi frontend origin",
+      "version": "1.0.0-rc.12.42"
+    },
+    {
+      "note": "Compose V1 trusted origins (historical iframe runner; explicitly removed in RC12.44)",
+      "version": "1.0.0-rc.12.43"
+    },
+    {
+      "note": "Global no-iframe rule enforced across Nelvi systems",
+      "version": "1.0.0-rc.12.44"
+    },
+    {
+      "note": "Legacy runner cleanup, full source scanner audit",
+      "version": "1.0.0-rc.12.45"
+    },
+    {
+      "note": "Compose V1 shared native app mount and lifecycle interface; visitor runtime still denied",
+      "version": "1.0.0-rc.12.46"
+    },
+    {
+      "note": "Core-issued, site-scoped native Compose grants; full frontend Docker-scope build was blocked by test mis-scoping, fixed in RC12.48",
+      "version": "1.0.0-rc.12.47"
+    },
+    {
+      "note": "Compose native grants frontend Docker source-scope build fix",
+      "version": "1.0.0-rc.12.48"
+    },
+    {
+      "note": "Native Compose grant renewal, TTL, and rotation; guest execution not yet connected",
+      "version": "1.0.0-rc.12.49"
+    },
+    {
+      "note": "Developer/admin guest opt-in published policy; no guest runtime yet",
+      "version": "1.0.0-rc.12.50"
+    },
+    {
+      "note": "Compose native guest declarative view; Angular NG5002 else-if alias syntax fixed in RC12.51.1",
+      "version": "1.0.0-rc.12.51"
+    },
+    {
+      "note": "Compose Angular NG5002 template fix; next frontend build exposed guest-view test Docker source scope bug",
+      "version": "1.0.0-rc.12.52"
+    },
+    {
+      "note": "Compose guest view frontend Docker scope buildfix; superseded by RC12.55 local-only signed app script runtime",
+      "version": "1.0.0-rc.12.53"
+    },
+    {
+      "note": "Signed guest-local app script Compose runtime; CSP build-output proof missing",
+      "version": "1.0.0-rc.12.55"
+    },
+    {
+      "note": "Worker-only CSP hardening; Angular emits worker-HASH.js and therefore RC12.56 asset gate blocks real Compose build",
+      "version": "1.0.0-rc.12.56"
+    },
+    {
+      "note": "Compose worker manifest buildfix; missing Workspace Nginx worker CSP location prevented app script Workspace apps from starting",
+      "version": "1.0.0-rc.12.57"
+    },
+    {
+      "note": "Workspace Worker CSP hotfix; app script legacy state paths with hyphens still failed at runtime",
+      "version": "1.0.0-rc.12.58"
+    },
+    {
+      "note": "Workspace/Compose app script state path compatibility restoration, full browser validation pending",
+      "version": "1.0.0-rc.12.59"
+    },
+    {
+      "note": "Signed Workspace/Compose app execution targets; real browser/Docker validation pending",
+      "version": "1.0.0-rc.12.60"
+    },
+    {
+      "note": "Compose public execution context with Docker-scope regression; superseded by RC12.62 scope fix",
+      "version": "1.0.0-rc.12.61"
+    },
+    {
+      "note": "Compose execution contract frontend-only Docker source fix; superseded by RC12.63 Compose public service injection isolation",
+      "version": "1.0.0-rc.12.62"
+    },
+    {
+      "note": "Compose public Workspace-service denial boundary, superseded by RC12.64 explicit per-host app markup runtime-state adapter",
+      "version": "1.0.0-rc.12.63"
+    },
+    {
+      "note": "Explicit app markup runtime-state adapter per Compose mount; next extracted Workspace window/notification shell interactions",
+      "version": "1.0.0-rc.12.64"
+    },
+    {
+      "note": "Explicit app markup runtime-shell adapter, no public Workspace window gestures",
+      "version": "1.0.0-rc.12.65"
+    },
+    {
+      "note": "Explicit app markup command runtime adapter; superseded by lifecycle and chrome adapter release",
+      "version": "1.0.0-rc.12.66"
+    },
+    {
+      "note": "Compose app markup lifecycle and chrome runtime isolation, superseded by scoped visitor Core access",
+      "version": "1.0.0-rc.12.67"
+    },
+    {
+      "note": "Compose visitor scoped Core read-only capabilities; corrected app markup/script TypeScript bridge compatibility in RC12.69",
+      "version": "1.0.0-rc.12.68"
+    },
+    {
+      "note": "Compose app script lifecycle TypeScript bridge buildfix; superseded by RC12.70 Docker frontend source-scope regression correction",
+      "version": "1.0.0-rc.12.69"
+    },
+    {
+      "note": "Compose public frontend Docker source-scope build regression fixes; superseded by RC12.71 entity mutations",
+      "version": "1.0.0-rc.12.70"
+    },
+    {
+      "note": "Compose visitor scoped CRUD; superseded by fail-closed per-user and per-app entity ownership",
+      "version": "1.0.0-rc.12.71"
+    },
+    {
+      "note": "Compose visitor per-user per-app ownership enforcement; superseded by independent visitor account identity",
+      "version": "1.0.0-rc.12.72"
+    },
+    {
+      "note": "Independent app-bound Compose visitor identities, registration and recovery; superseded by separated private visitor admission and visual portal configuration",
+      "version": "1.0.0-rc.12.73"
+    },
+    {
+      "note": "Visual Compose visitor portal controls; invalid field placement blocked frontend Docker managed-app gate, fixed in RC12.75",
+      "version": "1.0.0-rc.12.74"
+    },
+    {
+      "note": "Compose visitor portal app markup form hierarchy correction, superseded by the visual app-bound Entity form generator",
+      "version": "1.0.0-rc.12.75"
+    },
+    {
+      "note": "Compose visual Entity form generator; page editor rejected persisted visitor and form fields, corrected in RC12.77",
+      "version": "1.0.0-rc.12.76"
+    },
+    {
+      "note": "Fail-closed Compose saved-page reopen compatibility, superseded by universal Entity collection data binding",
+      "version": "1.0.0-rc.12.77"
+    },
+    {
+      "note": "Compose generic entity collection views; expanded with scoped filter, pagination, detail and relations in RC12.79",
+      "version": "1.0.0-rc.12.78"
+    },
+    {
+      "note": "Compose entity query, detail and relation binding, followed by declarative visitor actions in RC12.80",
+      "version": "1.0.0-rc.12.79"
+    },
+    {
+      "note": "Compose visitor entity actions and guest UX, followed by explicit curated public Core content snapshots",
+      "version": "1.0.0-rc.12.80"
+    },
+    {
+      "note": "Explicit curated public content projection, expanded with safe dynamic detail URLs in RC12.82",
+      "version": "1.0.0-rc.12.81"
+    },
+    {
+      "note": "Published dynamic detail routes with curated public snapshots; followed by local-only interactive UI blocks in RC12.83",
+      "version": "1.0.0-rc.12.82"
+    },
+    {
+      "note": "Local-only interactive site components: tabs, accordion and dialog, followed by anonymous form submissions in RC12.84",
+      "version": "1.0.0-rc.12.83"
+    },
+    {
+      "note": "Anonymous Compose submission forms stored safely in Core; RC12.85 adds editable authenticated visitor form records",
+      "version": "1.0.0-rc.12.84"
+    },
+    {
+      "note": "Authenticated visitor edit/delete flows and start of Compose markup v1 migration groundwork in RC12.86",
+      "version": "1.0.0-rc.12.85"
+    },
+    {
+      "note": "Compose markup v1 core first published pages and typed system templates (RC12.86)",
+      "version": "1.0.0-rc.12.86"
+    },
+    {
+      "note": "First site-scoped button.primary template override, publication snapshots and system fallback; generic template registry still pending",
+      "version": "1.0.0-rc.12.87"
+    },
+    {
+      "note": "Compose Design-Tokens, responsive Compose markup layouts and token overrides; generic template registry pending",
+      "version": "1.0.0-rc.12.88"
+    },
+    {
+      "note": "RC12.89 Compose script local state machine, safe actions and interactive Compose markup editor blocks",
+      "version": "1.0.0-rc.12.89"
+    },
+    {
+      "note": "Isolated app embedding as a Compose markup app.inline component; full production build not verified",
+      "version": "1.0.0-rc.12.90"
+    },
+    {
+      "note": "Compose migration preview, safe migration and publication build guards",
+      "version": "1.0.0-rc.12.91"
+    },
+    {
+      "note": "Compose markup tree editor and strict typed node editing for non-starter pages",
+      "version": "1.0.0-rc.12.92"
+    },
+    {
+      "note": "Scoped generic Compose markup variant registry with organization, project and site inheritance, version history and publication snapshots",
+      "version": "1.0.0-rc.12.93"
+    },
+    {
+      "note": "Reusable Compose markup fragment templates, scoped catalogs, linked instances and immutable snapshot resolution",
+      "version": "1.0.0-rc.12.94"
+    },
+    {
+      "note": "Visual Compose markup canvas editing, drag and drop, responsive workspace and inspector (RC12.95)",
+      "version": "1.0.0-rc.12.95"
+    },
+    {
+      "note": "Compose historical template revisions lazy-loaded; follow-up Docker scope fix in RC12.97",
+      "version": "1.0.0-rc.12.96"
+    },
+    {
+      "note": "Frontend-only Docker source scope corrected; functional media/card/layout backlog moved to RC12.98",
+      "version": "1.0.0-rc.12.97"
+    },
+    {
+      "note": "Compose markup media, cards and responsive layout release",
+      "version": "1.0.0-rc.12.98"
+    },
+    {
+      "note": "Compose script action editor and local forms; source archive still carried RC12.98 release metadata, corrected in RC12.100",
+      "version": "1.0.0-rc.12.99"
+    },
+    {
+      "note": "Multiple Compose markup app instances, per-slot isolated lifecycle, Core admission and snapshot authorization",
+      "version": "1.0.0-rc.12.100"
+    },
+    {
+      "note": "Extended reversible migration of Compose forms, curated collections, public details and interactive Compose markup nodes",
+      "version": "1.0.0-rc.12.101"
+    },
+    {
+      "note": "Production Compose markup compiled artifacts validation introduced; legacy RC12.1 build-script contract was too exact",
+      "version": "1.0.0-rc.12.102"
+    },
+    {
+      "note": "Compose build-pipeline contract hotfix; RC12.104 corrects missing Compose NAR UI command declarations and incomplete draft collection editor handling",
+      "version": "1.0.0-rc.12.103"
+    },
+    {
+      "note": "Compose UI command declaration and strict draft validation hotfix",
+      "version": "1.0.0-rc.12.104"
+    },
+    {
+      "note": "Compose source-boundary and command preflight, Docker build readiness contract",
+      "version": "1.0.0-rc.12.105"
+    },
+    {
+      "note": "Compose public browser E2E tests and Docker browser gate",
+      "version": "1.0.0-rc.12.106"
+    },
+    {
+      "note": "Compose markup editor and public renderer design parity",
+      "version": "1.0.0-rc.12.107"
+    },
+    {
+      "note": "Existing Compose editor inline editing and bounded Undo/Redo",
+      "version": "1.0.0-rc.12.108"
+    },
+    {
+      "note": "Responsive layout width and inherited template variants in the existing Compose editor",
+      "version": "1.0.0-rc.12.109"
+    },
+    {
+      "note": "Dynamic Compose script bindings, Core-backed contact forms and curated collections in the existing Compose inspector",
+      "version": "1.0.0-rc.12.110"
+    },
+    {
+      "note": "Compose SEO metadata, reusable HTTPS media catalog, navigation and publishing UX",
+      "version": "1.0.0-rc.12.111"
+    },
+    {
+      "note": "Compose runtime cache and visitor slot hardening",
+      "version": "1.0.0-rc.12.112"
+    },
+    {
+      "note": "Nelvi Test Center read-only quick tests and administrator-only system app",
+      "version": "1.0.0-rc.12.113"
+    },
+    {
+      "note": "Workspace domain admission and hierarchical organization-scoped domain administration",
+      "version": "1.0.0-rc.12.114"
+    },
+    {
+      "note": "Controlled workspace session handover, close-and-restart and recovery fencing",
+      "version": "1.0.0-rc.12.115"
+    },
+    {
+      "note": "Hierarchical organization and user storage quotas, atomic reservations and consumption summaries",
+      "version": "1.0.0-rc.12.116"
+    },
+    {
+      "note": "Isolated Test Center functional suites and read-only regression probes",
+      "version": "1.0.0-rc.12.117"
+    },
+    {
+      "note": "Provider-neutral OAuth2/OIDC client for login and app connections",
+      "version": "1.0.0-rc.12.118"
+    },
+    {
+      "note": "OAuth2 provider administration and encrypted persisted OAuth state",
+      "version": "1.0.0-rc.12.119"
+    },
+    {
+      "note": "Dated UTC Docker build identity, immutable registry reservations and pinned deployment metadata",
+      "version": "1.0.0-rc.12.120"
+    },
+    {
+      "note": "Legacy final RC baseline: stable release history and rollback; preserved for audit",
+      "version": "1.0.0-rc.12.121"
+    },
+    {
+      "note": "Build 001; superseded by frontend OAuth browser bootstrap routing hotfix after real Docker frontend contract failure",
+      "version": "26.10.0.20261023001"
+    },
+    {
+      "note": "Frontend build-contract hotfix; superseded by Angular Compose shared keydown event typing fix after real Docker compiler NG5 error",
+      "version": "26.10.0.20261023002"
+    },
+    {
+      "note": "Compose keydown Event/KeyboardEvent Angular hotfix; superseded by stale locked-session frontend regression contract repair",
+      "version": "26.10.0.20261023003"
+    },
+    {
+      "note": "Previous build with frontend session regression correction",
+      "version": "26.10.0.20261023004"
+    },
+    {
+      "note": "Docker domain first-install setup and tenant admission from preceding dated build",
+      "version": "26.10.0.20261024001"
+    },
+    {
+      "note": "Previous dated build with Apple-oriented shared control semantics; terminal and geometry update follows",
+      "version": "26.10.0.20261024002"
+    },
+    {
+      "note": "UI Build 2/5: xterm.js terminal and compact shared button geometry; superseded by UI Build 3/5",
+      "version": "26.10.0.20261024003"
+    },
+    {
+      "note": "UI Build 3/5: system apps, store list, search and notification polish; superseded by launcher-scoped navigation and window motion fixes",
+      "version": "26.10.0.20261024004"
+    },
+    {
+      "note": "UI Build 4/5: launcher-only drawer and restored Desktop window motion; superseded by final mobile launcher",
+      "version": "26.10.0.20261024005"
+    },
+    {
+      "note": "Mobile launcher and touch UI base; superseded by modern App Store and desktop motion lifecycle fix",
+      "version": "26.10.0.20261024006"
+    },
+    {
+      "note": "Modern App Store and original lifecycle-triggered desktop motion; superseded by focused visual control and motion fixes",
+      "version": "26.10.0.20261024007"
+    },
+    {
+      "note": "Focused window motion and control geometry repair; superseded by search and notification surface cleanup",
+      "version": "26.10.0.20261024008"
+    },
+    {
+      "note": "Search and notification UI repair, superseded by scoped App Store and system data display correction",
+      "version": "26.10.0.20261024009"
+    },
+    {
+      "note": "App Store and System data binding repairs; incomplete Angular production and live visual verification",
+      "version": "26.10.0.20261024010"
+    },
+    {
+      "note": "Focused Desktop motion diagnostics; earlier CSS-based tests did not prove visible transition frames",
+      "version": "26.10.0.20261024011"
+    },
+    {
+      "note": "Desktop animation direct renderer fix; superseded by initial accent precedence correction",
+      "version": "26.10.0.20261024012"
+    },
+    {
+      "note": "Accent startup precedence correction; succeeded by adaptive content-width and Settings window policy",
+      "version": "26.10.0.20261024013"
+    },
+    {
+      "note": "Adaptive layout base; superseded by direct Compose document editor workspace.",
+      "version": "26.10.0.20261024014"
+    },
+    {
+      "note": "Compose document editor workspace; superseded by guided page creation and insertion build",
+      "version": "26.10.0.20261024015"
+    },
+    {
+      "note": "Compose quick pages and insertion before direct canvas and contextual inspector build",
+      "version": "26.10.0.20261024016"
+    },
+    {
+      "note": "Compose direct editor and contextual inspector, preceding autosave and preview",
+      "version": "26.10.0.20261024017"
+    },
+    {
+      "note": "Compose Build 4/6 autosave, private preview and revision-checked publish",
+      "version": "26.10.0.20261024018"
+    },
+    {
+      "note": "Compose Build 5/6 keyboard, undo/redo and touch interactions",
+      "version": "26.10.0.20261024019"
+    },
+    {
+      "note": "Notification Center history, application groups and persisted per-app preferences; followed by Compose Angular TS2347 production build hotfix",
+      "version": "26.10.0.20261024020"
+    },
+    {
+      "note": "Compose Angular ElementRef TS2347 fix, followed by frontend hard SCSS budget repair",
+      "version": "26.10.0.20261024021"
+    },
+    {
+      "note": "Component stylesheet budget hotfix; superseded by legacy contract synchronization and narrow-window sidebar responsiveness",
+      "version": "26.10.0.20261024022"
+    },
+    {
+      "note": "Frontend legacy contract repair and responsive sidebar; superseded by Compose Studio application-wide UX redesign",
+      "version": "26.10.0.20261024023"
+    },
+    {
+      "note": "Compose Studio UX rework; followed by frontend RC12.19 contract-scope hotfix",
+      "version": "26.10.0.20261025001"
+    },
+    {
+      "note": "Compose Studio organization contract hotfix; superseded by fixed Files storage footer and single-frame window lifecycle reveal",
+      "version": "26.10.0.20261025002"
+    },
+    {
+      "note": "Files storage footer and window reveal lifecycle; followed by terminal renderer interop and contrast hotfix",
+      "version": "26.10.0.20261026001"
+    },
+    {
+      "note": "Terminal renderer ESM/CommonJS interop and contrast hotfix; followed by frontend lifecycle contract stabilization",
+      "version": "26.10.0.20261026002"
+    },
+    {
+      "note": "Frontend lifecycle/build-gate stabilization; followed by atomic first visible frame for desktop windows",
+      "version": "26.10.0.20261026003"
+    },
+    {
+      "note": "Atomic window reveal without initial opacity/transform animation; followed by nested chrome transition stabilization",
+      "version": "26.10.0.20261026004"
+    },
+    {
+      "note": "First-frame chrome settling; followed by standalone Nelvi window controls and Compose persistent navigation",
+      "version": "26.10.0.20261026005"
+    },
+    {
+      "note": "Persistent Compose navigation and window controls; superseded by Compose editor selection and workspace sizing repair",
+      "version": "26.10.0.20261026006"
+    },
+    {
+      "note": "Compose markup editor selection and layout repair; superseded by scroll and compact workspace UX corrections",
+      "version": "26.10.0.20261026007"
+    },
+    {
+      "note": "Compose scroll and compact workspace UX; followed by app-markup-only Compose design restructuring and app authoring gate",
+      "version": "26.10.0.20261026008"
+    },
+    {
+      "note": "App-markup-only Compose design and authoring gate; followed by editor toolbar consistency and navigation fix",
+      "version": "26.10.0.20261026009"
+    },
+    {
+      "note": "Compose toolbar moved navigation into the content seam; superseded by hierarchy-first navigation and history behavior regression",
+      "version": "26.10.0.20261026010"
+    },
+    {
+      "note": "Compose navigation repair; superseded by session-scoped organization enforcement",
+      "version": "26.10.0.20261026011"
+    },
+    {
+      "note": "Compose session organization boundary; followed by frontend layout contract synchronization",
+      "version": "26.10.0.20261027001"
+    },
+    {
+      "note": "Frontend contract repair after session-owned organization migration",
+      "version": "26.10.0.20261027002"
+    },
+    {
+      "note": "Compose Studio UI rebuild before Files sidebar and terminal initial fit correction",
+      "version": "26.10.0.20261027003"
+    },
+    {
+      "note": "Files/Terminal fixes before shared app markup Workbench primitives and desktop contract correction",
+      "version": "26.10.0.20261027004"
+    },
+    {
+      "note": "Generic app markup renderer workbench components and RC10.34 correction, before Compose integration",
+      "version": "26.10.0.20261027005"
+    },
+    {
+      "note": "Compose Workbench integration before Workspace cursor policy correction",
+      "version": "26.10.0.20261027006"
+    },
+    {
+      "note": "Window drag cursor design policy before Compose site-first information architecture",
+      "version": "26.10.0.20261027007"
+    },
+    {
+      "note": "Compose site-first navigation before uncluttered website picker and generic hidden-sidebar layout semantics",
+      "version": "26.10.0.20261027008"
+    },
+    {
+      "note": "Compose website-picker sidebar and history suppression; superseded by updated managed-app authoring test for site-scoped navigation visibility",
+      "version": "26.10.0.20261027009"
+    },
+    {
+      "note": "Ausgangsstand für folgenden sequenziellen Entwicklungsbuild (kein Produktionsnachweis)",
+      "version": "26.10.0.20261027010"
+    },
+    {
+      "note": "Ausgangsstand für folgenden sequenziellen Entwicklungsbuild (kein Produktionsnachweis)",
+      "version": "26.10.0.20261027011"
+    },
+    {
+      "note": "Ausgangsstand für folgenden sequenziellen Entwicklungsbuild (kein Produktionsnachweis)",
+      "version": "26.10.0.20261027012"
+    },
+    {
+      "note": "Compose site picker, compact overview and uniform window corners (prior to opaque Window Chrome correction)",
+      "version": "26.10.0.20261027013"
+    },
+    {
+      "note": "Opaque Window Chrome background; shared outer radius regression corrected by 26.10.0.20261028002",
+      "version": "26.10.0.20261028001"
+    },
+    {
+      "note": "Shared 26px opaque Window Chrome across both titlebar variants, before app-independent global UI cleanup",
+      "version": "26.10.0.20261028002"
+    },
+    {
+      "note": "Reusable app markup UI variants; frontend Docker blocked on desktop component style 12kB budget",
+      "version": "26.10.0.20261028003"
+    },
+    {
+      "note": "Desktop SCSS style budget fix; previous release blocked by stale App Store/Files sidebar test",
+      "version": "26.10.0.20261028004"
+    },
+    {
+      "note": "Stale App Store/Files test correction; bundled Compose .napp not synchronized with current app markup sources",
+      "version": "26.10.0.20261028005"
+    },
+    {
+      "note": "Compose/system-app source-parity correction; followed by explicit pre-first-release compatibility policy",
+      "version": "26.10.0.20261028006"
+    },
+    {
+      "note": "Pre-release baseline before shared sidebar material cleanup and system-level app load error dialog",
+      "version": "26.10.0.20261028007"
+    },
+    {
+      "note": "System error dialog added; sidebar visual simplification reverted in following build after Finder/sidebar regression",
+      "version": "26.10.0.20261028008"
+    },
+    {
+      "note": "Sidebar material rollback baseline; runtime version metadata remained the previous shared baseline",
+      "version": "26.10.0.20261028009"
+    },
+    {
+      "note": "UI test removal; stale Docker references to removed tests remained",
+      "version": "26.10.0.20261028010"
+    },
+    {
+      "note": "Docker test-copy cleanup; stale frontend worker-asset test invocation remained",
+      "version": "26.10.0.20261028011"
+    },
+    {
+      "note": "Frontend worker-asset build invocation correction; runtime version synchronization still incomplete",
+      "version": "26.10.0.20261028012"
+    },
+    {
+      "note": "Files sidebar material correction",
+      "version": "26.10.0.20261028013"
+    },
+    {
+      "note": "Attempted version synchronization; frontend and Core runtime metadata remained at 28009",
+      "version": "26.10.0.20261028014"
+    },
+    {
+      "note": "Files sidebar material and active accent correction; regenerate prebuilt app artifacts",
+      "version": "26.10.0.20261028015"
+    },
+    {
+      "note": "Pre-release baseline before Admin Center consolidation of organization and platform settings",
+      "version": "26.10.0.20261028016"
+    },
+    {
+      "note": "Generic app-contributed settings metadata and NAR resource contract",
+      "version": "26.10.0.20261028017"
+    },
+    {
+      "note": "Generic settings-contribution contract; package candidate superseded before handoff because local generated build artifacts were included",
+      "version": "26.10.0.20261028018"
+    },
+    {
+      "note": "Ubuntu-style left window controls and continuous sidebar elevation shadow",
+      "version": "26.10.0.20261028019"
+    },
+    {
+      "note": "Superseded before handoff by final Ubuntu control sizing and spacing adjustment",
+      "version": "26.10.0.20261028020"
+    },
+    {
+      "note": "Ubuntu-style left window controls and continuous sidebar elevation shadow",
+      "version": "26.10.0.20261028021"
+    },
+    {
+      "note": "Central domain registry and Compose access baseline before Preview, Music, Video, ZIP browsing, and protected standard folders",
+      "version": "26.10.0.20261028022"
+    },
+    {
+      "note": "Preview, Music, Video apps, generic file associations, ZIP listing, and protected standard folders",
+      "version": "26.10.0.20261028023"
+    },
+    {
+      "note": "App markup sidebar shadow correction: remove outer pane shadow; keep subtle elevation on the translucent inset material",
+      "version": "26.10.0.20261028024"
+    },
+    {
+      "note": "Sidebar inner material correction; window controls compact sizing and accent-colored close control follow in 28026",
+      "version": "26.10.0.20261028025"
+    },
+    {
+      "note": "Window controls: explicit visual distinction between hover and pressed/click states",
+      "version": "26.10.0.20261028026"
+    },
+    {
+      "note": "Window controls with compact sizing, accent-colored close control, and distinct hover/pressed states",
+      "version": "26.10.0.20261028027"
+    },
+    {
+      "note": "nservice container contract and fail-closed service network policy",
+      "version": "26.10.0.20261028028"
+    },
+    {
+      "note": "nservice Docker controller baseline; per-instance internal Core networks and authenticated service host-call integration follow",
+      "version": "26.10.0.20261028029"
+    },
+    {
+      "note": "nservice Core bridge baseline before app service dependencies and controlled invocation",
+      "version": "26.10.0.20261028030"
+    },
+    {
+      "note": "nservice dependency readiness and start orchestration; superseded by durable organization container lifecycle",
+      "version": "26.10.0.20261029002"
+    },
+    {
+      "note": "Durable organization service containers and app readiness (previous build)",
+      "version": "26.10.0.20261029003"
+    },
+    {
+      "note": "nservice container diagnostics and management baseline before security integration",
+      "version": "26.10.0.20261029004"
+    },
+    {
+      "note": "nservice security integration baseline",
+      "version": "26.10.0.20261029005"
+    },
+    {
+      "note": "Preceding Admin Center stabilization build",
+      "version": "26.10.0.20261029006"
+    },
+    {
+      "note": "Preceding Admin Center stabilization build",
+      "version": "26.10.0.20261029007"
+    },
+    {
+      "note": "Preceding Admin Center stabilization build",
+      "version": "26.10.0.20261029008"
+    },
+    {
+      "note": "Preceding Admin Center stabilization build",
+      "version": "26.10.0.20261029009"
+    },
+    {
+      "note": "Preceding Admin Center stabilization build",
+      "version": "26.10.0.20261029010"
+    },
+    {
+      "note": "Preceding Apple-like shared frontend design build",
+      "version": "26.10.0.20261029011"
+    },
+    {
+      "note": "Preceding Apple-like shared frontend design build",
+      "version": "26.10.0.20261029012"
+    },
+    {
+      "note": "Preceding Apple-like shared frontend design build",
+      "version": "26.10.0.20261029013"
+    },
+    {
+      "note": "Preceding Apple-like shared frontend design build",
+      "version": "26.10.0.20261029014"
+    },
+    {
+      "note": "Apple-inspired glass preferences (superseded by Settings app markup field fix)",
+      "version": "26.10.0.20261029015"
+    },
+    {
+      "note": "Settings app markup field type compatibility fix, preceding shared transparent sidebar header integration",
+      "version": "26.10.0.20261029016"
+    },
+    {
+      "note": "Continuous sidebar control integration; superseded by seamless desktop full-height correction",
+      "version": "26.10.0.20261029017"
+    },
+    {
+      "note": "Seamless sidebar CSS selector correction; superseded by runtime chrome host binding",
+      "version": "26.10.0.20261029018"
+    },
+    {
+      "note": "Shell styling attempts superseded by a single shell-owned continuous glass plane",
+      "version": "26.10.0.20261029019"
+    },
+    {
+      "note": "Superseded: shell-owned opaque sidebar regression and traffic-light button style, rolled back in 20261030001",
+      "version": "26.10.0.20261029020"
+    },
+    {
+      "note": "Superseded by app markup wallpaper activation fix 20261030002",
+      "version": "26.10.0.20261030001"
+    },
+    {
+      "note": "Superseded: unnecessary 022 app markup glass activation class and material selector rewrite rolled back after actual contrast state diagnosis",
+      "version": "26.10.0.20261030002"
+    },
+    {
+      "note": "Superseded by Files finder view and notification hierarchy improvement",
+      "version": "26.10.0.20261030003"
+    },
+    {
+      "note": "Superseded by Terminal/Preview/Markdown bug fixes",
+      "version": "26.10.0.20261030004"
+    },
+    {
+      "note": "Superseded by production Angular CSS-budget correction without modifying rendered styles or budgets",
+      "version": "26.10.0.20261030005"
+    },
+    {
+      "note": "Superseded by fix for gallery double-click and duplicate file icon selection background",
+      "version": "26.10.0.20261030006"
+    },
+    {
+      "note": "Superseded by notification center topbar anchor spacing fix",
+      "version": "26.10.0.20261030007"
+    },
+    {
+      "note": "Superseded by files inline archive browsing and larger list-view file icons",
+      "version": "26.10.0.20261030008"
+    },
+    {
+      "note": "Superseded by standalone Preview picker, navigation removal and PDF rendering integration",
+      "version": "26.10.0.20261030009"
+    },
+    {
+      "note": "Superseded by Angular strict-template binding fix for file-preview name and ARIA labels",
+      "version": "26.10.0.20261030010"
+    },
+    {
+      "note": "Superseded by PDF worker shipping contract and xterm initial-buffer cleanup",
+      "version": "26.10.0.20261030011"
+    },
+    {
+      "note": "Superseded by Compose submission detail and scoped single-item deletion",
+      "version": "26.10.0.20261030012"
+    },
+    {
+      "note": "Superseded by separate Compose website launcher and editor windows",
+      "version": "26.10.0.20261030013"
+    },
+    {
+      "note": "Superseded by compact Compose launcher controls, fixed-width and simplified selection",
+      "version": "26.10.0.20261030014"
+    },
+    {
+      "note": "Superseded by PDF.js worker Service Worker MIME bypass; Terminal remains under diagnosis",
+      "version": "26.10.0.20261030015"
+    },
+    {
+      "note": "Superseded by lazy, same-origin xterm stylesheet loading and runtime layout validation",
+      "version": "26.10.0.20261030016"
+    },
+    {
+      "note": "Superseded by strict TypeScript TS4111 build fix in xterm stylesheet loader",
+      "version": "26.10.0.20261030017"
+    },
+    {
+      "note": "Superseded by terminal-only xterm native scrollbar compactness fix; upstream xterm CSS and init unchanged",
+      "version": "26.10.0.20261030018"
+    },
+    {
+      "note": "Superseded by targeting the dynamically created xterm viewport directly; 039 CSS-only auto/thin scrollbar did not remove native gutter",
+      "version": "26.10.0.20261030019"
+    },
+    {
+      "note": "Native terminal scrollbar was entirely hidden; corrected to visible thin xterm viewport scrollbar",
+      "version": "26.10.0.20261030020"
+    },
+    {
+      "note": "Unreleased internal scrollbar correction superseded after manual Chromium check showed overlay-scrollbar gutter 0",
+      "version": "26.10.0.20261030021"
+    },
+    {
+      "note": "Terminal narrow scrollbar gutter (Build 042), superseded by focused shared window-controls pointer reliability fix",
+      "version": "26.10.0.20261030022"
+    },
+    {
+      "note": "Shared window controls pointer reliability, previous Build 043",
+      "version": "26.10.0.20261030023"
+    },
+    {
+      "note": "Build 044 vector wallpapers stretched to viewport and host clip-path opening; replaced by aspect-preserving vector sizing and unified window fade",
+      "version": "26.10.0.20261030024"
+    },
+    {
+      "note": "Build 045 wallpaper aspect-preserving correction; superseded by NService security and lifecycle hardening",
+      "version": "26.10.0.20261030025"
+    },
+    {
+      "note": "NService security and lifecycle foundation; superseded by dedicated Docker runtime endpoint and daemon identity pinning",
+      "version": "26.11.0.20261101001"
+    },
+    {
+      "note": "NService dedicated Docker runtime endpoint and daemon identity pinning; superseded by lifecycle backoff, resource limits and image cleanup",
+      "version": "26.11.0.20261101002"
+    },
+    {
+      "note": "NService lifecycle retry backoff, container resource controls and safe image cleanup",
+      "version": "26.11.0.20261101003"
+    },
+    {
+      "note": "NService typed configuration and organization-bound secret aliases; superseded by integration with the existing virtual File Service and bundle-scoped transfer pipeline",
+      "version": "26.11.0.20261101004"
+    },
+    {
+      "note": "NService File Service consolidation: shared file operation implementation for Core and NService adapters",
+      "version": "26.11.0.20261101005"
+    },
+    {
+      "note": "NService File Service consolidation; shared file-operation path and adapter-only service integration",
+      "version": "26.11.0.20261101006"
+    },
+    {
+      "note": "NService-to-Service RPC built on the existing app-service dependency and nelvi.service/1 invocation contract",
+      "version": "26.11.0.20261102001"
+    },
+    {
+      "note": "NService SDK and project templates, before NDK file SDK integration, artifact verification, dependency resolution and local service source checks",
+      "version": "26.11.0.20261102002"
+    },
+    {
+      "note": "NService SDK, NDK tooling and local service development; followed by Admin Center service administration and cross-organization platform management",
+      "version": "26.11.0.20261102003"
+    },
+    {
+      "note": "NService Admin Center administration and cross-organization service management",
+      "version": "26.11.0.20261102004"
+    },
+    {
+      "note": "NService Runtime/Lifecycle mit persistentem desiredState; ersetzt durch vollständige referenzierte NService-Integrationsprojekte und NDK-Quellpaketierer-Korrektur",
+      "version": "26.11.0.20261102005"
+    },
+    {
+      "note": "NService Referenzprojekte, Core-Integration und Beispiel-Services",
+      "version": "26.11.0.20261102006"
+    },
+    {
+      "note": "Admin Center app markup button presentation hotfix; followed by temporary NAR upload filename collision correction",
+      "version": "26.11.0.20261102007"
+    },
+    {
+      "note": "NService upload collision prevention for temporary NAR artifacts; superseded by Docker CLI writable build-state hotfix and failure diagnostics",
+      "version": "26.11.0.20261102008"
+    },
+    {
+      "note": "NService Docker-CLI Read-only build-state correction and missing-container diagnostics; superseded by dual deployment-mode documentation and skill contract",
+      "version": "26.11.0.20261102009"
+    },
+    {
+      "note": "Workspace-only and Workspace-plus-Compose start modes documented; superseded by NService Dockerfile absolute build-context correction",
+      "version": "26.11.0.20261102010"
+    },
+    {
+      "note": "NService Dockerfile absolute path fix; followed by isolation diagnostics, stopped-service restart support and safe peer discovery",
+      "version": "26.11.0.20261102011"
+    },
+    {
+      "note": "NService stopped-container lifecycle isolation validation and diagnostics; followed by created-container endpoint verification fix",
+      "version": "26.11.0.20261102012"
+    },
+    {
+      "note": "NService created-container endpoint preflight; superseded by serialized network lifecycle and missing-network recovery fix",
+      "version": "26.11.0.20261102013"
+    },
+    {
+      "note": "NService network-transition serialization fix; followed by Docker CLI output integrity and container identity validation",
+      "version": "26.11.0.20261102014"
+    },
+    {
+      "note": "NService successful first Docker start; protected reference build for lifecycle stabilization",
+      "version": "26.11.0.20261102015"
+    },
+    {
+      "note": "NService lifecycle cleanup and safe removal; followed by shared app markup transient operation status placement fix",
+      "version": "26.11.0.20261103001"
+    },
+    {
+      "note": "Nelvi Build 017: app markup operation status overlay and NService lifecycle baseline",
+      "version": "26.11.0.20261103002"
+    },
+    {
+      "note": "P1-01 rules and restricted future SystemSurfaceHost boundary",
+      "version": "26.11.0.20261103003"
+    },
+    {
+      "note": "P1-02 immutable pinned distribution system UI trust",
+      "version": "26.11.0.20261103004"
+    },
+    {
+      "note": "P1-03 Core surface descriptor and authenticated shell request",
+      "version": "26.11.0.20261103005"
+    },
+    {
+      "note": "Plan 1 P1-04 candidate; superseded before user Docker-build handoff by gofmt-stable distribution policy contract validation",
+      "version": "26.11.0.20261103006"
+    },
+    {
+      "note": "Plan 1 Phase 2 – previous development build",
+      "version": "26.11.0.20261103007"
+    },
+    {
+      "note": "Plan 1 Phase 2 – previous development build",
+      "version": "26.11.0.20261103008"
+    },
+    {
+      "note": "Plan 1 Phase 2 – previous development build",
+      "version": "26.11.0.20261103009"
+    },
+    {
+      "note": "Plan 1 Phase 2 final: P1-07 HTTP/WebSocket gateway",
+      "version": "26.11.0.20261103010"
+    },
+    {
+      "note": "Plan 1 Phase 3 P1-08 trusted system Surface host",
+      "version": "26.11.0.20261103011"
+    },
+    {
+      "note": "Previous source build: plan1-u09-system-surface-window-lifecycle",
+      "version": "26.11.0.20261103012"
+    },
+    {
+      "note": "Previous source build: plan1-u10-single-file-delegation",
+      "version": "26.11.0.20261103013"
+    },
+    {
+      "note": "Plan 1 Phase 4 P1-11 version-guarded single-file service write (source handoff)",
+      "version": "26.11.0.20261103014"
+    },
+    {
+      "note": "Phase 4 final: organization file sharing and delegated system file writes",
+      "version": "26.11.0.20261103015"
+    },
+    {
+      "note": "Plan 1 P1-12 digest-pinned system image transport; superseded by comprehensive P1-13 release",
+      "version": "26.11.0.20261104001"
+    },
+    {
+      "note": "Plan 1 P1-13 pinned system images, persistent volume and deployment lifecycle",
+      "version": "26.11.0.20261104002"
+    },
+    {
+      "note": "Build 033: Plan 1 Phase 6 system-surface integration; restored as the clean source baseline for Build 042",
+      "version": "26.11.0.20261104003"
+    },
+    {
+      "note": "Workspace item-specific context commands and selection (not carried forward into Build 042)",
+      "version": "26.11.0.20261104004"
+    },
+    {
+      "note": "Desktop and active app File menu (not carried forward into Build 042)",
+      "version": "26.11.0.20261104005"
+    },
+    {
+      "note": "Organization folder shares and inherited ACL, source handoff (not carried forward into Build 042)",
+      "version": "26.11.0.20261104006"
+    },
+    {
+      "note": "Global shell-owned file selection with app script bridge (not carried forward into Build 042)",
+      "version": "26.11.0.20261104007"
+    },
+    {
+      "note": "Shared macOS-inspired file picker and Preview Open command (not carried forward into Build 042)",
+      "version": "26.11.0.20261104008"
+    },
+    {
+      "note": "Workspace Interaction and Preview file picker integration; app markup command attributes not yet registered (not carried forward into Build 042)",
+      "version": "26.11.0.20261104009"
+    },
+    {
+      "note": "Pre-release app markup command attribute fix superseded by shell-only file picker and Workspace UI restoration (not carried forward into Build 042)",
+      "version": "26.11.0.20261104010"
+    },
+    {
+      "note": "Workspace UI restoration attempt; not carried forward into Build 042",
+      "version": "26.11.0.20261104011"
+    },
+    {
+      "note": "Build 042: clean source restore of Build 033, used as the baseline for the Shell FileDialog and item-context integration",
+      "version": "26.11.0.20261104012"
+    },
+    {
+      "note": "Build 043: Shell FileDialog and item-context integration; Angular DI cycle fixed in Build 044",
+      "version": "26.11.0.20261104013"
+    },
+    {
+      "note": "Build 044: Shell FileDialog DI cycle resolution; superseded by centralized upload picker enforcement",
+      "version": "26.11.0.20261104014"
+    },
+    {
+      "note": "Build 045: centralized shell file upload and dialog material consistency",
+      "version": "26.11.0.20261104015"
+    },
+    {
+      "note": "Build 046: window corner border and window background cleanup",
+      "version": "26.11.0.20261104016"
+    },
+    {
+      "note": "Build 047: shared window opening/restoring animation and reduced dialog shadow, with experimental glass material superseded in Build 048",
+      "version": "26.11.0.20261104017"
+    },
+    {
+      "note": "Build 018: Preview launch and opaque dialogs; baseline for WebSocket app-resource transport",
+      "version": "26.11.0.20261104018"
+    },
+    {
+      "note": "Build 019: shell-only WebSocket RPC for NAR app resource manifests and contents",
+      "version": "26.11.0.20261104019"
+    },
+    {
+      "note": "Build 020: shared WebSocket NAR resource manager; used as input for Build 021",
+      "version": "26.11.0.20261104020"
+    },
+    {
+      "note": "Build 021: Workspace NAR app startup via the shared WebSocket Resource Manager",
+      "version": "26.11.0.20261104021"
+    },
+    {
+      "note": "Build 022: global language transition, staged locale updates and modal progress dialog",
+      "version": "26.11.0.20261104022"
+    },
+    {
+      "note": "Build 023 base for maintenance sequence",
+      "version": "26.11.0.20261104023"
+    },
+    {
+      "note": "DataSafe Signaling: reusable app save outcomes and bounded invocations",
+      "version": "26.11.0.20261104024"
+    },
+    {
+      "note": "Core maintenance scheduling, platform admission policy and events",
+      "version": "26.11.0.20261104025"
+    },
+    {
+      "note": "Workspace maintenance DataSafe/logout and Admin Center scheduling UI",
+      "version": "26.11.0.20261104026"
+    },
+    {
+      "note": "Independent Fedora host Nginx gateway and static maintenance page",
+      "version": "26.11.0.20261104027"
+    },
+    {
+      "note": "Host authorized Docker deployment script and health gate",
+      "version": "26.11.0.20261104028"
+    },
+    {
+      "note": "Build 029: automatic maintenance update and DataSafe signalling (superseded by TypeScript build fix)",
+      "version": "26.11.0.20261104029"
+    },
+    {
+      "note": "Superseded by Build 034: PWA startup version gate and removal of manual notice",
+      "version": "26.11.0.20261104030"
+    },
+    {
+      "note": "Official install.sh wizard and BuildKit-guarded build entrypoints",
+      "version": "26.11.0.20261104031"
+    },
+    {
+      "note": "Official update.sh using existing host maintenance deployment",
+      "version": "26.11.0.20261104032"
+    },
+    {
+      "note": "Build-time distribution identity and offline-safe frontend branding",
+      "version": "26.11.0.20261104033"
+    },
+    {
+      "note": "Build 034: automatic preboot frontend update and compiled distribution branding",
+      "version": "26.11.0.20261104034"
+    },
+    {
+      "note": "Nelvi development build",
+      "version": "26.11.0.20261104035"
+    },
+    {
+      "note": "Nelvi development build",
+      "version": "26.11.0.20261104036"
+    },
+    {
+      "note": "Nelvi development build",
+      "version": "26.11.0.20261104037"
+    },
+    {
+      "note": "Nelvi development build",
+      "version": "26.11.0.20261104038"
+    },
+    {
+      "note": "Admin Center organization and global identity consolidation (Build 039)",
+      "version": "26.11.0.20261104039"
+    },
+    {
+      "note": "Build 040: Admin Center organization permission and identity cleanup",
+      "version": "26.11.0.20261104040"
+    },
+    {
+      "note": "Build 041: global identity desktop tables and state integrity",
+      "version": "26.11.0.20261105041"
+    },
+    {
+      "note": "Build 042: Admin Center identity views become regular sidebar pages",
+      "version": "26.11.0.20261105042"
+    },
+    {
+      "note": "Build 043: Core performance stream and metrics-agent stability",
+      "version": "26.11.0.20261105043"
+    },
+    {
+      "note": "Build 044: complete optional Docker-in-Docker runtime",
+      "version": "26.11.0.20261105044"
+    },
+    {
+      "note": "Build 045: first-open window render preparation",
+      "version": "26.11.0.20261105045"
+    },
+    {
+      "note": "Build 046: first-window reveal compositor preparation",
+      "version": "26.11.0.20261105046"
+    },
+    {
+      "note": "Build 047: localized CLI installer and update confirmations",
+      "version": "26.11.0.20261105047"
+    },
+    {
+      "note": "Build 048: first-open window visibility correction",
+      "version": "26.11.0.20261105048"
+    },
+    {
+      "note": "Build 049: synchronized NDK contracts and English app markup/script references",
+      "version": "26.11.0.20261105049"
+    },
+    {
+      "note": "Build 050: general OAuth2 streaming and NDK contracts",
+      "version": "26.11.0.20261108050"
+    },
+    {
+      "note": "Build 051: Admin Center search visibility fix",
+      "version": "26.11.0.20261108051"
+    },
+    {
+      "note": "Build 052: NDK app markup structural validation",
+      "version": "26.11.0.20261108052"
+    },
+    {
+      "note": "Build 001: security hardening source baseline",
+      "version": "26.11.0.20261109001"
+    },
+    {
+      "note": "Build 002: moved Store repository and file installation controls to Admin Center",
+      "version": "26.11.0.20261109002"
+    },
+    {
+      "note": "Build 003: ingress-secret update recovery",
+      "version": "26.11.0.20261109003"
+    },
+    {
+      "note": "Build 004: master-key update recovery",
+      "version": "26.11.0.20261109004"
+    },
+    {
+      "note": "Build 005: Admin Center Apps navigation section",
+      "version": "26.11.0.20261109005"
+    },
+    {
+      "note": "Build 006: reusable entity selection across Nelvi system apps",
+      "version": "26.11.0.20261109006"
+    },
+    {
+      "note": "Build 007: storage management, files UX (development version)",
+      "version": "26.11.0.20261109007"
+    },
+    {
+      "note": "Build 001: initial declarative OAuth integrations (development snapshot; no provider auto-provisioning)",
+      "version": "26.11.0.20261110001"
+    },
+    {
+      "note": "Build 002: OAuth RFC 7591 automatic registration (development snapshot)",
+      "version": "26.11.0.20261110002"
+    },
+    {
+      "note": "Build 003: OAuth provider discovery development build",
+      "version": "26.11.0.20261110003"
+    },
+    {
+      "note": "Build 004: NService bundle lifecycle correction, development build",
+      "version": "26.11.0.20261110004"
+    },
+    {
+      "note": "Build 001: Admin Center System and Tests consolidation (DEV)",
+      "version": "26.11.0.20261111001"
+    },
+    {
+      "note": "Build 002: CSP form-action security correction (DEV)",
+      "version": "26.11.0.20261111002"
+    },
+    {
+      "note": "Build 003: CSP-safe ordinary stylesheet loading (DEV)",
+      "version": "26.11.0.20261111003"
+    },
+    {
+      "note": "Build 004: CSP-safe Critical CSS optimization (DEV), prior to Angular Docker PWA path correction",
+      "version": "26.11.0.20261111004"
+    },
+    {
+      "note": "Build 005: Critical CSS PWA path fix development archive",
+      "version": "26.11.0.20261111005"
+    },
+    {
+      "note": "Build 006: Startup, Service Worker and Workspace reconnect diagnostics (DEV)",
+      "version": "26.11.0.20261111006"
+    },
+    {
+      "note": "Build 007: Keyboard shortcuts, PWA and reconnect contract corrections (DEV)",
+      "version": "26.11.0.20261111007"
+    },
+    {
+      "note": "Build 008: store-tiles FLIP reflow development snapshot (superseded: excessive motion during window resize)",
+      "version": "26.11.0.20261111008"
+    },
+    {
+      "note": "Build 009: quiet store-tiles resize development snapshot (superseded: empty auto-fill tracks and fade effect)",
+      "version": "26.11.0.20261111009"
+    },
+    {
+      "note": "Build 010: store-tiles auto-fit development snapshot",
+      "version": "26.11.0.20261111010"
+    },
+    {
+      "note": "Build 011: unified dialog action footer development snapshot",
+      "version": "26.11.0.20261111011"
+    },
+    {
+      "note": "Build 001: desktop grouped-object lists development snapshot; Angular production build blocked by controls stylesheet exceeding 12 KB component CSS budget",
+      "version": "26.11.0.20261112001"
+    },
+    {
+      "note": "Build 002: frontend CSS budget source split (DEV); Docker build not verified",
+      "version": "26.11.0.20261112002"
+    },
+    {
+      "note": "Build 003: app markup sidebar search DEV, last source snapshot using YYYYMMDDNNN",
+      "version": "26.11.0.20261112003"
+    },
+    {
+      "note": "Previous DEV version: shortened build numbering",
+      "version": "26.11.0.2611124"
+    },
+    {
+      "note": "Build 5: rounded app markup property rows and UX-Labor users/groups prototype (DEV)",
+      "version": "26.11.0.2611125"
+    },
+    {
+      "note": "Build 6: grouped surface border removed (DEV; superseded by restored subtle outer border)",
+      "version": "26.11.0.2611126"
+    },
+    {
+      "note": "DEV source: grouped surface border correction, predecessor to segmented filter control",
+      "version": "26.11.0.2611127"
+    },
+    {
+      "note": "Build 8: segmented toolbar filters (DEV); blocked by Angular initial bundle budget (2.06 kB)",
+      "version": "26.11.0.2611128"
+    },
+    {
+      "note": "Build 9: start-menu and command-palette lazy-loading DEV; Angular/Docker production build not verified",
+      "version": "26.11.0.2611129"
+    },
+    {
+      "note": "Build 10: shared app markup noninteractive grouped rows (DEV)",
+      "version": "26.11.0.26111210"
+    },
+    {
+      "note": "Build 11: sidebar statusbar content-only layout (DEV)",
+      "version": "26.11.0.26111211"
+    },
+    {
+      "note": "Build 12: universal Nelvi desktop UX contract and documentation (DEV)",
+      "version": "26.11.0.26111212"
+    },
+    {
+      "note": "Build 13: first real Admin Center UX migration (DEV)",
+      "version": "26.11.0.26111213"
+    },
+    {
+      "note": "DEV: Admin Center UX alignment, predecessor to app markup component consolidation",
+      "version": "26.11.0.26111214"
+    },
+    {
+      "note": "DEV: 31-element app markup parser/NDK cleanup, breaking change for legacy apps",
+      "version": "26.11.0.26111215"
+    },
+    {
+      "note": "DEV: Admin Center source migration to the 31 app markup components; remaining object lists not yet classified",
+      "version": "26.11.0.26111216"
+    },
+    {
+      "note": "DEV: Admin Center classified tables and migrated object views to grouped lists; predecessor to app-centered grants navigation",
+      "version": "26.11.0.26111217"
+    },
+    {
+      "note": "DEV: Admin Center app-centered grants, predecessor to sidebar search/scroll correction",
+      "version": "26.11.0.26111218"
+    },
+    {
+      "note": "DEV: Admin Center sidebar search and independent scrolling correction",
+      "version": "26.11.0.26111219"
+    },
+    {
+      "note": "DEV: Admin Center desktop UX, predecessor to unified storage-source UI",
+      "version": "26.11.0.2611131"
+    },
+    {
+      "note": "DEV: einheitliche primäre und logische Speicherquellen im Admin Center; allgemeine Kontingente weiterhin nicht speicherbezogen",
+      "version": "26.11.0.2611132"
+    },
+    {
+      "note": "DEV: Admin-Center Kontingente/Nutzung auf gruppierte Objektlisten umgestellt",
+      "version": "26.11.0.2611133"
+    },
+    {
+      "note": "DEV: Launcher presentation isolation (Angular compiler fails: missing WindowShell modes injection)",
+      "version": "26.11.0.2611134"
+    },
+    {
+      "note": "DEV: Launcher WindowShell injection compiler fix, predecessor to generic sidebar presentation isolation",
+      "version": "26.11.0.2611135"
+    },
+    {
+      "note": "DEV: Launcher app markup drawer presentation isolation; verified on owner device, preceding stabilization build",
+      "version": "26.11.0.2611136"
+    },
+    {
+      "note": "DEV: Shell-Präsentation stabilisiert; vor der Migration der Einstellungen auf die 31 Oberflächenkomponenten",
+      "version": "26.11.0.2611141"
+    },
+    {
+      "note": "DEV: Einstellungen auf 31 Oberflächenkomponenten migriert, vor der gruppierten Desktop-Darstellung",
+      "version": "26.11.0.2611142"
+    },
+    {
+      "note": "DEV: Einstellungen auf abgerundete, zusammenhängende Einstellungsgruppen umgestellt; Vorgänger des separat versionierten Repackage-Builds",
+      "version": "26.11.0.2611143"
+    },
+    {
+      "note": "DEV: Abgerundete Einstellungsgruppen mit synchronisierter Versionierung",
+      "version": "26.11.0.2611144"
+    },
+    {
+      "note": "DEV: Fixed color palettes in Settings, predecessor of Files specialized list migration",
+      "version": "26.11.0.2611145"
+    },
+    {
+      "note": "DEV: Files specialized app markup list variants, predecessor of Admin Center list migration",
+      "version": "26.11.0.2611146"
+    },
+    {
+      "note": "DEV: Admin Center tableless (previous build before Compose visual editor restoration)",
+      "version": "26.11.0.2611147"
+    },
+    {
+      "note": "DEV: restored Compose visual editor components, prior to Compose compatibility and table removal",
+      "version": "26.11.0.2611148"
+    },
+    {
+      "note": "DEV: Compose migrated to current app markup and table removed; Angular Compose build failed on payload-free visual actions",
+      "version": "26.11.0.2611149"
+    },
+    {
+      "note": "DEV: Compose visual action TypeScript fix; predecessor of window corner surface correction",
+      "version": "26.11.0.26111410"
+    },
+    {
+      "note": "DEV: Shared window-corner surface correction; predecessor of Kickoff Start Menu",
+      "version": "26.11.0.26111411"
+    },
+    {
+      "note": "DEV: Kickoff start menu + window surface correction; superseded by Admin Center app markup attribute and duplicate locale key fixes",
+      "version": "26.11.0.26111412"
+    },
+    {
+      "note": "DEV: Admin Center invalid heading attribute and Kickoff duplicate locale keys corrected; superseded by Angular category typing build fix",
+      "version": "26.11.0.26111413"
+    },
+    {
+      "note": "DEV: Kickoff Start Menu TS2345 category typing fix; predecessor of shared sidebar corner compositor correction",
+      "version": "26.11.0.26111414"
+    },
+    {
+      "note": "DEV: macOS native PWA application build script successor; existing Nelvi sidebar glass compositor retained",
+      "version": "26.11.0.26111415"
+    },
+    {
+      "note": "DEV: macOS PWA App-Builder baseline; packager CommonJS export correction follows",
+      "version": "26.11.0.2611161"
+    },
+    {
+      "note": "DEV: macOS packager v20 named-export fix and 3 apps consolidated in Admin Center; Electron download cache permission fix follows",
+      "version": "26.11.0.2611162"
+    },
+    {
+      "note": "DEV: macOS Electron cache permission correction; native client origin, login drag and app-icon packaging correction follows",
+      "version": "26.11.0.2611163"
+    },
+    {
+      "note": "DEV: native macOS origin and desktop UI; WebSocket headers and loopback permissions subsequently corrected",
+      "version": "26.11.0.2611164"
+    },
+    {
+      "note": "DEV: macOS native WebSocket origin and loopback network handling; superseded by terminal update presentation",
+      "version": "26.11.0.2611165"
+    },
+    {
+      "note": "DEV: Terminal configuration menu and Docker progress presenter, before centered blue/grey classic console redesign",
+      "version": "26.11.0.2611166"
+    },
+    {
+      "note": "DEV: Centered classic terminal console; refined progress copy in successor",
+      "version": "26.11.0.2611167"
+    },
+    {
+      "note": "DEV: Terminal progress wording cleanup; successor adds build-locked Serverside/Clientside native Workspace",
+      "version": "26.11.0.2611168"
+    },
+    {
+      "note": "DEV: build-locked Serverside/Clientside canonical macOS Workspace and signed-in NAR client resource cache",
+      "version": "26.11.0.2611169"
+    },
+    {
+      "note": "DEV: Native desktop build wizard and macOS/Windows/Linux/FreeBSD target routes.",
+      "version": "26.11.0.26111610"
+    },
+    {
+      "note": "DEV: Guided Update Wizard; superseded by macOS native title drag strip layout",
+      "version": "26.11.0.26111611"
+    },
+    {
+      "note": "DEV: native macOS title strip; predecessor to the shared component library",
+      "version": "26.11.0.26111612"
+    },
+    {
+      "note": "DEV: shared component library S1–S4 package/runtime/security integration with Compose TypeScript build fix",
+      "version": "26.11.0.2611172"
+    },
+    {
+      "note": "DEV: shared component library management in Admin Center (baseline for architecture overhaul)",
+      "version": "26.11.0.2611173"
+    },
+    {
+      "note": "DEV: S14g host-runtime and legacy cutover, including macOS Docker Desktop mount-source normalization; superseded by safe forward recovery",
+      "version": "26.11.0.2611174"
+    },
+    {
+      "note": "DEV: host runtime and legacy forward recovery; prior 10 MiB app markup/script and responsive wallpaper source candidates built from this base",
+      "version": "26.11.0.2611201"
+    },
+    {
+      "note": "DEV: terminology-only ZIP and source candidates; runtime update release not bundled",
+      "version": "26.11.0.2611202"
+    },
+    {
+      "note": "DEV: source compilation for in-place managed upgrades; guided update still required manually entered maintenance credentials and ID",
+      "version": "26.11.0.2611203"
+    },
+    {
+      "note": "DEV: authenticated managed maintenance update; predecessor to continuous progress UI and deployed frontend reload safeguard",
+      "version": "26.11.0.2611204"
+    },
+    {
+      "note": "DEV: managed TUI update progress, source build and browser revision refresh; existing host maintenance still required user credential",
+      "version": "26.11.0.2611205"
+    },
+    {
+      "note": "DEV: local host-only maintenance channel; preceding Core 2611174 lacks socket support.",
+      "version": "26.11.0.2611206"
+    },
+    {
+      "note": "DEV: one-time offline transition from 2611174 and host local maintenance",
+      "version": "26.11.0.2611207"
+    },
+    {
+      "note": "DEV: managed native terminal component without app script controller, pending NDK parity and full frontend build",
+      "version": "26.11.0.2611208"
+    },
+    {
+      "note": "DEV: managed Terminal component and NDK stability; Angular production build blocked by missing type re-export and runtime service injection",
+      "version": "26.11.0.2611209"
+    },
+    {
+      "note": "DEV: terminal Angular build fix; blocked local host maintenance when deployment.env had no network origin",
+      "version": "26.11.0.26112010"
+    },
+    {
+      "note": "DEV: local host maintenance update without network origin; base for high-contrast update progress",
+      "version": "26.11.0.26112011"
+    },
+    {
+      "note": "DEV: make-menuconfig-inspired update progress and contrast correction",
+      "version": "26.11.0.26112012"
+    },
+    {
+      "note": "DEV: terminal window chrome and file-dialog microtask stability, successor fixes idle GPU and post-switch frontend revision diagnostics",
+      "version": "26.11.0.26112013"
+    },
+    {
+      "note": "DEV: removed idle GPU full-viewport animation; introduced frontend diagnosis and guarded incomplete-upgrade recovery",
+      "version": "26.11.0.26112014"
+    },
+    {
+      "note": "DEV: Docker VM frontend-symlink recovery guided update; host-local Core probe lost transport authorization",
+      "version": "26.11.0.26112015"
+    },
+    {
+      "note": "DEV: local host recovery authorization transition (superseded by maintenance-authorized offline update)",
+      "version": "26.11.0.26112016"
+    },
+    {
+      "note": "DEV: maintenance/DataSafe-authorized offline stop/switch/start update and recovery, superseded by unconditional Docker VM frontend symlink repair",
+      "version": "26.11.0.26112017"
+    },
+    {
+      "note": "DEV: unconditional macOS frontend rebind, superseded by aligned Docker stop/start timeouts",
+      "version": "26.11.0.26112018"
+    },
+    {
+      "note": "DEV: offline managed update, recovery and graceful stop (base for NIP governance)",
+      "version": "26.11.0.26112019"
+    },
+    {
+      "note": "DEV: NIP-0001 governance technical specification baseline; native Go host design proposed",
+      "version": "26.11.0.26112020"
+    },
+    {
+      "note": "DEV: native Go host NIP development baseline before completed Go-only setup/update host cutover",
+      "version": "26.11.0.26112021"
+    },
+    {
+      "note": "DEV: Go-only host setup and update entry baseline; unified multi-instance update replaces separate shell update entry",
+      "version": "26.11.0.2611211"
+    },
+    {
+      "note": "DEV: unified Go host and one-time DinD migration with prior maintenance/config fixes",
+      "version": "26.11.0.2611212"
+    },
+    {
+      "note": "DEV: once-only DinD migration config-mount and staging handling",
+      "version": "26.11.0.2611221"
+    },
+    {
+      "note": "DEV: DinD image conflict handling before precise source image transfer",
+      "version": "26.11.0.2611222"
+    },
+    {
+      "note": "DEV: macOS host launcher and precise source image import baseline, superseded by named image transfer",
+      "version": "26.11.0.2611223"
+    },
+    {
+      "note": "DEV: final one-time DinD image migration release, superseded by native per-instance DinD installer",
+      "version": "26.11.0.2611224"
+    },
+    {
+      "note": "DEV: native per-instance DinD installer before language-selection button correction",
+      "version": "26.11.0.2611225"
+    },
+    {
+      "note": "DEV: Go-TUI language-selection button correction, superseded by optional first-admin installer setup and readable status screens",
+      "version": "26.11.0.2611226"
+    },
+    {
+      "note": "DEV: native per-instance DinD installer and optional first administrator setup",
+      "version": "26.11.0.2611227"
+    },
+    {
+      "note": "DEV: per-instance DinD updater routing and readable update results",
+      "version": "26.11.0.2611228"
+    },
+    {
+      "note": "DEV: resize handling for the native Go TUI",
+      "version": "26.11.0.2611229"
+    },
+    {
+      "note": "DEV: native Go TUI readable details baseline before scoped menu blur/shadow reduction",
+      "version": "26.11.0.26112210"
+    },
+    {
+      "note": "DEV: scoped Workspace menu blur and shadow reduction before TUI quit and translation preference fix",
+      "version": "26.11.0.26112211"
+    },
+    {
+      "note": "DEV: TUI quit selection and Workspace no-translate hints; superseded by compact static update progress display",
+      "version": "26.11.0.26112212"
+    },
+    {
+      "note": "DEV: static Go-TUI update progress before single-button completion screen",
+      "version": "26.11.0.26112213"
+    },
+    {
+      "note": "DEV: Go-TUI completion screen before focused Workspace start-menu shadow reduction",
+      "version": "26.11.0.26112214"
+    },
+    {
+      "note": "DEV: focused Workspace start-menu shadow adjustment",
+      "version": "26.11.0.26112215"
+    },
+    {
+      "note": "DEV: workspace window drag-frame behavior before interactive Bash terminal",
+      "version": "26.11.0.2611231"
+    },
+    {
+      "note": "DEV: initial Bash/PT​​Y terminal integration before native NService controller image updater correction",
+      "version": "26.11.0.2611232"
+    },
+    {
+      "note": "DEV: controller image rollout correction before active Core version display fix",
+      "version": "26.11.0.2611233"
+    },
+    {
+      "note": "DEV: active Core version display fix before verified Docker image-store transfer",
+      "version": "26.11.0.2611234"
+    },
+    {
+      "note": "DEV: controller image transfer verification before terminal runtime release preparation",
+      "version": "26.11.0.2611235"
+    },
+    {
+      "note": "DEV: terminal runtime prepared before DinD cgroup v2 repair",
+      "version": "26.11.0.2611236"
+    },
+    {
+      "note": "DEV: DinD cgroup-v2 repair before one-time migration boundary enforcement",
+      "version": "26.11.0.2611237"
+    },
+    {
+      "note": "DEV: one-time DinD migration boundary before Docker Desktop mount equivalence and interrupted migration recovery",
+      "version": "26.11.0.2611251"
+    },
+    {
+      "note": "DEV: DinD pending recovery before terminal path completion and clear",
+      "version": "26.11.0.2611252"
+    },
+    {
+      "note": "DEV: terminal path completion before localized standard folders",
+      "version": "26.11.0.2611253"
+    },
+    {
+      "note": "DEV: localized standard folders before verified in-namespace image transfer",
+      "version": "26.11.0.2611254"
+    },
+    {
+      "note": "DEV: verified image stream transfer before journal phase transition fix",
+      "version": "26.11.0.2611255"
+    },
+    {
+      "note": "DEV: update phase transition fix; base of native Linux S1-S6 workstands",
+      "version": "26.11.0.2611256"
+    },
+    {
+      "note": "DEV: versioned Native Linux S6 workstand before CGO-free controller build fix",
+      "version": "26.11.0.2611257"
+    },
+    {
+      "note": "Issued Controller build fix DEV S6",
+      "version": "26.11.0.2611258"
+    },
+    {
+      "note": "Issued DEV S6 native app lifecycle",
+      "version": "26.11.0.2611259"
+    },
+    {
+      "note": "Issued DEV S7 offline runtime workstand",
+      "version": "26.11.0.26112510"
+    },
+    {
+      "note": "Issued DEV S7 native profile workstand",
+      "version": "26.11.0.2611261"
+    },
+    {
+      "note": "Issued DEV S7 session reconciliation workstand",
+      "version": "26.11.0.2611262"
+    },
+    {
+      "note": "Issued DEV S7a native egress destination policy",
+      "version": "26.11.0.2611263"
+    },
+    {
+      "note": "Issued DEV S7a private native egress transport",
+      "version": "26.11.0.2611264"
+    },
+    {
+      "note": "Issued DEV S7a topology guard",
+      "version": "26.11.0.2611265"
+    },
+    {
+      "note": "Issued DEV S7a lease authority",
+      "version": "26.11.0.2611266"
+    },
+    {
+      "note": "Issued DEV S7a worker lifecycle",
+      "version": "26.11.0.2611267"
+    },
+    {
+      "note": "Issued DEV S7a host firewall workstand",
+      "version": "26.11.0.2611268"
+    },
+    {
+      "note": "Issued DEV S7a host path workstand",
+      "version": "26.11.0.2611269"
+    },
+    {
+      "note": "Issued DEV S7a host socket identity workstand",
+      "version": "26.11.0.26112610"
+    },
+    {
+      "note": "Issued DEV S7a managed host workstand",
+      "version": "26.11.0.26112611"
+    },
+    {
+      "note": "Issued DEV S7a managed mount and lifecycle workstand",
+      "version": "26.11.0.26112612"
+    },
+    {
+      "note": "Issued DEV S7a runtime integration workstand",
+      "version": "26.11.0.26112613"
+    },
+    {
+      "note": "Issued DEV S7a host lifecycle workstand",
+      "version": "26.11.0.26112614"
+    },
+    {
+      "note": "Issued DEV S7a direct Docker and shared host cohort workstand",
+      "version": "26.11.0.26112615"
+    },
+    {
+      "note": "Issued DEV S7a cohort recovery workstand",
+      "version": "26.11.0.26112616"
+    },
+    {
+      "note": "Issued DEV S7b session reservations workstand",
+      "version": "26.11.0.26112617"
+    },
+    {
+      "note": "Issued DEV S7b resource recovery and documentation cleanup workstand",
+      "version": "26.11.0.26112618"
+    },
+    {
+      "note": "Issued DEV S7b lifecycle completion workstand",
+      "version": "26.11.0.26112619"
+    },
+    {
+      "note": "Issued DEV S7c image provisioning workstand",
+      "version": "26.11.0.26112620"
+    },
+    {
+      "note": "Issued DEV S7c image lifecycle and trust workstand",
+      "version": "26.11.0.26112621"
+    },
+    {
+      "note": "Issued DEV S7c image lifecycle completion workstand",
+      "version": "26.11.0.26112622"
+    },
+    {
+      "note": "Issued DEV S7c image garbage collection workstand",
+      "version": "26.11.0.26112623"
+    },
+    {
+      "note": "Issued DEV S7c daemon image coordination workstand",
+      "version": "26.11.0.26112624"
+    },
+    {
+      "note": "Issued DEV S8 system integration workstand",
+      "version": "26.11.0.26112625"
+    },
+    {
+      "note": "Issued DEV S8 policy and lifecycle completion workstand",
+      "version": "26.11.0.26112626"
+    },
+    {
+      "note": "Issued DEV S8 app markup method hotfix",
+      "version": "26.11.0.26112627"
+    },
+    {
+      "note": "Issued DEV S8 app markup list hotfix",
+      "version": "26.11.0.26112628"
+    },
+    {
+      "note": "Issued DEV S8 Admin Center startup hotfix",
+      "version": "26.11.0.26112629"
+    },
+    {
+      "note": "Issued DEV Native App Build Packages workstand",
+      "version": "26.11.0.26112630"
+    },
+    {
+      "note": "Issued DEV local publisher trust integration",
+      "version": "26.11.0.26112631"
+    },
+    {
+      "note": "Issued DEV app markup dialog transition hotfix",
+      "version": "26.11.0.26112632"
+    },
+    {
+      "note": "Issued DEV Native Runtime Provisioning",
+      "version": "26.11.0.26112633"
+    },
+    {
+      "note": "Issued DEV Native Egress Readiness workstand",
+      "version": "26.11.0.26112634"
+    },
+    {
+      "note": "Issued DEV Native Egress Bootstrap",
+      "version": "26.11.0.2611271"
+    },
+    {
+      "note": "Issued DEV DinD-only",
+      "version": "26.11.0.2611272"
+    },
+    {
+      "note": "Issued DEV DinD cleanup",
+      "version": "26.11.0.2611273"
+    },
+    {
+      "note": "Issued DEV DinD Integration",
+      "version": "26.11.0.2611274"
+    },
+    {
+      "note": "Native Egress Authority DEV source release",
+      "version": "26.11.0.2611275"
+    },
+    {
+      "note": "Issued DEV DinD Native Egress",
+      "version": "26.11.0.2611276"
+    },
+    {
+      "note": "Issued DEV Job Lifecycle and Source Bootstrap",
+      "version": "26.11.0.2611277"
+    },
+    {
+      "note": "Issued DEV Native Runtime Recovery",
+      "version": "26.11.0.2611278"
+    },
+    {
+      "note": "Issued DEV Release Retention",
+      "version": "26.11.0.2611279"
+    },
+    {
+      "note": "Issued DEV Native Graphics Lifecycle",
+      "version": "26.11.0.26112710"
+    },
+    {
+      "note": "Issued DEV Native Display Recovery",
+      "version": "26.11.0.26112711"
+    },
+    {
+      "version": "26.11.0.26112712",
+      "note": "Issued DEV App Lifecycle, DataSafe and Maintenance; owner-authorized same-version transition fix"
+    },
+    {
+      "version": "26.11.0.26112713",
+      "note": "Issued DEV Native Startup Observation"
+    },
+    {
+      "version": "26.11.0.26112714",
+      "note": "Issued DEV Execution Admission"
+    },
+    {
+      "version": "26.11.0.26112715",
+      "note": "Issued DEV Maintenance Auto Retry"
+    },
+    {
+      "version": "26.11.0.26112716",
+      "note": "Issued DEV Native Runtime workstands, including profile metadata preservation"
+    },
+    {
+      "version": "26.11.0.2611281",
+      "note": "Issued DEV Native Profile Journal"
+    },
+    {
+      "version": "26.11.0.2611282",
+      "note": "Issued DEV Native Guest Gateway"
+    },
+    {
+      "version": "26.11.0.2611283",
+      "note": "Issued DEV Native APK Repository Trust"
+    },
+    {
+      "version": "26.11.0.2611284",
+      "note": "Issued DEV Native Seccomp"
+    },
+    {
+      "version": "26.11.0.2611285",
+      "note": "Native v2 activation DEV build"
+    },
+    {
+      "version": "26.11.0.2611286",
+      "note": "Issued DEV Native Runtime Corrections"
+    },
+    {
+      "version": "26.11.0.2611287",
+      "note": "Issued Controller libpq build hotfix DEV"
+    },
+    {
+      "version": "26.11.0.2611288",
+      "note": "Issued DEV Native Profile Recovery Hotfix"
+    },
+    {
+      "version": "26.11.0.2611289",
+      "note": "Issued DEV Native Profile Private Mount Hotfix"
+    },
+    {
+      "version": "26.11.0.26112810",
+      "note": "Issued DEV Native Profile Namespace Recovery Hotfix"
+    },
+    {
+      "version": "26.11.0.26112811",
+      "note": "Issued DEV Persistent Release Artifacts"
+    },
+    {
+      "version": "26.11.0.26112812",
+      "note": "Issued DEV Durable Update Journal"
+    },
+    {
+      "version": "26.11.0.26112813",
+      "note": "Issued DEV Automatic Forward Recovery"
+    },
+    {
+      "version": "26.11.0.2611291",
+      "note": "Issued DEV Transaction-safe Release Retention"
+    },
+    {
+      "version": "26.11.0.2611292",
+      "note": "Issued DEV Native Profile Reader Inspect Hotfix"
+    },
+    {
+      "version": "26.11.0.2611293",
+      "note": "Issued DEV DinD terminology clarification"
+    },
+    {
+      "version": "26.11.0.2611294",
+      "note": "Issued DEV Native private cgroup activation and forward repair hotfix"
+    },
+    {
+      "version": "26.11.0.2611295",
+      "note": "Issued DEV Native mount propagation and recovery hotfix"
+    },
+    {
+      "version": "26.11.0.2611296",
+      "note": "Issued DEV Native mount propagation recovery and NIP-0006 format"
+    },
+    {
+      "version": "26.11.0.2611297",
+      "note": "Issued DEV common service release model P1"
+    },
+    {
+      "version": "26.11.0.2611298",
+      "note": "Issued DEV service release lifecycle P1–P9"
+    },
+    {
+      "version": "26.11.0.2611299",
+      "note": "Issued DEV service release lifecycle and central app markup submit hotfix"
+    },
+    {
+      "version": "26.11.0.26112910",
+      "note": "Issued DEV native APK diagnostics; Native Runtime build context omitted two new Go files"
+    },
+    {
+      "version": "26.11.0.26112911",
+      "note": "Issued DEV Native build context and TUI progress correction"
+    },
+    {
+      "version": "26.11.0.26112912",
+      "note": "Issued DEV APK worker local evidence and production OCI acceptance"
+    },
+    {
+      "version": "26.11.0.2611301",
+      "note": "Issued DEV OCI initialization diagnostics; EINVAL persisted in live APK resolution"
+    },
+    {
+      "version": "26.11.0.2611302",
+      "note": "Issued DEV Native Direct source workstands; initial network forwarding check and stale embedded source remained blocked."
+    },
+    {
+      "version": "26.11.0.2611303",
+      "note": "Issued DEV Native Direct network and embedded-source preflight; target-host guest exit remained blocked"
+    },
+    {
+      "version": "26.11.0.2611304",
+      "note": "Issued DEV ARM64 stat / probe diagnostics; target-host APK probe remained blocked"
+    },
+    {
+      "version": "26.11.0.2611305",
+      "note": "Issued DEV Native Direct APK policy preflight; target-host APK request failed P3_INVALID_EXECUTABLE"
+    },
+    {
+      "version": "26.11.0.2611306",
+      "note": "Owner confirmed direct platform preflight PASS; actual APK resolve failed P4_WORKER_DIAG_MOUNT."
+    },
+    {
+      "version": "26.12.0.2612011",
+      "note": "Issued Native Runtime Lab DEV workstand; owner live APK resolution reported EROFS during fetch."
+    },
+    {
+      "version": "26.12.0.2612012",
+      "note": "Owner verified APK resolve PASS (187 packages); install rejected signed-index membership."
+    },
+    {
+      "version": "26.12.0.2612013",
+      "note": "Owner live index preflight rejected main/busybox-binsh-1.37.0-r20 (aarch64) after identical snapshot refresh."
+    },
+    {
+      "version": "26.12.0.2612014",
+      "note": "Owner verified noarch preflight; actual APK solve failed opening empty database."
+    },
+    {
+      "version": "26.12.0.2612015",
+      "note": "Owner verified APK initdb and solve; installation terminated by signal at llvm20-libs (59/187)."
+    },
+    {
+      "version": "26.12.0.2612016",
+      "note": "Owner platform probe failed P4_WORKSPACE_DISK_QUOTA_UNAVAILABLE; approved local installation budget correction."
+    },
+    {
+      "version": "26.12.0.2612017",
+      "note": "Owner platform preflight failed P4_INSTALL_OS_EPERM; mapped root ownership/permission ordering correction."
+    },
+    {
+      "version": "26.12.0.2612018",
+      "note": "Owner engine PASS, real APK add reached 187/187; Sway xattr EPERM, no OOM event."
+    },
+    {
+      "version": "26.12.0.2612019",
+      "note": "Owner reported engine and resolve PASS, APK stage 3 OOM kill; superseded by uncapped parent and per-workload limits."
+    },
+    {
+      "version": "26.12.0.26120120",
+      "note": "Owner verified engine, resolve and full APK publication; Native Guest start failed NATIVE_DIRECT_ROOT_TARGET: sys."
+    },
+    {
+      "version": "26.12.0.26120121",
+      "note": "Owner verified engine and full APK publication; graphical session exited with no such file or directory before first frame."
+    },
+    {
+      "version": "26.12.0.26120122",
+      "note": "Owner verified engine and 193-package resolution; publication blocked by P4_ROOT_PRIVILEGE_BITS."
+    },
+    {
+      "version": "26.12.0.26120123",
+      "note": "Owner verified 193-package install and immutable root; startup log libreadline.so.8 permission denied."
+    },
+    {
+      "version": "26.12.0.26120124",
+      "note": "Owner verified engine and 193-package publication; Bash started, then permission denied on fixed graphical start.sh, exit 126."
+    },
+    {
+      "version": "26.12.0.26120125",
+      "note": "Previous DEV Native Lab mount-access correction; live Firefox acceptance not established."
+    },
+    {
+      "version": "26.12.0.26120126",
+      "note": "Native Runtime prototype and owner terminology/resource contract correction; live acceptance pending."
+    },
+    {
+      "version": "26.12.0.26120127",
+      "note": "Owner verified APK publication and reuse; D-Bus failed to resolve UID 65532 before Firefox start."
+    },
+    {
+      "version": "26.12.0.26120128",
+      "note": "Owner verified live Firefox window, RFB output and keyboard input; missing fonts, window decoration and manual session attachment remained."
+    },
+    {
+      "version": "26.12.0.26120129",
+      "note": "Owner verified fonts and automatic attachment; Firefox title controls, resize 503 and offline Lab remained."
+    },
+    {
+      "version": "26.12.0.26120130",
+      "note": "Owner verified graphics and titlebar removal; Firefox content subprocesses failed installing seccomp filters; lossless Retina rendering pending."
+    },
+    {
+      "version": "26.12.0.2612021",
+      "note": "Owner verified first external page, later requests failed; Gateway diagnostics showed 216 budget rejections."
+    },
+    {
+      "version": "26.12.0.2612022",
+      "note": "Owner reported update planning blocked by P11_STAGED_WRITER_CHANGED / P2_CONTAINER_POLICY_MISMATCH; Egress changes not live verified."
+    },
+    {
+      "version": "26.12.0.2612023",
+      "note": "Previous DEV update-policy correction; Lab independence requested."
+    },
+    {
+      "version": "26.12.0.2612024",
+      "note": "DEV Native Lab independent Egress; owner reported DataSafe wait on 2612023 and requires shared source and rules."
+    },
+    {
+      "version": "26.12.0.2612025",
+      "note": "DEV DataSafe wait reporting and Native Lab parity; owner reported unresolved participant in existing 2612023 transaction."
+    },
+    {
+      "version": "26.12.0.2612026",
+      "note": "DEV disconnected DataSafe recovery; superseded by owner-mandated bounded automatic close."
+    },
+    {
+      "version": "26.12.0.2612027",
+      "note": "Owner confirmed journal-bound recovery committed 2612023; state-dependent host update policy approved."
+    },
+    {
+      "version": "26.12.0.2612028",
+      "note": "Source DEV version preceding Go persistence, storage, IAM and maintenance audit corrections"
+    },
+    {
+      "version": "26.12.0.2612029",
+      "note": "DEV Go audit corrections; superseded by guarded persistence-session workstand"
+    },
+    {
+      "version": "26.12.0.26120210",
+      "note": "DEV persistence guard S1a workstand; superseded by S1b"
+    },
+    {
+      "version": "26.12.0.26120211",
+      "note": "Input DEV S1-06 native lab pathfix workstand"
+    },
+    {
+      "version": "26.12.0.2612031",
+      "note": "Native graphics R3 S1 initial workstand"
+    },
+    {
+      "version": "26.12.0.2612032",
+      "note": "Native graphics R3 S1 continuation workstand"
+    },
+    {
+      "version": "26.12.0.2612033",
+      "note": "Native graphics R3 software pipeline workstand"
+    },
+    {
+      "version": "26.12.0.2612034",
+      "note": "Native graphics R3 Wayland foundation workstand"
+    },
+    {
+      "version": "26.12.0.2612035",
+      "note": "Native graphics R3 Wayland core workstand"
+    },
+    {
+      "version": "26.12.0.2612036",
+      "note": "Native graphics R3 Wayland fixes workstand"
+    },
+    {
+      "version": "26.12.0.2612037",
+      "note": "Native graphics R3 surface dispatch workstand"
+    },
+    {
+      "version": "26.12.0.2612041",
+      "note": "Native graphics R3 subsurface composition workstand"
+    },
+    {
+      "version": "26.12.0.2612042",
+      "note": "Native graphics R3 XDG popup workstand"
+    },
+    {
+      "version": "26.12.0.2612043",
+      "note": "Native graphics R3 virtual output workstand"
+    },
+    {
+      "version": "26.12.0.2612044",
+      "note": "Native graphics R3 input seat workstand"
+    },
+    {
+      "version": "26.12.0.2612045",
+      "note": "Native graphics R3 keyboard and cursor workstand"
+    },
+    {
+      "version": "26.12.0.2612046",
+      "note": "Native graphics R3 clipboard workstand"
+    },
+    {
+      "version": "26.12.0.2612047",
+      "note": "Update CGO dependency hotfix"
+    },
+    {
+      "version": "26.12.0.2612048",
+      "note": "Native graphics R3 drag-drop workstand"
+    },
+    {
+      "version": "26.12.0.2612049",
+      "note": "Native graphics R3 viewporter workstand"
+    },
+    {
+      "version": "26.12.0.26120410",
+      "note": "Native graphics R3 window state workstand"
+    },
+    {
+      "version": "26.12.0.26120411",
+      "note": "Native graphics R3 window control workstand"
+    },
+    {
+      "version": "26.12.0.26120412",
+      "note": "Native graphics R3 window actions workstand"
+    },
+    {
+      "version": "26.12.0.26120413",
+      "note": "Native graphics R3 NGS core workstand"
+    },
+    {
+      "version": "26.12.0.26120414",
+      "note": "Native graphics R3 NGW/media/transport workstand"
+    },
+    {
+      "version": "26.12.0.26120415",
+      "note": "Source-only release candidate superseded before delivery by corrected distribution contract check"
+    },
+    {
+      "version": "26.12.0.26120416",
+      "note": "Source-only release contract"
+    },
+    {
+      "version": "26.12.0.26120417",
+      "note": "Native Lab NGW fixture; asynchronous canvas pixel comparison defect reported by owner"
+    },
+    {
+      "version": "26.12.0.26120418",
+      "note": "Native Lab NGW readback fix; owner still reported the legacy generic pixel mismatch"
+    },
+    {
+      "version": "26.12.0.26120419",
+      "note": "Native Lab direct render-target readback; independent Canvas probe on owner browser showed 252 altered pixels"
+    },
+    {
+      "version": "26.12.0.26120420",
+      "note": "Native Lab reference diagnostics; owner verified WebGL2 and WebGPU full and damage byte-exact, Canvas readback unverified"
+    },
+    {
+      "version": "26.12.0.26120421",
+      "note": "Native Lab NGW live workstand; GTK shell global missing in owner Firefox start"
+    },
+    {
+      "version": "26.12.0.26120422",
+      "note": "NWC Registry fix; Firefox NGW launch confirmed by owner, client window controls remained"
+    },
+    {
+      "version": "26.12.0.26120423",
+      "note": "Native Lab window decorations; owner confirmed Firefox still drew titlebar; stop firefox-ngs rejected"
+    },
+    {
+      "version": "26.12.0.26120424",
+      "note": "Native Lab fullscreen and stop workstand"
+    },
+    {
+      "version": "26.12.0.26120425",
+      "note": "Native Lab RTC/WS negotiation; WS-only transport workstand"
+    },
+    {
+      "version": "26.12.0.26120426",
+      "note": "NGS transport start gate; RTC remains unavailable"
+    },
+    {
+      "version": "26.12.0.26120427",
+      "note": "NGW idle context recovery and native touch input"
+    },
+    {
+      "version": "26.12.0.26120428",
+      "note": "NGW RTC browser peer workstand"
+    },
+    {
+      "version": "26.12.0.26120429",
+      "note": "Go 1.27.4 configuration workstand; compiler unavailable locally"
+    },
+    {
+      "version": "26.12.0.26120430",
+      "note": "NGA EGL/GLES workstand; owner reported TS2769 in RTCDataChannel.send"
+    },
+    {
+      "version": "26.12.0.2612051",
+      "note": "NGW RTC ArrayBuffer readiness workstand; base for NIP-0013"
+    },
+    {
+      "version": "26.12.0.2612052",
+      "note": "NIP-0013 partial cursor, pacing and renderer workstand"
+    },
+    {
+      "version": "26.12.0.2612053",
+      "note": "Owner-confirmed local Pion DataChannels; base for viewport and compression"
+    },
+    {
+      "version": "26.12.0.2612054",
+      "note": "NIP-0013 dynamic viewport and lossless compression DEV workstand"
+    },
+    {
+      "version": "26.12.0.2612055",
+      "note": "NIP-0013 adaptive resource DEV workstand"
+    },
+    {
+      "version": "26.12.0.2612056",
+      "note": "NIP-0013 media DEV workstand; base for NIP-0014"
+    },
+    {
+      "version": "26.12.0.2612057",
+      "note": "Local NIP-0014 implementation archive; version sync smoke proof pending; not delivered"
+    },
+    {
+      "version": "26.12.0.2612058",
+      "note": "NIP-0014 infrastructure recovery DEV workstand; base for PulseAudio and NWC repair"
+    },
+    {
+      "version": "26.12.0.2612059",
+      "note": "Owner-confirmed successful APK installation; NWC missing libvpx.so.11"
+    },
+    {
+      "version": "26.12.0.26120510",
+      "note": "Owner build confirmed pinned codec downloads; libvpx configure blocked by missing GNU diffutils"
+    },
+    {
+      "version": "26.12.0.26120511",
+      "note": "Owner ARM64 build compiled both static archives; Opus CGO failed due to nested header path"
+    },
+    {
+      "version": "26.12.0.26120512",
+      "note": "NIP-0013 codec build chain corrective DEV workstand; predecessor of core rules consolidation"
+    },
+    {
+      "version": "26.12.0.26120513",
+      "note": "Core rules consolidation DEV workstand"
+    },
+    {
+      "version": "26.12.0.26120514",
+      "note": "NIP governance core rules DEV workstand; predecessor of immutable NIP evolution"
+    },
+    {
+      "version": "26.12.0.26120515",
+      "note": "Immutable NIP evolution DEV workstand; predecessor of product release-series separation"
+    },
+    {
+      "version": "26.12.0.26120516",
+      "note": "Release series separation DEV workstand; predecessor of source release/build declaration"
+    },
+    {
+      "version": "26.12.0.26120517",
+      "note": "Source release and build contract DEV workstand; predecessor of host build mode integration"
+    },
+    {
+      "version": "26.12.0.26120518",
+      "note": "Host build mode integration DEV workstand; predecessor of separate artifact references"
+    },
+    {
+      "note": "Separate DEV/MAIN artifact identities; predecessor of journaled runtime launcher migration and exact variant retention",
+      "version": "26.12.0.26120519"
+    },
+    {
+      "version": "26.12.0.26120520",
+      "note": "Journaled runtime launcher migration DEV workstand; predecessor of obsolete launcher cleanup and inner update compiler"
+    },
+    {
+      "version": "26.12.0.26120521",
+      "note": "Inner update compiler DEV workstand; predecessor of managed bootstrap compiler and inner Native component builds"
+    },
+    {
+      "version": "26.12.0.26120522",
+      "note": "Inner compiler and Native build DEV workstand; predecessor of durable compiler cleanup and managed registry image builds"
+    },
+    {
+      "version": "26.12.0.26120523",
+      "note": "Compiler recovery and registry DinD workstand; predecessor of source implementation selection"
+    },
+    {
+      "version": "26.12.0.26120524",
+      "note": "Release implementation selection workstand; predecessor of release-series app and configuration integration"
+    },
+    {
+      "version": "26.12.0.26120525",
+      "note": "Release-series app and configuration workstand; predecessor of persisted installation edition and Basic organization invariant"
+    },
+    {
+      "version": "26.12.0.26120526",
+      "note": "Edition store and host configuration DEV workstand; predecessor of domain-independent Basic Workspace access"
+    },
+    {
+      "version": "26.12.0.26120527",
+      "note": "Basic Workspace HTTP DEV workstand; predecessor of separate Enterprise Admin ingress"
+    },
+    {
+      "version": "26.12.0.26120528",
+      "note": "Enterprise Admin ingress DEV workstand; predecessor of Consumer domain and method admission"
+    },
+    {
+      "version": "26.12.0.26120529",
+      "note": "Enterprise Consumer admission DEV workstand; predecessor of transitive scoped IAM group membership"
+    },
+    {
+      "version": "26.12.0.26120530",
+      "note": "Nested IAM groups DEV workstand; predecessor of workspace-bound file transfer authority"
+    },
+    {
+      "version": "26.12.0.2612061",
+      "note": "Workspace-bound File Service transfer DEV workstand; predecessor of journaled frontend and File Service launcher migration"
+    },
+    {
+      "version": "26.12.0.2612062",
+      "note": "Workspace launcher migration DEV workstand; predecessor of separate Consumer upstream port publication"
+    },
+    {
+      "version": "26.12.0.2612063",
+      "note": "Enterprise Consumer port DEV workstand; predecessor of Runtime, Terminal and asynchronous Workspace authorization"
+    },
+    {
+      "version": "26.12.0.2612064",
+      "note": "Workspace runtime asynchronous authority DEV workstand; predecessor of durable workspace and runtime ingress authority"
+    },
+    {
+      "version": "26.12.0.2612065",
+      "note": "Workspace recovery and lease authority DEV workstand; predecessor of durable worker and delegated addon authority"
+    },
+    {
+      "version": "26.12.0.2612066",
+      "note": "Workspace worker delegation DEV workstand; predecessor of NService invocation authority"
+    },
+    {
+      "version": "26.12.0.2612067",
+      "note": "Workspace NService invocation authority DEV workstand; predecessor of unified installation configuration"
+    },
+    {
+      "version": "26.12.0.2612068",
+      "note": "Unified installation configuration DEV workstand; predecessor of edition configuration preflight"
+    },
+    {
+      "version": "26.12.0.2612069",
+      "note": "Edition configuration preflight DEV workstand; predecessor of coordinated edition deployment authority"
+    },
+    {
+      "version": "26.12.0.26120610",
+      "note": "Edition deployment authority DEV workstand; predecessor of journaled host edition cutover"
+    },
+    {
+      "version": "26.12.0.26120611",
+      "note": "Edition host cutover DEV workstand; predecessor of same-artifact configuration apply"
+    },
+    {
+      "version": "26.12.0.26120612",
+      "note": "Same-artifact configuration DEV workstand; predecessor of network reconfiguration and unified update menu"
+    },
+    {
+      "version": "26.12.0.26120613",
+      "note": "Network configuration DEV workstand; predecessor of transactional Compose component lifecycle"
+    },
+    {
+      "version": "26.12.0.26120614",
+      "note": "Compose component lifecycle DEV workstand; predecessor of optional Native Runtime lifecycle"
+    },
+    {
+      "version": "26.12.0.26120615",
+      "note": "Native Runtime component lifecycle DEV workstand; predecessor of optional Terminal Runtime lifecycle"
+    },
+    {
+      "version": "26.12.0.26120616",
+      "note": "Terminal Runtime component lifecycle DEV workstand; predecessor of optional DataSafe save-window selection"
+    },
+    {
+      "version": "26.12.0.26120617",
+      "note": "DataSafe component selection DEV workstand; predecessor of shared component dependency and journal planning"
+    },
+    {
+      "version": "26.12.0.26120618",
+      "note": "Component dependencies and shared planning DEV workstand; predecessor of shared launcher preparation and readiness"
+    },
+    {
+      "version": "26.12.0.26120619",
+      "note": "Shared host launcher and readiness DEV workstand; predecessor of journaled first-install recovery"
+    },
+    {
+      "version": "26.12.0.26120620",
+      "note": "Journaled first-install recovery DEV workstand; predecessor of operation-bound Native preparation and guarded alias retirement"
+    },
+    {
+      "version": "26.12.0.26120621",
+      "note": "Native preparation recovery DEV workstand; predecessor of durable pre-journal update preparation and cleanup"
+    },
+    {
+      "version": "26.12.0.26120622",
+      "note": "Durable update preparation recovery DEV workstand; predecessor of operation-owned canonical image preparation and retention"
+    },
+    {
+      "version": "26.12.0.26120623",
+      "note": "Canonical image preparation retention DEV workstand; predecessor of staged image publication and initial-install preparation recovery"
+    },
+    {
+      "version": "26.12.0.26120624",
+      "note": "Staged image publication and initial-install preparation recovery DEV workstand; predecessor of shared component image preparation and durable Native controller cutover"
+    },
+    {
+      "version": "26.12.0.26120625",
+      "note": "Shared component preparation and Native controller recovery DEV workstand; predecessor of restartable pinned installation graph recovery"
+    },
+    {
+      "version": "26.12.0.26120626",
+      "note": "Pinned installation graph recovery DEV workstand; predecessor of journal-bound missing Native writer reconstruction"
+    },
+    {
+      "version": "26.12.0.26120627",
+      "note": "Native writer reconstruction DEV workstand; predecessor of journal-bound Compose project reconstruction"
+    },
+    {
+      "version": "26.12.0.26120628",
+      "note": "Compose project reconstruction recovery DEV workstand; predecessor of pre-start project and volume pinning and sealed first-install recovery"
+    },
+    {
+      "version": "26.12.0.26120629",
+      "note": "Pre-start project pinning and sealed first-install recovery DEV workstand; predecessor of shared applied configuration verification and post-commit retention retry"
+    },
+    {
+      "version": "26.12.0.26120630",
+      "note": "Shared configuration readiness and retention retry DEV workstand; predecessor of shared deployment commit, update preparation and post-commit retention"
+    },
+    {
+      "version": "26.12.0.26120631",
+      "note": "Shared deployment commit and retention DEV workstand; predecessor of integrated Developer Console source implementation"
+    },
+    {
+      "version": "26.12.0.26120632",
+      "note": "Developer Console integration DEV workstand; predecessor of shared deployment and interactive diagnostics workstand"
+    },
+    {
+      "version": "26.12.0.26120633",
+      "note": "Shared deployment and developer inspectors DEV workstand; predecessor of shared activation and NDK integration"
+    },
+    {
+      "version": "26.12.0.26120634",
+      "note": "Shared service activation and NDK integration DEV workstand; predecessor of core acceptance fixes"
+    },
+    {
+      "version": "26.12.0.26120635",
+      "note": "Core acceptance fixes DEV workstand; predecessor of two-stage update workstand"
+    },
+    {
+      "version": "26.12.0.2612071",
+      "note": "Two-stage Core update partial DEV workstand; predecessor of Core-owned update completion"
+    },
+    {
+      "version": "26.12.0.2612072",
+      "note": "Core-owned update completion partial DEV workstand; predecessor of separate persistent handover phase"
+    },
+    {
+      "version": "26.12.0.2612073",
+      "note": "Two-stage handover partial DEV workstand; predecessor of direct update feature removal"
+    },
+    {
+      "version": "26.12.0.2612074",
+      "note": "Direct update without Maintenance and DataSafe DEV workstand; predecessor of managed Service Controller artifact activation"
+    },
+    {
+      "version": "26.12.0.2612091",
+      "note": "Managed Service Controller artifact activation DEV workstand; predecessor of managed Native Gateway artifact activation"
+    },
+    {
+      "version": "26.12.0.2612092",
+      "note": "Managed Native Gateway artifact activation DEV workstand; predecessor of managed Native Runtime artifact activation"
+    },
+    {
+      "version": "26.12.0.2612101",
+      "note": "Managed Native Runtime artifact activation DEV workstand; predecessor of shared install/update deployment preparation"
+    },
+    {
+      "version": "26.12.0.2612102",
+      "note": "Shared install/update deployment preparation DEV workstand; predecessor of shared DinD runtime publication"
+    },
+    {
+      "version": "26.12.0.2612103",
+      "note": "Shared DinD runtime publication DEV workstand; predecessor of shared deployment Compose lifecycle"
+    },
+    {
+      "version": "26.12.0.2612104",
+      "note": "Shared deployment Compose lifecycle DEV workstand; predecessor of shared deployment activation and verification"
+    },
+    {
+      "version": "26.12.0.2612105",
+      "note": "Shared deployment activation and verification DEV workstand; predecessor of managed Native Runtime update check"
+    },
+    {
+      "version": "26.12.0.2612111",
+      "note": "Managed Native Runtime update check DEV workstand; predecessor of obsolete update recovery removal"
+    },
+    {
+      "version": "26.12.0.2612112",
+      "note": "Obsolete update recovery removal DEV workstand; predecessor of obsolete update activation removal"
+    },
+    {
+      "version": "26.12.0.2612113",
+      "note": "Obsolete update activation removal DEV workstand; predecessor of obsolete controller activation removal"
+    },
+    {
+      "version": "26.12.0.2612114",
+      "note": "Obsolete controller activation removal DEV workstand; predecessor of obsolete service launcher migration removal"
+    },
+    {
+      "version": "26.12.0.2612115",
+      "note": "Obsolete service launcher migration removal DEV workstand; predecessor of Native Runtime update inventory verification"
+    },
+    {
+      "version": "26.12.0.2612116",
+      "note": "Native Runtime update inventory verification DEV workstand; predecessor of managed Native APK runtime revision migration"
+    },
+    {
+      "version": "26.12.0.2612121",
+      "note": "Native APK runtime migration DEV workstand; predecessor of update job binding integration correction"
+    },
+    {
+      "version": "26.12.0.2612131",
+      "note": "Update job binding integration DEV workstand; predecessor of install project-stage correction"
+    },
+    {
+      "version": "26.12.0.2612141",
+      "note": "Install project-stage correction DEV workstand; predecessor of optional runtime and CLI handoff corrections"
+    },
+    {
+      "version": "26.12.0.2612142",
+      "note": "Optional runtime and CLI handoff corrections DEV workstand; predecessor of interrupted native installation staging correction"
+    },
+    {
+      "version": "26.12.0.2612143",
+      "note": "Install native staging resume correction DEV workstand; predecessor of install Compose configuration output correction"
+    },
+    {
+      "version": "26.12.0.2612144",
+      "note": "Install Compose configuration output correction DEV workstand; predecessor of interrupted Native runtime volume initialization correction"
+    },
+    {
+      "version": "26.12.0.2612151",
+      "note": "Install Native volume resume correction DEV workstand; predecessor of update path error corrections"
+    },
+    {
+      "version": "26.12.0.2612181",
+      "note": "Update path error corrections DEV workstand; predecessor of release check, desktop stylesheet and start order corrections"
+    },
+    {
+      "version": "26.12.0.2612211",
+      "note": "Release check, desktop stylesheet and start order corrections DEV workstand; predecessor of the event driven service runtime"
+    },
+    {
+      "version": "26.12.0.2612212",
+      "note": "Event driven service runtime DEV workstand; predecessor of the opt-in Native Runtime"
+    },
+    {
+      "version": "26.12.0.2612213",
+      "note": "Native Runtime off by default DEV workstand; predecessor of the hidden Admin Center Native Runtime sections"
+    },
+    {
+      "note": "Native Runtime sections hidden while off DEV workstand; predecessor of installation and update recovery",
+      "version": "26.12.0.2612214"
+    },
+    {
+      "note": "Installation and update recovery DEV workstand; predecessor of NIP consolidation",
+      "version": "26.12.0.2612215"
+    },
+    {
+      "note": "NIP consolidation DEV workstand; predecessor of instance backup and restore",
+      "version": "26.12.0.2612216"
+    },
+    {
+      "note": "Instance backup and restore DEV workstand; predecessor of the Angular 22 update",
+      "version": "26.12.0.2612217"
+    },
+    {
+      "note": "Angular 22 DEV workstand; predecessor of the typed Core responses",
+      "version": "26.12.0.2612218"
+    },
+    {
+      "note": "Typed Core responses DEV workstand; predecessor of the Nexa foundation",
+      "version": "26.12.0.2612219"
+    },
+    {
+      "note": "Nexa foundation DEV workstand; predecessor of the Nexa window component",
+      "version": "26.12.0.26122110"
+    },
+    {
+      "note": "Nexa window component DEV workstand; predecessor of the Nexa window host",
+      "version": "26.12.0.26122111"
+    },
+    {
+      "note": "Nexa window host DEV workstand; predecessor of the first Nexa tags",
+      "version": "26.12.0.26122112"
+    },
+    {
+      "note": "First Nexa tags and the Network app as Nexa source; predecessor of the Nexa engine in the Workspace",
+      "version": "26.12.0.26122113"
+    },
+    {
+      "note": "Nexa engine in the Workspace; Network app on Nexa",
+      "version": "26.12.0.26122114"
+    },
+    {
+      "note": "Commands for Nexa applications",
+      "version": "26.12.0.26122115"
+    },
+    {
+      "note": "Nexa components, window frame and file bridges",
+      "version": "26.12.0.26122116"
+    },
+    {
+      "note": "Nexa views, file lists, command state",
+      "version": "26.12.0.26122117"
+    },
+    {
+      "note": "Organizations on Nexa, shared Nexa library, Try functions",
+      "version": "26.12.0.26122118"
+    },
+    {
+      "note": "Users on Nexa, keep-or-clear optional lists",
+      "version": "26.12.0.26122119"
+    },
+    {
+      "note": "Terminal, Music, Video, Preview, Secrets and Addons on Nexa",
+      "version": "26.12.0.26122120"
+    },
+    {
+      "note": "Background and Performance on Nexa",
+      "version": "26.12.0.26122121"
+    },
+    {
+      "note": "Settings on Nexa; built on 2026-12-22 UTC but dated 261221",
+      "version": "26.12.0.26122122"
+    },
+    {
+      "note": "Files and Apps on Nexa",
+      "version": "26.12.0.2612221"
+    },
+    {
+      "note": "Admin Center on Nexa",
+      "version": "26.12.0.2612222"
+    },
+    {
+      "note": "Compose on Nexa",
+      "version": "26.12.0.2612231"
+    },
+    {
+      "note": "nginx worker-header file removed and location file renamed",
+      "version": "26.12.0.2612232"
+    },
+    {
+      "note": "Compose legacy documents and the old library format removed",
+      "version": "26.12.0.2612233"
+    },
+    {
+      "note": "NIPs replaced and internal history of the earlier runtime removed",
+      "version": "26.12.0.2612234"
+    },
+    {
+      "note": "Release ledger wording",
+      "version": "26.12.0.2612235"
+    },
+    {
+      "note": "Beta 1 stability: language change in every app, unsaved-changes prompt in Compose, map key order",
+      "version": "26.12.0.2612236"
+    },
+    {
+      "note": "./nelvi.sh update-nexa: checked Nexa update in the compiler carrier",
+      "version": "26.12.0.2612237"
+    },
+    {
+      "note": "API communication stability: WebSocket and HTTP fixes in Core and Workspace",
+      "version": "26.12.0.2612238"
+    },
+    {
+      "note": "Nexa VM preload at login",
+      "version": "26.12.0.2612239"
+    },
+    {
+      "note": "Nexa VM wording: loading and running, not compiling, in the browser",
+      "version": "26.12.0.26122310"
+    },
+    {
+      "note": "Public archive for GitHub without internal material",
+      "version": "26.12.0.26122311"
+    },
+    {
+      "note": "No internal references in public docs and CI",
+      "version": "26.12.0.26122312"
+    },
+    {
+      "note": "No NIP numbers in public files",
+      "version": "26.12.0.26122313"
+    },
+    {
+      "note": "Public version ledger",
+      "version": "26.12.0.26122314"
+    },
+    {
+      "note": "Checks that run in the public repository",
+      "version": "26.12.0.26122315"
+    }
+  ],
+  "product": "nelvi",
+  "publicVersion": "1.0.0",
+  "releaseName": "manual-docker-build-dev-workstand",
+  "schema": 1,
+  "releaseType": "DEV"
+}

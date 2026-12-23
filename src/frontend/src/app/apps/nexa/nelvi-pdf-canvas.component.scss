@@ -1,0 +1,5 @@
+.nelvi-pdf-canvas{display:block;min-height:100%;padding:20px 12px;background:var(--nelvi-window-content)}
+.nelvi-pdf-canvas{display:grid;justify-items:center;gap:18px}
+.nelvi-pdf-page{width:max-content;max-width:100%;background:white;box-shadow:0 4px 20px rgba(0,0,0,.2)}
+.nelvi-pdf-page canvas{display:block;max-width:100%;height:auto}
+.nelvi-pdf-state{width:100%;padding:18px;text-align:center;color:var(--nelvi-text-secondary)}

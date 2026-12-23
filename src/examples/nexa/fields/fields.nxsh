@@ -1,0 +1,28 @@
+/** Every input of a form: the program keeps the values with bind:. Used by check:nexa and as a sample. **/
+component Main() {
+	state string name = "Ada";
+	state string kind = "b";
+	state bool active = true;
+	state string level = "40";
+	state string note = "";
+	state string secret = "";
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<field label="Name" bind:value={name} kind="text" placeholder="" required={true} disabled={false} layout="" rows={4} min="" max="" step="" options="" optionLabels="" help="" />
+			<field label="Kind" bind:value={kind} kind="select" placeholder="Choose" required={false} disabled={false} layout="" rows={4} min="" max="" step="" options={"a\nb\nc"} optionLabels={"First\nSecond\nThird"} help="" />
+			<field label="Level" bind:value={level} kind="range" placeholder="" required={false} disabled={false} layout="" rows={4} min="0" max="100" step="5" options="" optionLabels="" help="" />
+			<field label="Note" bind:value={note} kind="textarea" placeholder="" required={false} disabled={false} layout="" rows={3} min="" max="" step="" options="" optionLabels="" help="" />
+			<field label="Secret" bind:value={secret} kind="password" placeholder="" required={false} disabled={false} layout="" rows={4} min="" max="" step="" options="" optionLabels="" help="" />
+			<checkbox label="Active" bind:checked={active} required={false} disabled={false} />
+			<text value={name} tone="default" />
+			<text value={kind} tone="default" />
+			<text value={level} tone="default" />
+			<text value={note} tone="default" />
+			<text value={secret} tone="default" />
+			<if when={active}>
+				<text value="active" tone="default" />
+			</if>
+		</stack>
+	}
+}

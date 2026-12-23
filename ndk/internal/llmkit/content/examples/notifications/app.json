@@ -1,0 +1,26 @@
+{
+  "schema": "nelvi.app-source/v1",
+  "id": "org.example.notifications",
+  "name": "Notifications",
+  "version": "0.1.0",
+  "publisher": "Example Developer",
+  "description": "Created with Nelvi NDK",
+  "icon": "code",
+  "entry": "ui/main.nxsh",
+  "launchPermission": "org.example.notifications.launch",
+  "permissions": [
+    "org.example.notifications.launch"
+  ],
+  "singleInstance": true,
+  "delivery": "prebuilt",
+  "windows": [
+    {
+      "id": "main",
+      "title": "Notifications",
+      "initial": true,
+      "singleton": true,
+      "width": 850,
+      "height": 580
+    }
+  ]
+}

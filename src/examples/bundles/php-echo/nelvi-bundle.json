@@ -1,0 +1,143 @@
+{
+  "manifestVersion": "nelvi.bundle/1",
+  "id": "example.phpecho",
+  "name": "Nelvi PHP Addon Example",
+  "version": "1.0.0",
+  "description": "Minimal PHP addon executed only through the Nelvi Addon Runtime.",
+  "publisher": "Nelvi Example",
+  "requires": {
+    "coreModel": "1",
+    "protocol": "nelvi/1"
+  },
+  "permissions": [
+    {
+      "id": "example.phpecho.run",
+      "label": "PHP Echo Addon ausführen"
+    }
+  ],
+  "addons": [
+    {
+      "id": "example.phpecho.backend",
+      "name": "PHP Echo Backend",
+      "runtime": "php",
+      "protocol": "nelvi.addon/1",
+      "entry": "addons/echo/main.php",
+      "timeoutMs": 5000,
+      "memoryMb": 64
+    }
+  ],
+  "commands": [
+    {
+      "id": "example.phpecho.echo",
+      "version": "1.0.0",
+      "label": "Echo über PHP",
+      "permission": "example.phpecho.run",
+      "execution": "addon",
+      "addon": "example.phpecho.backend",
+      "idempotent": true,
+      "input": {
+        "fields": [
+          {
+            "id": "message",
+            "label": "Nachricht",
+            "type": "string",
+            "required": true,
+            "constraints": {
+              "maxLength": 4096
+            }
+          }
+        ]
+      },
+      "output": {
+        "fields": [
+          {
+            "id": "message",
+            "label": "Nachricht",
+            "type": "string",
+            "required": true
+          },
+          {
+            "id": "runtime",
+            "label": "Runtime",
+            "type": "string",
+            "required": true
+          }
+        ]
+      },
+      "emits": [
+        "example.phpecho.echoed"
+      ]
+    },
+    {
+      "id": "example.phpecho.echoqueued",
+      "version": "1.0.0",
+      "label": "Echo über PHP (Worker)",
+      "permission": "example.phpecho.run",
+      "execution": "worker",
+      "addon": "example.phpecho.backend",
+      "idempotent": true,
+      "input": {
+        "fields": [
+          {
+            "id": "message",
+            "label": "Nachricht",
+            "type": "string",
+            "required": true,
+            "constraints": {
+              "maxLength": 4096
+            }
+          }
+        ]
+      },
+      "output": {
+        "fields": [
+          {
+            "id": "message",
+            "label": "Nachricht",
+            "type": "string",
+            "required": true
+          },
+          {
+            "id": "runtime",
+            "label": "Runtime",
+            "type": "string",
+            "required": true
+          }
+        ]
+      },
+      "emits": [
+        "example.phpecho.echoed"
+      ],
+      "priority": 10,
+      "retry": {
+        "maxAttempts": 3,
+        "strategy": "exponential"
+      },
+      "timeoutMs": 10000
+    }
+  ],
+  "events": [
+    {
+      "id": "example.phpecho.echoed",
+      "version": "1.0.0",
+      "label": "PHP Echo abgeschlossen",
+      "permission": "example.phpecho.run",
+      "payload": {
+        "fields": [
+          {
+            "id": "message",
+            "label": "Nachricht",
+            "type": "string",
+            "required": true
+          },
+          {
+            "id": "runtime",
+            "label": "Runtime",
+            "type": "string",
+            "required": true
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1598 @@
+/** App Store: catalog, installed apps and the NAR components of this Nelvi system. **/
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+struct AppRow {
+	string id;
+	string name;
+	string artifactKind;
+	string version;
+	string sha256;
+	string kindLabel;
+	string sourceLabel;
+	string statusLabel;
+	string managementLabel;
+	string icon;
+	string meta;
+	string badge;
+	string description;
+	string rollbackVersion;
+	string managedSource;
+	string requiredLabel;
+	string removableLabel;
+	string disableableLabel;
+	string replaceableLabel;
+	bool enabled;
+	bool replaceable;
+	bool canEnable;
+	bool canDisable;
+	bool canUninstall;
+	bool canRollback;
+}
+
+struct CatalogRow {
+	string id;
+	string repositoryId;
+	string key;
+	string name;
+	string kind;
+	string kindLabel;
+	string icon;
+	string publisher;
+	string description;
+	string iconUrl;
+	string meta;
+	string badge;
+	string version;
+	string installedVersion;
+	string repositoryName;
+	string categoryLabel;
+	string[] categories;
+	string releaseNotes;
+	string[] screenshots;
+	bool canInstall;
+	bool freshInstall;
+	bool updateAvailable;
+	bool installed;
+	bool blocked;
+}
+
+struct CategoryRow {
+	string key;
+	string name;
+	string value;
+}
+
+struct ComponentRow {
+	string id;
+	string name;
+	string kind;
+	string version;
+	string sha256;
+}
+
+struct IntegrationRow {
+	string appId;
+	string provider;
+	string scopes;
+}
+
+struct CheckRow {
+	string id;
+	string status;
+	string owner;
+	string title;
+	string description;
+}
+
+struct JobRow {
+	string id;
+	string installation;
+	string operation;
+	string status;
+	string phase;
+	string progress;
+	string problem;
+}
+
+/** A text as a JSON string literal, for translation parameters. **/
+fn quoted(string value) string {
+	string escaped = strings::ReplaceAll(strings::ReplaceAll(value, "\\", "\\\\"), "\"", "\\\"");
+	return strings::Join(string[]{"\"", escaped, "\""}, "");
+}
+
+fn onlyFrom(string value, string alphabet) bool {
+	string[] found = nelviCharacters(value);
+	if len(found) == 0 {
+		return false;
+	}
+	for int i = range found {
+		if strings::Index(alphabet, found[i]) < 0 {
+			return false;
+		}
+	}
+	return true;
+}
+
+fn numeric(string value) bool {
+	return onlyFrom(value, "0123456789");
+}
+
+/** A number without leading zeros, as semantic versions write it. **/
+fn number(string value) bool {
+	return numeric(value) && (value == "0" || !strings::StartsWith(value, "0"));
+}
+
+/** Compares two numbers of any length. **/
+fn compareNumbers(string left, string right) int {
+	if len(nelviCharacters(left)) < len(nelviCharacters(right)) {
+		return -1;
+	}
+	if len(nelviCharacters(left)) > len(nelviCharacters(right)) {
+		return 1;
+	}
+	return nelviCompareIn(left, right, "0123456789");
+}
+
+/** The release part of a version, without build metadata. **/
+fn release(string version) string {
+	string[] parts = strings::Split(version, "+");
+	return parts[0];
+}
+
+/** `major.minor.patch` of a semantic version. **/
+fn versionCore(string version) string {
+	string[] parts = strings::Split(release(version), "-");
+	return parts[0];
+}
+
+/** The pre-release part of a semantic version; empty for a release. **/
+fn prerelease(string version) string {
+	string[] parts = strings::Split(release(version), "-");
+	string[] rest = string[]{};
+	for int i = range parts {
+		if i > 0 {
+			rest = append(rest, parts[i]);
+		}
+	}
+	return strings::Join(rest, "-");
+}
+
+fn validVersion(string version) bool {
+	string[] numbers = strings::Split(versionCore(version), ".");
+	if len(numbers) != 3 {
+		return false;
+	}
+	for int i = range numbers {
+		if !number(numbers[i]) {
+			return false;
+		}
+	}
+	if !strings::Contains(release(version), "-") {
+		return true;
+	}
+	string[] identifiers = strings::Split(prerelease(version), ".");
+	for int i = range identifiers {
+		if !onlyFrom(identifiers[i], "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") {
+			return false;
+		}
+		if numeric(identifiers[i]) && !number(identifiers[i]) {
+			return false;
+		}
+	}
+	return true;
+}
+
+fn compareIdentifiers(string left, string right) int {
+	if numeric(left) && numeric(right) {
+		return compareNumbers(left, right);
+	}
+	if numeric(left) {
+		return -1;
+	}
+	if numeric(right) {
+		return 1;
+	}
+	return nelviCompareIn(left, right, "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
+}
+
+/** Semantic version order: -1, 0 or 1, and 2 when the versions cannot be compared. **/
+fn compareVersions(string left, string right) int {
+	if !validVersion(left) || !validVersion(right) {
+		return 2;
+	}
+	string[] a = strings::Split(versionCore(left), ".");
+	string[] b = strings::Split(versionCore(right), ".");
+	for int i = range a {
+		int order = compareNumbers(a[i], b[i]);
+		if order != 0 {
+			return order;
+		}
+	}
+	bool leftRelease = !strings::Contains(release(left), "-");
+	bool rightRelease = !strings::Contains(release(right), "-");
+	if leftRelease && !rightRelease {
+		return 1;
+	}
+	if !leftRelease && rightRelease {
+		return -1;
+	}
+	if leftRelease {
+		return 0;
+	}
+	string[] x = strings::Split(prerelease(left), ".");
+	string[] y = strings::Split(prerelease(right), ".");
+	for int i = range x {
+		if i < len(y) {
+			int order = compareIdentifiers(x[i], y[i]);
+			if order != 0 {
+				return order;
+			}
+		}
+	}
+	if len(x) < len(y) {
+		return -1;
+	}
+	if len(x) > len(y) {
+		return 1;
+	}
+	return 0;
+}
+
+fn kindIcon(string kind) string {
+	if kind == "app" {
+		return "app";
+	}
+	if kind == "service" {
+		return "service";
+	}
+	if kind == "addon" {
+		return "addons";
+	}
+	if kind == "bundle" {
+		return "bundle";
+	}
+	return "components";
+}
+
+component Main() {
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+
+	state string screen = "discover";
+	state string mode = "discover";
+	state string[] history = string[]{"discover"};
+	state int position = 0;
+	state string root = "discover";
+	state string sectionTitle = "";
+	state bool searchVisible = true;
+	state string query = "";
+	state string crumb = "";
+	state string counts = "";
+
+	state AppRow[] installations = AppRow[]{};
+	state AppRow[] installedShown = AppRow[]{};
+	state int appCount = 0;
+	state int serviceCount = 0;
+	state int addonCount = 0;
+	state int bundleCount = 0;
+	state string appTotal = "0";
+	state string serviceTotal = "0";
+	state string addonTotal = "0";
+	state string bundleTotal = "0";
+
+	state Source[] sources = Source[]{};
+	state Entry[] entries = Entry[]{};
+	state CatalogRow[] catalog = CatalogRow[]{};
+	state CatalogRow[] catalogShown = CatalogRow[]{};
+	state CatalogRow[] featured = CatalogRow[]{};
+	state bool showFeatured = false;
+	state CategoryRow[] categories = CategoryRow[]{};
+	state string category = "";
+
+	state JobRow[] jobs = JobRow[]{};
+
+	state AppRow selected = AppRow{id: "", name: "", artifactKind: "", version: "", sha256: "", kindLabel: "", sourceLabel: "", statusLabel: "", managementLabel: "", icon: "", meta: "", badge: "", description: "", rollbackVersion: "", managedSource: "", requiredLabel: "", removableLabel: "", disableableLabel: "", replaceableLabel: "", enabled: false, replaceable: false, canEnable: false, canDisable: false, canUninstall: false, canRollback: false};
+	state ComponentRow[] children = ComponentRow[]{};
+
+	state CatalogRow entry = CatalogRow{id: "", repositoryId: "", key: "", name: "", kind: "", kindLabel: "", icon: "", publisher: "", description: "", iconUrl: "", meta: "", badge: "", version: "", installedVersion: "", repositoryName: "", categoryLabel: "", categories: string[]{}, releaseNotes: "", screenshots: string[]{}, canInstall: false, freshInstall: false, updateAvailable: false, installed: false, blocked: false};
+	state string screenshotUrls = "";
+	state string screenshotCaptions = "";
+
+	state bool approval = false;
+	state IntegrationRow[] integrations = IntegrationRow[]{};
+	state string pendingRepository = "";
+	state string pendingEntry = "";
+	state string pendingSha = "";
+	state string pendingCurrentSha = "";
+
+	state int generation = 0;
+	state bool checking = false;
+	state string checkProblem = "";
+	state string checkStatus = "";
+	state CheckRow[] checks = CheckRow[]{};
+	state string checkCounts = "";
+	state string checkedAt = "";
+
+	/** What the context menu acts on. **/
+	state string marked = "";
+	state bool confirmRollback = false;
+	state bool confirmUninstall = false;
+	state string uninstallId = "";
+	state string uninstallQuestion = "";
+
+	timer after 1 {
+		HostSubscription commandSub = subscribeHost(nelvi::CommandInvoked, onCommand);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		HostSubscription installedSub = subscribeHost(nelvi::NarArtifactInstalled, onArtifacts);
+		HostSubscription stateSub = subscribeHost(nelvi::NarArtifactState, onArtifacts);
+		HostSubscription removedSub = subscribeHost(nelvi::NarArtifactUninstalled, onArtifacts);
+		HostSubscription bundleSub = subscribeHost(nelvi::NarBundleInstalled, onArtifacts);
+		HostSubscription bundleStateSub = subscribeHost(nelvi::NarBundleState, onArtifacts);
+		HostSubscription bundleRemovedSub = subscribeHost(nelvi::NarBundleUninstalled, onArtifacts);
+		HostSubscription repositorySub = subscribeHost(nelvi::RepositoriesUpdated, onRepositories);
+		HostSubscription jobSub = subscribeHost(nelvi::JobUpdated, onJobs);
+		await loadTexts();
+		await nelvi::SetChrome("seamless", "244px", true);
+		show(screen);
+		ready = true;
+		await load();
+	}
+
+	fn tr(string key) string {
+		return unwrap(t[key]);
+	}
+
+	async fn loadTexts() {
+		t = await nelviLabels(string[]{"apps.appName", "apps.management.group", "section.discover", "section.installed", "section.components", "section.catalog-detail", "section.installation-detail", "common.back", "common.forward", "common.cancel", "apps.search", "apps.refresh", "apps.refreshCommand", "apps.hero.discover", "apps.view.discover", "apps.view.list", "apps.view.tiles", "apps.featured", "apps.categories", "apps.all", "apps.allList", "apps.allTiles", "apps.empty.none", "apps.empty.connect", "apps.empty.found", "apps.empty.search", "apps.installed.title", "apps.installed.description", "apps.installed.empty", "apps.installed.emptyDescription", "apps.components.description", "apps.nar.title", "apps.nar.text", "apps.overview", "apps.total.apps", "apps.total.services", "apps.total.addons", "apps.total.bundles", "apps.nar.installed", "apps.nar.empty", "apps.field.type", "apps.field.version", "apps.field.origin", "apps.field.status", "apps.detail.description", "apps.screenshots", "apps.information", "apps.publisher", "apps.installedVersion", "apps.repository", "apps.releaseNotes", "apps.oauth.title", "apps.oauth.empty", "apps.oauth.provider", "apps.oauth.scopes", "apps.oauth.approve", "apps.install", "apps.update", "apps.blocked.title", "apps.blocked.text", "apps.already.title", "apps.already.text", "apps.installation.description", "apps.rollbackAvailable", "apps.field.management", "apps.enable", "apps.disable", "apps.previous", "apps.uninstall", "apps.technical", "apps.field.id", "apps.field.managedSource", "apps.field.sha256", "apps.field.required", "apps.field.removable", "apps.field.disableable", "apps.field.replaceable", "apps.yes", "apps.no", "apps.diagnostics.title", "apps.diagnostics.intro", "apps.diagnostics.again", "apps.diagnostics.running", "apps.diagnostics.runningText", "apps.diagnostics.blocked", "apps.diagnostics.blockedText", "apps.diagnostics.attention", "apps.diagnostics.attentionText", "apps.diagnostics.ready", "apps.diagnostics.readyText", "apps.diagnostics.failed", "apps.diagnostics.empty", "apps.diagnostics.emptyDescription", "apps.diagnostics.appId", "apps.diagnostics.check", "apps.diagnostics.finding", "apps.diagnostics.checkedAt", "apps.children", "apps.children.empty", "apps.rollback.title", "apps.rollback.warning", "apps.rollback.restore", "apps.rollback.done", "apps.uninstall.title", "apps.context.catalogInstall", "apps.source.distribution", "apps.source.deployment", "apps.source.manual", "apps.unknown", "apps.kind.app", "apps.kind.service", "apps.kind.addon", "apps.kind.bundle", "apps.kind.component", "apps.management.required", "apps.management.managed", "apps.management.admin", "apps.status.active", "apps.status.error", "apps.status.disabled", "apps.version.none", "apps.description.required", "apps.description.managed", "apps.description.manual", "apps.publisher.unknown", "apps.badge.installed", "apps.badge.update", "apps.badge.available", "apps.badge.older", "apps.badge.blocked", "apps.badge.conflict", "apps.badge.unknownVersion", "apps.notify.status", "apps.category.all", "apps.category.none", "apps.diagnostics.ok", "apps.diagnostics.error", "apps.diagnostics.hint", "apps.diagnostics.solution", "native.install.queued", "native.install.jobs", "native.install.phase", "native.install.progress", "native.install.error"});
+		await registerView("apps.discover", "section.discover", "search", "store,katalog,entdecken,installieren,store,catalog,discover,install");
+		await registerView("apps.installed", "section.installed", "app", "installiert,apps,verwalten,installed,manage");
+		await registerView("apps.components", "section.components", "components", "napp,nservice,naddon,nbundle,komponenten,components");
+		await nelvi::SetCommand("apps.refresh", tr("apps.refreshCommand"), "", "refresh", tr("apps.appName"), "Ctrl+R", true);
+		await register("apps.back", "common.back", "chevronLeft", "");
+		await register("apps.forward", "common.forward", "chevronRight", "");
+		await register("apps.enable", "apps.enable", "check", "");
+		await register("apps.disable", "apps.disable", "close", "");
+		await register("apps.uninstall", "apps.uninstall", "delete", "");
+		await register("apps.catalog.install", "apps.install", "download", "");
+		await registerContext("apps.context.enable", "apps.enable", "check", "installation");
+		await registerContext("apps.context.disable", "apps.disable", "close", "installation");
+		await registerContext("apps.context.uninstall", "apps.uninstall", "delete", "installation");
+		await registerContext("apps.context.catalog.install", "apps.context.catalogInstall", "download", "catalog");
+		await nelvi::SetCommandContext("apps.back", "", false);
+		await nelvi::SetCommandContext("apps.forward", "", false);
+		await states();
+	}
+
+	async fn register(string id, string labelKey, string icon, string keywords) {
+		await nelvi::SetCommand(id, tr(labelKey), "", icon, tr("apps.appName"), "", false);
+		if keywords != "" {
+			await nelvi::SetCommandKind(id, "action", keywords);
+		}
+	}
+
+	async fn registerView(string id, string labelKey, string icon, string keywords) {
+		await register(id, labelKey, icon, keywords);
+	}
+
+	async fn registerContext(string id, string labelKey, string icon, string kind) {
+		await nelvi::SetCommand(id, tr(labelKey), "", icon, tr("apps.appName"), "", true);
+		await nelvi::SetCommandContext(id, kind, false);
+	}
+
+	/** Which commands are usable for the open detail page. **/
+	async fn states() {
+		bool installation = screen == "installation-detail";
+		await nelvi::SetCommandState("apps.back", true, position > 0, false, false);
+		await nelvi::SetCommandState("apps.forward", true, position < len(history) - 1, false, false);
+		await nelvi::SetCommandState("apps.enable", true, installation && selected.canEnable, false, false);
+		await nelvi::SetCommandState("apps.disable", true, installation && selected.canDisable, false, false);
+		await nelvi::SetCommandState("apps.uninstall", true, installation && selected.canUninstall, false, false);
+		await nelvi::SetCommandState("apps.catalog.install", true, screen == "catalog-detail" && entry.canInstall, false, false);
+	}
+
+	async fn onLocale() {
+		await loadTexts();
+		show(screen);
+		await load();
+	}
+
+	async fn onCommand(string id) {
+		if id == "apps.discover" {
+			await open("discover");
+		}
+		if id == "apps.installed" {
+			await open("installed");
+		}
+		if id == "apps.components" {
+			await open("components");
+		}
+		if id == "apps.back" {
+			await goBack();
+		}
+		if id == "apps.forward" {
+			await goForward();
+		}
+		if id == "apps.refresh" {
+			await load();
+		}
+		if id == "apps.enable" {
+			await change(selected.id, "enable");
+		}
+		if id == "apps.disable" {
+			await change(selected.id, "disable");
+		}
+		if id == "apps.uninstall" {
+			await askUninstall(selected.id, selected.name);
+		}
+		if id == "apps.catalog.install" {
+			await installEntry(entry);
+		}
+		if id == "apps.context.enable" {
+			await change(marked, "enable");
+		}
+		if id == "apps.context.disable" {
+			await change(marked, "disable");
+		}
+		if id == "apps.context.uninstall" {
+			for int i = range installations {
+				if installations[i].id == marked {
+					await askUninstall(marked, installations[i].name);
+				}
+			}
+		}
+		if id == "apps.context.catalog.install" {
+			for int i = range catalog {
+				if catalog[i].key == marked {
+					await installEntry(catalog[i]);
+				}
+			}
+		}
+	}
+
+	async fn onArtifacts() {
+		await loadInstalled();
+	}
+
+	async fn onRepositories() {
+		await loadRepositories();
+	}
+
+	async fn onJobs() {
+		await loadJobs();
+	}
+
+	async fn fail(string message) {
+		await nelvi::Notify(message, "error");
+	}
+
+	fn show(string name) {
+		screen = name;
+		root = name;
+		if name == "catalog-detail" {
+			root = "discover";
+		}
+		if name == "installation-detail" {
+			root = "installed";
+		}
+		sectionTitle = tr(strings::Join(string[]{"section.", name}, ""));
+		searchVisible = name == "discover" || name == "installed";
+		showFeatured = mode == "discover" && len(featured) > 0;
+		crumb = strings::Join(string[]{"Apps  ›  ", sectionTitle}, "");
+	}
+
+	async fn open(string name) {
+		if history[position] != name {
+			string[] next = string[]{};
+			for int i = range history {
+				if i <= position {
+					next = append(next, history[i]);
+				}
+			}
+			history = append(next, name);
+			position = len(history) - 1;
+		}
+		show(name);
+		await states();
+	}
+
+	async fn goBack() {
+		if position > 0 {
+			position = position - 1;
+			show(history[position]);
+			await states();
+		}
+	}
+
+	async fn goForward() {
+		if position < len(history) - 1 {
+			position = position + 1;
+			show(history[position]);
+			await states();
+		}
+	}
+
+	async fn goDiscover() {
+		await open("discover");
+	}
+
+	async fn goInstalled() {
+		await open("installed");
+	}
+
+	async fn goComponents() {
+		await open("components");
+	}
+
+	fn modeDiscover() {
+		mode = "discover";
+		show(screen);
+	}
+
+	fn modeList() {
+		mode = "list";
+		show(screen);
+	}
+
+	fn modeTiles() {
+		mode = "tiles";
+		show(screen);
+	}
+
+	async fn setQuery(string value) {
+		query = value;
+		await filterRows();
+	}
+
+	fn found(string text) bool {
+		return query == "" || strings::Contains(strings::ToLower(text), strings::ToLower(query));
+	}
+
+	/** The rows the category and the search text leave visible. **/
+	async fn filterRows() {
+		CatalogRow[] items = CatalogRow[]{};
+		CatalogRow[] apps = CatalogRow[]{};
+		for int i = range catalog {
+			CatalogRow row = catalog[i];
+			bool member = category == "";
+			for int j = range row.categories {
+				if row.categories[j] == category {
+					member = true;
+				}
+			}
+			if member {
+				if found(strings::Join(string[]{row.name, row.publisher, row.kindLabel, row.description, row.categoryLabel}, "\n")) {
+					items = append(items, row);
+				}
+				if row.kind == "app" && len(apps) < 4 {
+					apps = append(apps, row);
+				}
+			}
+		}
+		catalogShown = items;
+		featured = apps;
+		showFeatured = mode == "discover" && len(apps) > 0;
+		AppRow[] shown = AppRow[]{};
+		for int i = range installations {
+			AppRow row = installations[i];
+			if row.artifactKind == "app" && found(strings::Join(string[]{row.name, row.meta, row.statusLabel}, "\n")) {
+				shown = append(shown, row);
+			}
+		}
+		installedShown = shown;
+		await updateCounts();
+	}
+
+	async fn updateCounts() {
+		int available = 0;
+		for int i = range catalog {
+			bool member = category == "";
+			for int j = range catalog[i].categories {
+				if catalog[i].categories[j] == category {
+					member = true;
+				}
+			}
+			if member {
+				available = available + 1;
+			}
+		}
+		string params = strings::Join(string[]{"{\"installed\":", convert::IntToString(len(installations)), ",\"available\":", convert::IntToString(available), "}"}, "");
+		counts = await nelvi::Translate("apps.statusbar", params);
+	}
+
+	async fn load() {
+		busy = true;
+		await loadInstalled();
+		await loadRepositories();
+		await loadJobs();
+		busy = false;
+	}
+
+	fn yesNo(bool value) string {
+		if value {
+			return tr("apps.yes");
+		}
+		return tr("apps.no");
+	}
+
+	fn kindLabel(string kind) string {
+		if kind == "app" {
+			return tr("apps.kind.app");
+		}
+		if kind == "service" {
+			return tr("apps.kind.service");
+		}
+		if kind == "addon" {
+			return tr("apps.kind.addon");
+		}
+		if kind == "bundle" {
+			return tr("apps.kind.bundle");
+		}
+		if kind == "" {
+			return tr("apps.kind.component");
+		}
+		return kind;
+	}
+
+	fn sourceLabel(string source) string {
+		if source == "distribution" {
+			return tr("apps.source.distribution");
+		}
+		if source == "deployment" {
+			return tr("apps.source.deployment");
+		}
+		if source == "manual" {
+			return tr("apps.source.manual");
+		}
+		if source == "" {
+			return tr("apps.unknown");
+		}
+		return source;
+	}
+
+	fn versionLabel(string version) string {
+		if version == "" {
+			return tr("apps.version.none");
+		}
+		return version;
+	}
+
+	fn appRow(InstallationData item) AppRow {
+		string kind = kindLabel(item.artifactKind);
+		string managed = tr("apps.management.admin");
+		string description = tr("apps.description.manual");
+		if item.managed {
+			managed = tr("apps.management.managed");
+			description = tr("apps.description.managed");
+			if item.required {
+				managed = tr("apps.management.required");
+				description = tr("apps.description.required");
+			}
+		}
+		string status = tr("apps.status.disabled");
+		string badge = tr("apps.status.disabled");
+		if item.status == "broken" {
+			status = tr("apps.status.error");
+		}
+		if item.enabled {
+			status = tr("apps.status.active");
+			badge = tr("apps.status.active");
+		}
+		string source = sourceLabel(item.sourceType);
+		return AppRow{id: item.id, name: item.name, artifactKind: item.artifactKind, version: item.version, sha256: item.sha256, kindLabel: kind, sourceLabel: source, statusLabel: status, managementLabel: managed, icon: kindIcon(item.artifactKind), meta: strings::Join(string[]{kind, source, versionLabel(item.version)}, " · "), badge: badge, description: description, rollbackVersion: item.rollbackVersion, managedSource: item.managedSource, requiredLabel: yesNo(item.required), removableLabel: yesNo(item.removable), disableableLabel: yesNo(item.disableable), replaceableLabel: yesNo(item.replaceable), enabled: item.enabled, replaceable: item.replaceable, canEnable: !item.enabled && item.disableable, canDisable: item.enabled && item.disableable, canUninstall: item.removable, canRollback: item.rollbackVersion != "" && item.replaceable && !item.managed && item.sourceType == "manual"};
+	}
+
+	async fn loadInstalled() {
+		ListInstallationsResult result, error problem = await nelvi::TryListInstallations();
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		AppRow[] rows = AppRow[]{};
+		int apps = 0;
+		int services = 0;
+		int addons = 0;
+		int bundles = 0;
+		for int i = range result.installations {
+			InstallationData item = result.installations[i];
+			rows = append(rows, appRow(item));
+			if item.artifactKind == "app" {
+				apps = apps + 1;
+			}
+			if item.artifactKind == "service" {
+				services = services + 1;
+			}
+			if item.artifactKind == "addon" {
+				addons = addons + 1;
+			}
+			if item.artifactKind == "bundle" {
+				bundles = bundles + 1;
+			}
+		}
+		installations = rows;
+		appTotal = convert::IntToString(apps);
+		serviceTotal = convert::IntToString(services);
+		addonTotal = convert::IntToString(addons);
+		bundleTotal = convert::IntToString(bundles);
+		if selected.id != "" {
+			bool still = false;
+			for int i = range rows {
+				if rows[i].id == selected.id {
+					still = true;
+				}
+			}
+			if still {
+				await select(selected.id, false);
+			} else {
+				clearSelection();
+			}
+		}
+		await buildCatalog();
+		await states();
+	}
+
+	async fn loadRepositories() {
+		ListRepositoriesResult listed, error listProblem = await nelvi::TryListRepositories();
+		if listProblem != nil {
+			await fail(errorMessage(listProblem));
+			return;
+		}
+		RepositoryCatalogResult offered, error catalogProblem = await nelvi::TryRepositoryCatalog();
+		if catalogProblem != nil {
+			await fail(errorMessage(catalogProblem));
+			return;
+		}
+		sources = listed.repositories;
+		entries = offered.entries;
+		await buildCatalog();
+		await states();
+	}
+
+	fn repositoryName(string id) string {
+		for int i = range sources {
+			if sources[i].id == id {
+				return sources[i].name;
+			}
+		}
+		if id == "" {
+			return tr("apps.unknown");
+		}
+		return id;
+	}
+
+	fn catalogRow(Entry item) CatalogRow {
+		string version = "";
+		bool existing = false;
+		bool replaceable = false;
+		bool conflict = false;
+		for int i = range installations {
+			if installations[i].id == item.id {
+				if installations[i].artifactKind == item.kind {
+					existing = true;
+					version = installations[i].version;
+					replaceable = installations[i].replaceable;
+				} else {
+					conflict = true;
+				}
+			}
+		}
+		if existing {
+			conflict = false;
+		}
+		int order = 2;
+		if existing {
+			order = compareVersions(item.version, version);
+		}
+		bool installed = existing && order == 0;
+		bool update = existing && order == 1 && replaceable;
+		bool fresh = !existing && !conflict;
+		bool blocked = existing && !installed && !update;
+		string badge = tr("apps.badge.blocked");
+		if existing && order == 2 {
+			badge = tr("apps.badge.unknownVersion");
+		}
+		if existing && order == -1 {
+			badge = tr("apps.badge.older");
+		}
+		if !existing {
+			badge = tr("apps.badge.available");
+		}
+		if conflict {
+			badge = tr("apps.badge.conflict");
+		}
+		if update {
+			badge = tr("apps.badge.update");
+		}
+		if installed {
+			badge = tr("apps.badge.installed");
+		}
+		string publisher = item.publisher;
+		if publisher == "" {
+			publisher = tr("apps.publisher.unknown");
+		}
+		string kind = kindLabel(item.kind);
+		string categoryText = strings::Join(item.categories, " · ");
+		if categoryText == "" {
+			categoryText = tr("apps.category.none");
+		}
+		return CatalogRow{id: item.id, repositoryId: item.repositoryId, key: strings::Join(string[]{item.repositoryId, item.id}, ":"), name: item.name, kind: item.kind, kindLabel: kind, icon: kindIcon(item.kind), publisher: publisher, description: item.description, iconUrl: item.iconUrl, meta: strings::Join(string[]{publisher, kind, versionLabel(item.version)}, " · "), badge: badge, version: item.version, installedVersion: version, repositoryName: repositoryName(item.repositoryId), categoryLabel: categoryText, categories: item.categories, releaseNotes: item.releaseNotes, screenshots: item.screenshots, canInstall: fresh || update, freshInstall: fresh, updateAvailable: update, installed: installed, blocked: blocked || conflict};
+	}
+
+	async fn buildCatalog() {
+		CatalogRow[] rows = CatalogRow[]{};
+		string[] names = string[]{};
+		for int i = range entries {
+			CatalogRow row = catalogRow(entries[i]);
+			rows = append(rows, row);
+			for int j = range row.categories {
+				names = insertName(names, row.categories[j]);
+			}
+		}
+		catalog = rows;
+		bool known = false;
+		CategoryRow[] options = CategoryRow[]{CategoryRow{key: "all", name: tr("apps.category.all"), value: ""}};
+		for int i = range names {
+			if names[i] == category {
+				known = true;
+			}
+			options = append(options, CategoryRow{key: strings::Join(string[]{"category:", names[i]}, ""), name: names[i], value: names[i]});
+		}
+		if !known {
+			category = "";
+		}
+		categories = options;
+		await filterRows();
+		if entry.key != "" {
+			for int i = range rows {
+				if rows[i].key == entry.key {
+					await setEntry(rows[i]);
+				}
+			}
+		}
+	}
+
+	/** Adds a name to a sorted list once. **/
+	fn insertName(string[] names, string name) string[] {
+		for int i = range names {
+			if names[i] == name {
+				return names;
+			}
+		}
+		string[] next = string[]{};
+		bool placed = false;
+		for int i = range names {
+			if !placed && nelviBefore(name, names[i]) {
+				next = append(next, name);
+				placed = true;
+			}
+			next = append(next, names[i]);
+		}
+		if !placed {
+			next = append(next, name);
+		}
+		return next;
+	}
+
+	async fn pickCategory(string value) {
+		category = value;
+		await filterRows();
+	}
+
+	async fn loadJobs() {
+		JobItemsView result, error problem = await nelvi::TryListNativeInstallJobs();
+		if problem != nil {
+			jobs = JobRow[]{};
+			return;
+		}
+		JobRow[] rows = JobRow[]{};
+		for int i = range result.items {
+			JobView job = result.items[i];
+			string installation = "";
+			if isSome(job.installationId) {
+				installation = unwrap(job.installationId);
+			}
+			string operation = "";
+			if isSome(job.operation) {
+				operation = unwrap(job.operation);
+			}
+			rows = append(rows, JobRow{id: job.id, installation: installation, operation: operation, status: job.state_, phase: job.progress.phase, progress: convert::FloatToString(job.progress.percent), problem: job.errorMessage});
+		}
+		jobs = rows;
+	}
+
+	fn clearSelection() {
+		selected = appRow(emptyInstallation());
+		selected.canEnable = false;
+		children = ComponentRow[]{};
+		clearDiagnostics();
+	}
+
+	fn emptyInstallation() InstallationData {
+		return InstallationData{deploymentProtected: false, id: "", bundleId: "", artifactKind: "", format: "", sourceType: "", version: "", name: "", sha256: "", signed: false, required: false, removable: false, disableable: false, replaceable: false, managed: false, managedSource: "", desiredState: "", mutable: false, enabled: false, status: "", error_: "", installedAt: "", updatedAt: "", rollbackVersion: "", components: Component[]{}, componentCount: 0, appCount: 0, serviceCount: 0, addonCount: 0};
+	}
+
+	fn clearDiagnostics() {
+		generation = generation + 1;
+		checking = false;
+		checkProblem = "";
+		checkStatus = "";
+		checks = CheckRow[]{};
+		checkCounts = "";
+		checkedAt = "";
+	}
+
+	/** Loads an installed component, opens its page if asked and checks it. **/
+	async fn select(string id, bool navigate) {
+		InstallationData data = emptyInstallation();
+		for int i = range installations {
+			if installations[i].id == id {
+				AppRow row = installations[i];
+				selected = row;
+			}
+		}
+		InstallationResult result, error problem = await nelvi::TryInstallation(id);
+		if problem == nil && result.installation.id != "" {
+			data = result.installation;
+			selected = appRow(data);
+		}
+		ComponentRow[] parts = ComponentRow[]{};
+		for int i = range data.components {
+			Component part = data.components[i];
+			parts = append(parts, ComponentRow{id: part.id, name: part.name, kind: part.kind, version: part.version, sha256: part.sha256});
+		}
+		children = parts;
+		if navigate {
+			await open("installation-detail");
+		}
+		await states();
+		await diagnose(id);
+	}
+
+	async fn chooseInstallation(string id) {
+		await select(id, true);
+	}
+
+	async fn diagnose(string id) {
+		generation = generation + 1;
+		int run = generation;
+		checking = true;
+		checkProblem = "";
+		checkStatus = "";
+		checks = CheckRow[]{};
+		checkCounts = "";
+		checkedAt = "";
+		DiagnoseInstallationResult result, error problem = await nelvi::TryDiagnoseInstallation(id);
+		if run != generation || selected.id != id {
+			return;
+		}
+		checking = false;
+		if problem != nil {
+			checkProblem = errorMessage(problem);
+			return;
+		}
+		NARDiagnosticReport report = result.diagnostics;
+		CheckRow[] rows = CheckRow[]{};
+		for int i = range report.checks {
+			NARDiagnosticCheck check = report.checks[i];
+			string status = tr("apps.diagnostics.hint");
+			if check.status == "pass" {
+				status = tr("apps.diagnostics.ok");
+			}
+			if check.status == "fail" {
+				status = tr("apps.diagnostics.error");
+			}
+			string description = check.detail;
+			if check.action != "" {
+				description = strings::Join(string[]{check.detail, " · ", tr("apps.diagnostics.solution"), ": ", check.action}, "");
+			}
+			rows = append(rows, CheckRow{id: check.id, status: status, owner: check.component_, title: check.title, description: description});
+		}
+		checks = rows;
+		checkStatus = report.status;
+		if checkStatus == "" {
+			checkStatus = "attention";
+		}
+		string params = strings::Join(string[]{"{\"passed\":", convert::IntToString(report.passed), ",\"failed\":", convert::IntToString(report.failed), ",\"warnings\":", convert::IntToString(report.warnings), "}"}, "");
+		checkCounts = await nelvi::Translate("apps.diagnostics.counts", params);
+		checkedAt = report.checkedAt;
+	}
+
+	async fn diagnoseAgain() {
+		if selected.id != "" {
+			await diagnose(selected.id);
+		}
+	}
+
+	async fn change(string id, string action) {
+		if id == "" {
+			return;
+		}
+		error problem = nil;
+		if action == "enable" {
+			EnableInstallationResult enabled, error failed = await nelvi::TryEnableInstallation(id);
+			problem = failed;
+		}
+		if action == "disable" {
+			DisableInstallationResult disabled, error failed = await nelvi::TryDisableInstallation(id);
+			problem = failed;
+		}
+		if action == "uninstall" {
+			UninstallInstallationResult removed, error failed = await nelvi::TryUninstallInstallation(UninstallInstallationRequest{id: id, deleteArtifacts: false});
+			problem = failed;
+		}
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		if action == "uninstall" && selected.id == id {
+			clearSelection();
+			await open("installed");
+		}
+		await loadInstalled();
+		await nelvi::Notify(tr("apps.notify.status"), "success");
+	}
+
+	async fn enableSelected() {
+		await change(selected.id, "enable");
+	}
+
+	async fn disableSelected() {
+		await change(selected.id, "disable");
+	}
+
+	async fn uninstallSelected() {
+		await askUninstall(selected.id, selected.name);
+	}
+
+	async fn askUninstall(string id, string name) {
+		if id == "" {
+			return;
+		}
+		uninstallId = id;
+		uninstallQuestion = await nelvi::Translate("apps.uninstall.question", strings::Join(string[]{"{\"name\":", quoted(name), "}"}, ""));
+		confirmUninstall = true;
+	}
+
+	fn cancelUninstall() {
+		confirmUninstall = false;
+	}
+
+	async fn uninstall() {
+		confirmUninstall = false;
+		await change(uninstallId, "uninstall");
+	}
+
+	fn askRollback() {
+		confirmRollback = true;
+	}
+
+	fn cancelRollback() {
+		confirmRollback = false;
+	}
+
+	async fn rollback() {
+		confirmRollback = false;
+		if !selected.canRollback {
+			return;
+		}
+		RollbackInstallationResult result, error problem = await nelvi::TryRollbackInstallation(RollbackInstallationRequest{id: selected.id, expectedSha256: "", expectedCurrentSha256: ""});
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		if result.nativeInstallPending {
+			await loadJobs();
+			await nelvi::Notify(tr("native.install.queued"), "info");
+			return;
+		}
+		await load();
+		await nelvi::Notify(tr("apps.rollback.done"), "success");
+	}
+
+	async fn setEntry(CatalogRow row) {
+		if pendingEntry != "" && (row.id != pendingEntry || row.repositoryId != pendingRepository) {
+			clearApproval();
+		}
+		entry = row;
+		string[] captions = string[]{};
+		for int i = range row.screenshots {
+			string params = strings::Join(string[]{"{\"name\":", quoted(row.name), ",\"index\":", convert::IntToString(i + 1), "}"}, "");
+			captions = append(captions, await nelvi::Translate("apps.screenshot.alt", params));
+		}
+		screenshotUrls = strings::Join(row.screenshots, "\n");
+		screenshotCaptions = strings::Join(captions, "\n");
+	}
+
+	async fn chooseEntry(string key) {
+		for int i = range catalog {
+			if catalog[i].key == key {
+				await setEntry(catalog[i]);
+				await open("catalog-detail");
+			}
+		}
+	}
+
+	async fn markEntry(string key) {
+		marked = key;
+		for int i = range catalog {
+			if catalog[i].key == key {
+				await markCatalog(catalog[i].canInstall);
+			}
+		}
+	}
+
+	async fn markCatalog(bool installable) {
+		await nelvi::SetCommandState("apps.context.catalog.install", installable, true, false, false);
+	}
+
+	async fn markInstallation(string id) {
+		marked = id;
+		for int i = range installations {
+			if installations[i].id == id {
+				await nelvi::SetCommandState("apps.context.enable", true, installations[i].canEnable, false, false);
+				await nelvi::SetCommandState("apps.context.disable", true, installations[i].canDisable, false, false);
+				await nelvi::SetCommandState("apps.context.uninstall", true, installations[i].canUninstall, false, false);
+			}
+		}
+	}
+
+	fn clearApproval() {
+		approval = false;
+		integrations = IntegrationRow[]{};
+		pendingEntry = "";
+		pendingRepository = "";
+		pendingSha = "";
+		pendingCurrentSha = "";
+	}
+
+	async fn finishInstall(string name) {
+		await load();
+		await nelvi::Notify(await nelvi::Translate("apps.notify.installed", strings::Join(string[]{"{\"name\":", quoted(name), "}"}, "")), "success");
+	}
+
+	async fn installEntry(CatalogRow row) {
+		if row.id == "" || row.repositoryId == "" || !row.canInstall || busy {
+			return;
+		}
+		busy = true;
+		InstallFromRepositoryResult result, error problem = await nelvi::TryInstallFromRepository(InstallFromRepositoryRequest{repositoryId: row.repositoryId, entryId: row.id, previewOAuth: true, approveOAuth: false, expectedSha256: "", expectedCurrentSha256: none(string)});
+		busy = false;
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		if result.nativeInstallPending {
+			clearApproval();
+			await loadJobs();
+			await nelvi::Notify(tr("native.install.queued"), "info");
+			return;
+		}
+		if !result.oauthApproval {
+			clearApproval();
+			await finishInstall(row.name);
+			return;
+		}
+		await setEntry(row);
+		await open("catalog-detail");
+		pendingRepository = row.repositoryId;
+		pendingEntry = row.id;
+		pendingSha = result.artifact.sha256;
+		pendingCurrentSha = result.currentSha256;
+		IntegrationRow[] rows = IntegrationRow[]{};
+		for int i = range result.artifact.components {
+			Component app = result.artifact.components[i];
+			for int j = range app.oauthIntegrations {
+				OAuthIntegration integration = app.oauthIntegrations[j];
+				rows = append(rows, IntegrationRow{appId: app.id, provider: integration.provider, scopes: strings::Join(integration.scopes, " ")});
+			}
+		}
+		integrations = rows;
+		approval = true;
+	}
+
+	async fn installShown() {
+		await installEntry(entry);
+	}
+
+	async fn approve() {
+		if pendingEntry == "" || busy {
+			return;
+		}
+		InstallFromRepositoryRequest request = InstallFromRepositoryRequest{repositoryId: pendingRepository, entryId: pendingEntry, previewOAuth: false, approveOAuth: true, expectedSha256: pendingSha, expectedCurrentSha256: some(pendingCurrentSha)};
+		string name = entry.name;
+		clearApproval();
+		busy = true;
+		InstallFromRepositoryResult result, error problem = await nelvi::TryInstallFromRepository(request);
+		busy = false;
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		if result.nativeInstallPending {
+			await loadJobs();
+			await nelvi::Notify(tr("native.install.queued"), "info");
+			return;
+		}
+		await finishInstall(name);
+	}
+
+	async fn refreshAll() {
+		await load();
+	}
+
+	viewnml {
+		<page layout="desktop" chrome="seamless" title="" description="" icon="">
+			<if when={ready}>
+				<splitView variant="desktop" sidebarWidth="244px">
+					<pane role="sidebar" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<section title={unwrap(t["apps.appName"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<SideItem label={unwrap(t["section.discover"])} icon="search" active={root == "discover"} on:click={goDiscover} />
+								<SideItem label={unwrap(t["section.installed"])} icon="app" active={root == "installed"} on:click={goInstalled} />
+							</stack>
+						</section>
+						<section title={unwrap(t["apps.management.group"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<SideItem label={unwrap(t["section.components"])} icon="components" active={root == "components"} on:click={goComponents} />
+							</stack>
+						</section>
+					</pane>
+					<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<toolbar align="between" variant="desktop">
+							<stack direction="row" gap="10" variant="">
+								<stack direction="row" gap="1" variant="navigation">
+									<IconBtn label={unwrap(t["common.back"])} icon="chevronLeft" disabled={position == 0} on:click={goBack} />
+									<IconBtn label={unwrap(t["common.forward"])} icon="chevronRight" disabled={position >= len(history) - 1} on:click={goForward} />
+								</stack>
+								<text value={sectionTitle} tone="default" />
+							</stack>
+							<stack direction="row" gap="8" variant="">
+								<IconBtn label={unwrap(t["apps.refresh"])} icon="refresh" disabled={busy} on:click={refreshAll} />
+								<if when={searchVisible}>
+									<searchField value={query} placeholder={unwrap(t["apps.search"])} variant="" on:change={setQuery} />
+								</if>
+							</stack>
+						</toolbar>
+						<stack direction="column" gap="12" variant="content-browse">
+							<if when={len(jobs) > 0}>
+								<section title={unwrap(t["native.install.jobs"])} description="" icon="" variant="group">
+									<list variant="records">
+										<for each={jobs} as="job" key={job.id}>
+											<record primary={job.installation} icon="tasks">
+												<property label={job.operation} value={job.status} tone="default" />
+												<property label={unwrap(t["native.install.phase"])} value={job.phase} tone="default" />
+												<property label={unwrap(t["native.install.progress"])} value={job.progress} tone="default" />
+												<property label={unwrap(t["native.install.error"])} value={job.problem} tone="default" />
+											</record>
+										</for>
+									</list>
+								</section>
+							</if>
+							<if when={screen == "discover"}>
+								<Banner title={unwrap(t["section.discover"])} description={unwrap(t["apps.hero.discover"])} icon="app" />
+								<stack direction="row" gap="6" variant="navigation">
+									<button label={unwrap(t["apps.view.discover"])} icon="app" tone="default" presentation="normal" active={mode == "discover"} disabled={false} busy={false} on:click={modeDiscover} />
+									<button label={unwrap(t["apps.view.list"])} icon="components" tone="default" presentation="normal" active={mode == "list"} disabled={false} busy={false} on:click={modeList} />
+									<button label={unwrap(t["apps.view.tiles"])} icon="app" tone="default" presentation="normal" active={mode == "tiles"} disabled={false} busy={false} on:click={modeTiles} />
+								</stack>
+								<if when={showFeatured}>
+									<section title={unwrap(t["apps.featured"])} description="" icon="" variant="group">
+										<tileGrid variant="store-featured" compact={false}>
+											<for each={featured} as="row" key={row.key}>
+												<CatalogTile id={row.key} name={row.name} secondary={row.publisher} description={row.description} badge={row.badge} icon={row.icon} iconUrl={row.iconUrl} variant="store-featured" contextKind="catalog" on:choose={chooseEntry} on:mark={markEntry} />
+											</for>
+										</tileGrid>
+									</section>
+								</if>
+								<if when={mode == "discover"}>
+									<section title={unwrap(t["apps.categories"])} description="" icon="" variant="group">
+										<tileGrid variant="categories" compact={false}>
+											<for each={categories} as="row" key={row.key}>
+												<CategoryTile name={row.name} value={row.value} selected={category == row.value} on:choose={pickCategory} />
+											</for>
+										</tileGrid>
+									</section>
+									<section title={unwrap(t["apps.all"])} description="" icon="" variant="group">
+										<if when={len(catalogShown) > 0}>
+											<tileGrid variant="store" compact={false}>
+												<for each={catalogShown} as="row" key={row.key}>
+													<CatalogTile id={row.key} name={row.name} secondary={row.meta} description={row.description} badge={row.badge} icon={row.icon} iconUrl={row.iconUrl} variant="store" contextKind="catalog" on:choose={chooseEntry} on:mark={markEntry} />
+												</for>
+											</tileGrid>
+										</if>
+										<if when={len(catalogShown) == 0}>
+											<empty title={unwrap(t["apps.empty.found"])} description={unwrap(t["apps.empty.search"])} icon="app" />
+										</if>
+									</section>
+								</if>
+								<if when={mode == "list"}>
+									<section title={unwrap(t["apps.allList"])} description="" icon="" variant="group">
+										<if when={len(catalogShown) > 0}>
+											<tileGrid variant="store" compact={false}>
+												<for each={catalogShown} as="row" key={row.key}>
+													<CatalogTile id={row.key} name={row.name} secondary={row.meta} description={row.description} badge={row.badge} icon={row.icon} iconUrl={row.iconUrl} variant="store" contextKind="catalog" on:choose={chooseEntry} on:mark={markEntry} />
+												</for>
+											</tileGrid>
+										</if>
+										<if when={len(catalogShown) == 0}>
+											<empty title={unwrap(t["apps.empty.found"])} description="" icon="app" />
+										</if>
+									</section>
+								</if>
+								<if when={mode == "tiles"}>
+									<section title={unwrap(t["apps.allTiles"])} description="" icon="" variant="group">
+										<if when={len(catalogShown) > 0}>
+											<tileGrid variant="store-tiles" compact={false}>
+												<for each={catalogShown} as="row" key={row.key}>
+													<CatalogTile id={row.key} name={row.name} secondary={row.publisher} description={row.description} badge={row.badge} icon={row.icon} iconUrl={row.iconUrl} variant="store-tiles" contextKind="catalog" on:choose={chooseEntry} on:mark={markEntry} />
+												</for>
+											</tileGrid>
+										</if>
+										<if when={len(catalogShown) == 0}>
+											<empty title={unwrap(t["apps.empty.found"])} description="" icon="app" />
+										</if>
+									</section>
+								</if>
+							</if>
+							<if when={screen == "installed"}>
+								<Banner title={unwrap(t["apps.installed.title"])} description={unwrap(t["apps.installed.description"])} icon="app" />
+								<section title="" description="" icon="" variant="group">
+									<if when={len(installedShown) > 0}>
+										<tileGrid variant="store" compact={false}>
+											<for each={installedShown} as="row" key={row.id}>
+												<CatalogTile id={row.id} name={row.name} secondary={row.meta} description={row.description} badge={row.badge} icon={row.icon} iconUrl="" variant="store" contextKind="installation" on:choose={chooseInstallation} on:mark={markInstallation} />
+											</for>
+										</tileGrid>
+									</if>
+									<if when={len(installedShown) == 0}>
+										<empty title={unwrap(t["apps.installed.empty"])} description={unwrap(t["apps.installed.emptyDescription"])} icon="app" />
+									</if>
+								</section>
+							</if>
+							<if when={screen == "components"}>
+								<Banner title={unwrap(t["section.components"])} description={unwrap(t["apps.components.description"])} icon="components" />
+								<section title="" description="" icon="" variant="group">
+									<status label={unwrap(t["apps.nar.title"])} value={unwrap(t["apps.nar.text"])} tone="default" />
+								</section>
+								<section title={unwrap(t["apps.overview"])} description="" icon="" variant="group">
+									<stack direction="row" gap="8" variant="">
+										<status label={unwrap(t["apps.total.apps"])} value={appTotal} tone="default" />
+										<status label={unwrap(t["apps.total.services"])} value={serviceTotal} tone="default" />
+										<status label={unwrap(t["apps.total.addons"])} value={addonTotal} tone="default" />
+										<status label={unwrap(t["apps.total.bundles"])} value={bundleTotal} tone="default" />
+									</stack>
+								</section>
+								<section title={unwrap(t["apps.nar.installed"])} description="" icon="" variant="group">
+									<if when={len(installations) > 0}>
+										<list variant="records">
+											<for each={installations} as="row" key={row.id}>
+												<InstallationRecord id={row.id} name={row.name} typeLabel={unwrap(t["apps.field.type"])} kind={row.artifactKind} versionLabel={unwrap(t["apps.field.version"])} version={row.version} originLabel={unwrap(t["apps.field.origin"])} origin={row.sourceLabel} statusLabel={unwrap(t["apps.field.status"])} status={row.statusLabel} detailsLabel={unwrap(t["section.catalog-detail"])} on:choose={chooseInstallation} />
+											</for>
+										</list>
+									</if>
+									<if when={len(installations) == 0}>
+										<empty title={unwrap(t["apps.nar.empty"])} description="" icon="components" />
+									</if>
+								</section>
+							</if>
+							<if when={screen == "catalog-detail"}>
+								<Banner title={unwrap(t["section.catalog-detail"])} description={unwrap(t["apps.detail.description"])} icon="app" />
+								<section title="" description="" icon="" variant="group">
+									<heading value={entry.name} level={1} />
+									<text value={entry.publisher} tone="muted" />
+									<text value={entry.description} tone="default" />
+									<if when={screenshotUrls != ""}>
+										<section title={unwrap(t["apps.screenshots"])} description="" icon="" variant="group">
+											<mediaStrip urls={screenshotUrls} captions={screenshotCaptions} />
+										</section>
+									</if>
+									<section title={unwrap(t["apps.information"])} description="" icon="" variant="group">
+										<propertyList variant="rows">
+											<property label={unwrap(t["apps.publisher"])} value={entry.publisher} tone="default" />
+											<property label={unwrap(t["apps.field.version"])} value={entry.version} tone="default" />
+											<if when={entry.installedVersion != ""}>
+												<property label={unwrap(t["apps.installedVersion"])} value={entry.installedVersion} tone="default" />
+											</if>
+											<property label={unwrap(t["apps.field.type"])} value={entry.kindLabel} tone="default" />
+											<property label={unwrap(t["apps.repository"])} value={entry.repositoryName} tone="default" />
+											<property label={unwrap(t["apps.categories"])} value={entry.categoryLabel} tone="default" />
+											<property label={unwrap(t["apps.field.status"])} value={entry.badge} tone="default" />
+										</propertyList>
+									</section>
+									<if when={entry.releaseNotes != ""}>
+										<section title={unwrap(t["apps.releaseNotes"])} description="" icon="" variant="group">
+											<text value={entry.releaseNotes} tone="default" />
+										</section>
+									</if>
+									<if when={approval}>
+										<section title={unwrap(t["apps.oauth.title"])} description="" icon="" variant="group">
+											<if when={len(integrations) > 0}>
+												<list variant="records">
+													<for each={integrations} as="row" key={row.appId}>
+														<record primary={row.appId} icon="file">
+															<property label={unwrap(t["apps.oauth.provider"])} value={row.provider} tone="default" />
+															<property label={unwrap(t["apps.oauth.scopes"])} value={row.scopes} tone="default" />
+														</record>
+													</for>
+												</list>
+											</if>
+											<if when={len(integrations) == 0}>
+												<empty title={unwrap(t["apps.oauth.empty"])} description="" icon="file" />
+											</if>
+											<toolbar align="end" variant="">
+												<Btn label={unwrap(t["common.cancel"])} icon="" tone="default" busy={false} disabled={busy} on:click={clearApproval} />
+												<Btn label={unwrap(t["apps.oauth.approve"])} icon="" tone="primary" busy={busy} disabled={false} on:click={approve} />
+											</toolbar>
+										</section>
+									</if>
+									<toolbar align="end" variant="">
+										<if when={entry.freshInstall}>
+											<Btn label={unwrap(t["apps.install"])} icon="download" tone="primary" busy={busy} disabled={false} on:click={installShown} />
+										</if>
+										<if when={entry.updateAvailable}>
+											<Btn label={unwrap(t["apps.update"])} icon="refresh" tone="primary" busy={busy} disabled={false} on:click={installShown} />
+										</if>
+									</toolbar>
+									<if when={entry.blocked}>
+										<status label={unwrap(t["apps.blocked.title"])} value={unwrap(t["apps.blocked.text"])} tone="warning" />
+									</if>
+									<if when={entry.installed}>
+										<status label={unwrap(t["apps.already.title"])} value={unwrap(t["apps.already.text"])} tone="success" />
+									</if>
+								</section>
+							</if>
+							<if when={screen == "installation-detail"}>
+								<Banner title={unwrap(t["section.installation-detail"])} description={unwrap(t["apps.installation.description"])} icon="components" />
+								<section title="" description="" icon="" variant="group">
+									<heading value={selected.name} level={1} />
+									<text value={selected.description} tone="muted" />
+									<propertyList variant="rows">
+										<property label={unwrap(t["apps.field.status"])} value={selected.statusLabel} tone="default" />
+										<property label={unwrap(t["apps.field.version"])} value={selected.version} tone="default" />
+										<property label={unwrap(t["apps.rollbackAvailable"])} value={selected.rollbackVersion} tone="default" />
+										<property label={unwrap(t["apps.field.type"])} value={selected.kindLabel} tone="default" />
+										<property label={unwrap(t["apps.field.origin"])} value={selected.sourceLabel} tone="default" />
+										<property label={unwrap(t["apps.field.management"])} value={selected.managementLabel} tone="default" />
+									</propertyList>
+									<toolbar align="end" variant="">
+										<if when={selected.canEnable}>
+											<Btn label={unwrap(t["apps.enable"])} icon="check" tone="default" busy={false} disabled={false} on:click={enableSelected} />
+										</if>
+										<if when={selected.canDisable}>
+											<Btn label={unwrap(t["apps.disable"])} icon="close" tone="default" busy={false} disabled={false} on:click={disableSelected} />
+										</if>
+										<if when={selected.canRollback}>
+											<Btn label={unwrap(t["apps.previous"])} icon="refresh" tone="default" busy={false} disabled={false} on:click={askRollback} />
+										</if>
+										<if when={selected.canUninstall}>
+											<Btn label={unwrap(t["apps.uninstall"])} icon="delete" tone="danger" busy={false} disabled={false} on:click={uninstallSelected} />
+										</if>
+									</toolbar>
+								</section>
+								<section title={unwrap(t["apps.technical"])} description="" icon="" variant="group">
+									<propertyList variant="rows">
+										<property label={unwrap(t["apps.field.id"])} value={selected.id} tone="default" />
+										<property label={unwrap(t["apps.field.managedSource"])} value={selected.managedSource} tone="default" />
+										<property label={unwrap(t["apps.field.sha256"])} value={selected.sha256} tone="default" />
+										<property label={unwrap(t["apps.field.required"])} value={selected.requiredLabel} tone="default" />
+										<property label={unwrap(t["apps.field.removable"])} value={selected.removableLabel} tone="default" />
+										<property label={unwrap(t["apps.field.disableable"])} value={selected.disableableLabel} tone="default" />
+										<property label={unwrap(t["apps.field.replaceable"])} value={selected.replaceableLabel} tone="default" />
+									</propertyList>
+								</section>
+								<section title={unwrap(t["apps.diagnostics.title"])} description="" icon="" variant="group">
+									<text value={unwrap(t["apps.diagnostics.intro"])} tone="muted" />
+									<toolbar align="between" variant="">
+										<text value={checkCounts} tone="default" />
+										<Btn label={unwrap(t["apps.diagnostics.again"])} icon="refresh" tone="default" busy={checking} disabled={false} on:click={diagnoseAgain} />
+									</toolbar>
+									<if when={checking}>
+										<status label={unwrap(t["apps.diagnostics.running"])} value={unwrap(t["apps.diagnostics.runningText"])} tone="default" />
+									</if>
+									<if when={checkStatus == "blocked"}>
+										<status label={unwrap(t["apps.diagnostics.blocked"])} value={unwrap(t["apps.diagnostics.blockedText"])} tone="danger" />
+									</if>
+									<if when={checkStatus == "attention"}>
+										<status label={unwrap(t["apps.diagnostics.attention"])} value={unwrap(t["apps.diagnostics.attentionText"])} tone="warning" />
+									</if>
+									<if when={checkStatus == "ready"}>
+										<status label={unwrap(t["apps.diagnostics.ready"])} value={unwrap(t["apps.diagnostics.readyText"])} tone="success" />
+									</if>
+									<if when={checkProblem != ""}>
+										<status label={unwrap(t["apps.diagnostics.failed"])} value={checkProblem} tone="danger" />
+									</if>
+									<if when={len(checks) > 0}>
+										<list variant="records">
+											<for each={checks} as="row" key={row.id}>
+												<record primary={row.status} icon="file">
+													<property label={unwrap(t["apps.diagnostics.appId"])} value={row.owner} tone="default" />
+													<property label={unwrap(t["apps.diagnostics.check"])} value={row.title} tone="default" />
+													<property label={unwrap(t["apps.diagnostics.finding"])} value={row.description} tone="default" />
+												</record>
+											</for>
+										</list>
+									</if>
+									<if when={len(checks) == 0}>
+										<empty title={unwrap(t["apps.diagnostics.empty"])} description={unwrap(t["apps.diagnostics.emptyDescription"])} icon="file" />
+									</if>
+									<stack direction="row" gap="1" variant="">
+										<text value={unwrap(t["apps.diagnostics.checkedAt"])} tone="muted" />
+										<text value={checkedAt} tone="muted" />
+									</stack>
+								</section>
+								<section title={unwrap(t["apps.children"])} description="" icon="" variant="group">
+									<if when={len(children) > 0}>
+										<list variant="records">
+											<for each={children} as="row" key={row.id}>
+												<record primary={row.name} icon="file">
+													<property label={unwrap(t["apps.field.type"])} value={row.kind} tone="default" />
+													<property label={unwrap(t["apps.field.id"])} value={row.id} tone="default" />
+													<property label={unwrap(t["apps.field.version"])} value={row.version} tone="default" />
+													<property label={unwrap(t["apps.field.sha256"])} value={row.sha256} tone="default" />
+												</record>
+											</for>
+										</list>
+									</if>
+									<if when={len(children) == 0}>
+										<empty title={unwrap(t["apps.children.empty"])} description="" icon="file" />
+									</if>
+								</section>
+							</if>
+						</stack>
+						<section title="" description="" icon="" variant="statusbar">
+							<text value={crumb} tone="muted" />
+							<text value={counts} tone="muted" />
+						</section>
+					</pane>
+				</splitView>
+				<ConfirmDialog open={confirmRollback} title={unwrap(t["apps.rollback.title"])} message={unwrap(t["apps.rollback.warning"])} confirmLabel={unwrap(t["apps.rollback.restore"])} cancelLabel={unwrap(t["common.cancel"])} confirmTone="primary" on:confirm={rollback} on:cancel={cancelRollback} />
+				<ConfirmDialog open={confirmUninstall} title={unwrap(t["apps.uninstall.title"])} message={uninstallQuestion} confirmLabel={unwrap(t["apps.uninstall"])} cancelLabel={unwrap(t["common.cancel"])} confirmTone="danger" on:confirm={uninstall} on:cancel={cancelUninstall} />
+			</if>
+		</page>
+	}
+}
+
+/** A catalog or installed entry. A click opens it, a right click marks it for the menu. **/
+component CatalogTile(string id, string name, string secondary, string description, string badge, string icon, string iconUrl, string variant, string contextKind) {
+	event choose(string id);
+	event mark(string id);
+	viewnml {
+		<tile primary={name} secondary={secondary} description={description} badge={badge} icon={icon} imageUrl={iconUrl} selected={false} variant={variant} contextKind={contextKind} draggable={false} dropTarget={false} acceptsDrop={false} on:click={press} on:select={point} />
+	}
+	fn press() {
+		emit choose(id);
+	}
+	fn point() {
+		emit mark(id);
+	}
+}
+
+component CategoryTile(string name, string value, bool selected) {
+	event choose(string value);
+	viewnml {
+		<tile primary={name} secondary="" description="" badge="" icon="" imageUrl="" selected={selected} variant="categories" contextKind="" draggable={false} dropTarget={false} acceptsDrop={false} on:click={press} />
+	}
+	fn press() {
+		emit choose(value);
+	}
+}
+
+component InstallationRecord(string id, string name, string typeLabel, string kind, string versionLabel, string version, string originLabel, string origin, string statusLabel, string status, string detailsLabel) {
+	event choose(string id);
+	viewnml {
+		<record primary={name} icon="file">
+			<property label={typeLabel} value={kind} tone="default" />
+			<property label={versionLabel} value={version} tone="default" />
+			<property label={originLabel} value={origin} tone="default" />
+			<property label={statusLabel} value={status} tone="default" />
+			<stack slot="actions" direction="row" gap="1" variant="">
+				<Btn label={detailsLabel} icon="info" tone="default" busy={false} disabled={false} on:click={press} />
+			</stack>
+		</record>
+	}
+	fn press() {
+		emit choose(id);
+	}
+}

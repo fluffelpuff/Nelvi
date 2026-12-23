@@ -1,0 +1,27 @@
+/* Unified app-owned chrome: shell contributes controls only. */
+.window-titlebar.is-window-frame.is-unified-window{position:absolute;z-index:25;left:0;top:0;width:var(--nelvi-integrated-sidebar-width,100%);height:54px;min-height:54px;flex-basis:auto;padding:0 14px;border:0;background:var(--nelvi-window-frame-current,var(--nelvi-window-frame));box-shadow:none;backdrop-filter:none;pointer-events:auto}
+.window-titlebar.is-window-frame.is-unified-window .window-heading,.window-titlebar.is-window-frame.is-unified-window .window-titlebar-balance{display:none}
+.window-titlebar.is-window-frame.is-unified-window .window-controls{pointer-events:auto}
+.window-titlebar.is-window-frame.is-unified-window~.window-body{height:100%;flex:1 1 auto;background:var(--nelvi-window-frame-current,var(--nelvi-window-frame))}
+@container (max-width:560px){.window-titlebar.is-window-frame.is-unified-window{width:100%}}
+
+
+/* The sidebar collapses with the WINDOW; never let a full-width transparent
+   drag header intercept the mobile toolbar's navigation/search controls. */
+@container (max-width:560px) {
+  .window-titlebar.is-window-frame.is-unified-window {
+    width:var(--nelvi-window-controls-safe-inline-start,108px);
+  }
+}
+
+/* RC12.14: unified/seamless chrome does NOT get .is-integrated-sidebar.
+   Only render the real controls over the glass when the projected page
+   actually has a navigation sidebar. No second toolbar or button overlay. */
+:host-context(.desktop):has(.nx-page.is-window-frame > .nx-split-view > .nx-pane:is(.role-sidebar,.variant-navigation)) .window-titlebar.is-window-frame.is-unified-window {
+  background:transparent;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+
+/* The same transparent shell controls overlay standard desktop sidebars. */
+:host-context(.desktop):has(.nx-page.is-desktop>.nx-split-view>.nx-pane.role-sidebar) .window-titlebar.is-unified-window{background:transparent;border-right:0;-webkit-backdrop-filter:none;backdrop-filter:none}

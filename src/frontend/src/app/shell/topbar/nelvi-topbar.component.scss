@@ -1,0 +1,245 @@
+.desktop-topbar {
+  position: relative;
+  z-index: 1300;
+  height: var(--nelvi-topbar-height);
+  border-bottom: 1px solid color-mix(in srgb,var(--nelvi-border) 68%,transparent);
+  background: color-mix(in srgb,var(--nelvi-surface) 86%,transparent);
+  box-shadow: none;
+  backdrop-filter: blur(24px) saturate(1.24);
+}
+
+
+.desktop-topbar-inner {
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(230px,1fr) auto;
+  align-items: center;
+  column-gap: 13px;
+  padding: 0 14px;
+}
+
+.start-launcher {
+  height: 44px;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px 0 11px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: transparent;
+  color: var(--nelvi-text);
+  font-size: 12px;
+  font-weight: 720;
+  cursor: default;
+}
+.start-launcher-icon { width:25px; height:25px; border-radius:8px; object-fit:contain; }
+.start-launcher:hover,.start-launcher.is-open {
+  border-color: color-mix(in srgb,var(--nelvi-border) 78%,transparent);
+  background: color-mix(in srgb,var(--nelvi-surface-raised) 88%,transparent);
+  box-shadow: 0 3px 12px rgba(20,28,42,.07);
+}
+
+.topbar-search-foundation {
+  width:44px;
+  height:44px;
+  min-width:44px;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:1px solid color-mix(in srgb,var(--nelvi-border) 72%,transparent);
+  border-radius:14px;
+  background:color-mix(in srgb,var(--nelvi-surface-raised) 62%,transparent);
+  color:var(--nelvi-text-secondary);
+  box-shadow:inset 0 1px rgba(255,255,255,.06),0 1px 2px rgba(18,25,36,.03);
+  cursor:default;
+}
+.topbar-search-foundation:hover {
+  border-color:color-mix(in srgb,var(--nelvi-accent) 28%,var(--nelvi-border));
+  background:var(--nelvi-surface-hover);
+  color:var(--nelvi-text);
+}
+
+/* RC7.21: the open-window strip sits directly on the topbar without its own glass container. */
+.topbar-task-list {
+  position: relative;
+  min-width: 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  mask-image: none;
+}
+.topbar-task-list::-webkit-scrollbar { display:none; }
+.topbar-task-empty { flex:1; min-width:8px; }
+.topbar-task {
+  position: relative;
+  flex: 0 1 196px;
+  min-width: 64px;
+  max-width: 214px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--nelvi-text-secondary);
+  cursor: default;
+  scroll-snap-align: nearest;
+}
+.topbar-task nelvi-icon { flex:0 0 auto; opacity:.88; }
+.topbar-task:hover {
+  border-color: color-mix(in srgb,var(--nelvi-border) 72%,transparent);
+  background: color-mix(in srgb,var(--nelvi-surface) 74%,transparent);
+  color: var(--nelvi-text);
+}
+.topbar-task.is-active {
+  border-color: color-mix(in srgb,var(--nelvi-accent) 26%,var(--nelvi-border));
+  background: color-mix(in srgb,var(--nelvi-accent) 10%,var(--nelvi-surface));
+  color: var(--nelvi-text);
+  box-shadow: 0 2px 8px rgba(18,25,36,.06),inset 0 1px rgba(255,255,255,.08);
+}
+.topbar-task.is-active::after {
+  content:"";
+  position:absolute;
+  left:50%;
+  bottom:2px;
+  width:18px;
+  height:2px;
+  border-radius:99px;
+  background:var(--nelvi-accent);
+  transform:translateX(-50%);
+}
+.topbar-task.is-minimized { opacity:.58; }
+.topbar-task.is-launching{cursor:default;border-color:color-mix(in srgb,var(--nelvi-accent) 18%,var(--nelvi-border));background:color-mix(in srgb,var(--nelvi-accent) 6%,var(--nelvi-surface));color:var(--nelvi-text)}
+.topbar-task.is-launching::after{content:"";position:absolute;left:50%;bottom:2px;width:4px;height:4px;border-radius:50%;background:var(--nelvi-accent);transform:translateX(-50%);animation:nelvi-launch-dot .9s ease-in-out infinite}
+.topbar-task.is-launching nelvi-icon{animation:nelvi-app-launch-bounce .68s cubic-bezier(.3,.75,.35,1) infinite;transform-origin:50% 100%}
+@keyframes nelvi-app-launch-bounce{0%,100%{transform:translateY(0) scale(1)}42%{transform:translateY(-7px) scale(1.04)}62%{transform:translateY(1px) scale(.98)}}
+@keyframes nelvi-launch-dot{0%,100%{opacity:.35;transform:translateX(-50%) scale(.75)}50%{opacity:1;transform:translateX(-50%) scale(1.15)}}
+.topbar-task span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:650; }
+
+/* Anchor the notification popover to the complete topbar height (like the Start Menu),
+   not the 40px bell button. The bell remains vertically centered. */
+.topbar-notifications { display:flex; align-items:center; height:100%; }
+
+.topbar-system-area {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 4px;
+  border:1px solid color-mix(in srgb,var(--nelvi-border) 64%,transparent);
+  border-radius:16px;
+  background:color-mix(in srgb,var(--nelvi-surface-raised) 48%,transparent);
+  box-shadow:inset 0 1px rgba(255,255,255,.06);
+}
+.topbar-icon-button {
+  position:relative;
+  width:40px;
+  height:40px;
+  min-width:var(--nelvi-hit-target);
+  min-height:var(--nelvi-hit-target);
+  display:grid;
+  place-items:center;
+  border:1px solid transparent;
+  border-radius:12px;
+  background:transparent;
+  color:var(--nelvi-text-secondary);
+  cursor:default;
+}
+.topbar-icon-button:disabled { opacity:.38; cursor:default; }
+.topbar-icon-button:hover,.topbar-icon-button.is-active {
+  border-color:color-mix(in srgb,var(--nelvi-border) 72%,transparent);
+  background:color-mix(in srgb,var(--nelvi-surface) 78%,transparent);
+  color:var(--nelvi-text);
+}
+.topbar-badge { position:absolute; right:-2px; top:-2px; min-width:16px; height:16px; padding:0 4px; display:grid; place-items:center; border:2px solid var(--nelvi-surface); border-radius:99px; background:var(--nelvi-danger); color:white; font-size:12px; }
+.topbar-popover-host { position:relative; }
+
+
+
+
+
+.start-launcher,.topbar-search-foundation,.topbar-task,.topbar-icon-button { transition:background var(--nelvi-transition-fast),border-color var(--nelvi-transition-fast),color var(--nelvi-transition-fast),box-shadow var(--nelvi-transition-fast),opacity var(--nelvi-transition-fast),transform var(--nelvi-transition-fast); }
+.start-launcher:focus-visible,.topbar-search-foundation:focus-visible,.topbar-task:focus-visible,.topbar-icon-button:focus-visible { outline:none; border-color:var(--nelvi-accent); box-shadow:0 0 0 3px var(--nelvi-focus-ring); }
+
+@media(prefers-reduced-motion:reduce){.topbar-task.is-launching nelvi-icon,.topbar-task.is-launching::after{animation:none}}
+@media(max-width:1100px) {
+  .desktop-topbar-inner { grid-template-columns:auto auto auto minmax(0,1fr) auto; column-gap:9px; padding-inline:10px; }
+  .topbar-task { flex-basis:164px; max-width:174px; }
+}
+@media(max-width:820px) {
+  .desktop-topbar-inner { grid-template-columns:auto auto auto minmax(0,1fr) auto; gap:7px; padding-inline:8px; }
+  .topbar-task-list { gap:5px; padding-inline:2px; }
+  .topbar-task { flex-basis:136px; max-width:148px; padding-inline:10px; }
+}
+@media(max-width:660px) {
+  .start-launcher span,.topbar-task span { display:none; }
+  .start-launcher { width:44px; padding:0; justify-content:center; }
+  .topbar-task { flex:0 0 42px; min-width:42px; width:42px; padding:0; justify-content:center; }
+  .topbar-task.is-active::after { width:12px; }
+  .topbar-system-area { gap:2px; padding:2px; }
+  .topbar-icon-button { width:40px; }
+}
+@media(max-width:560px) {
+  .topbar-popover { position:fixed; left:auto; right:8px; top:calc(var(--nelvi-topbar-height) + 8px); width:min(300px,calc(100vw - 16px)); max-width:none; }
+}
+@media(max-width:480px) {
+  .desktop-topbar-inner { grid-template-columns:auto auto auto minmax(0,1fr) auto; gap:5px; padding-inline:6px; }
+  .topbar-search-foundation { width:40px;height:40px;min-width:40px; }
+  .topbar-task-list { border-radius:0; }
+  .topbar-system-area .topbar-icon-button:nth-last-child(1) { display:none; }
+}
+
+
+/* RC12.8: Translucent desktop topbar above the real shell wallpaper. */
+.desktop-topbar {
+  background:color-mix(in srgb,var(--nelvi-surface) 46%,transparent);
+  -webkit-backdrop-filter:blur(26px) saturate(1.16);
+  backdrop-filter:blur(26px) saturate(1.16);
+}
+/* RC12.5: Keep the product's glass material even when a browser advertises
+   reduced-transparency. This fallback had disabled BOTH the desktop bar and
+   every inset-sidebar glass surface on macOS. Forced-colors still gets a
+   solid, readable material. A future user-facing Nelvi accessibility switch
+   can explicitly opt back into opaque chrome. */
+@media (forced-colors:active) {
+  .desktop-topbar {
+    background:var(--nelvi-surface);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+}
+
+
+/* Notification surface shares Start Menu material and spacing; not an unrelated dark card. */
+.topbar-popover{position:absolute;left:-10px;right:auto;top:calc(100% + 9px);width:min(328px,calc(100vw - 16px));max-height:min(400px,calc(100dvh - var(--nelvi-topbar-height) - 22px));display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;padding:0;border:1px solid color-mix(in srgb,var(--nelvi-border) 86%,transparent);border-radius:18px;background:color-mix(in srgb,var(--nelvi-surface-overlay) 97%,transparent);box-shadow:0 28px 82px rgba(11,17,28,.25),0 2px 8px rgba(11,17,28,.08);backdrop-filter:none}
+.topbar-notification{display:grid;grid-template-columns:6px minmax(0,1fr);align-items:start;gap:9px;min-width:0;padding:10px 9px;border:0;border-radius:10px;font-size:12px}
+.topbar-notification strong{display:block;margin:0 0 3px;color:var(--nelvi-text);font-weight:660;line-height:1.35}
+
+.topbar-popover-heading{flex:0 0 auto;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 14px;border-bottom:1px solid var(--nelvi-border-subtle)}
+.topbar-popover-heading strong{font-size:12px;font-weight:710}
+.topbar-popover-heading span{padding:2px 6px;border-radius:7px;background:var(--nelvi-surface-raised);color:var(--nelvi-text-secondary);font-size:11px}
+.topbar-popover-content{min-height:0;overflow-y:auto;padding:3px 7px 5px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--nelvi-text-tertiary) 35%,transparent) transparent}
+
+.topbar-notification+.topbar-notification{border-top:1px solid var(--nelvi-border-subtle);border-radius:0}
+.topbar-notification-dot{width:6px;height:6px;margin-top:5px;border-radius:50%;background:transparent}
+.topbar-notification.is-unread .topbar-notification-dot{background:var(--nelvi-accent)}
+.topbar-notification.is-unread.tone-warning .topbar-notification-dot{background:var(--nelvi-warning,#d69a45)}
+.topbar-notification.is-unread.tone-error .topbar-notification-dot{background:var(--nelvi-danger)}
+
+.topbar-notification p{margin:0;overflow-wrap:anywhere;color:var(--nelvi-text-secondary);line-height:1.45}
+.topbar-notifications-empty{min-height:42px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:8px 10px;color:var(--nelvi-text-tertiary);text-align:left}
+.topbar-notifications-empty nelvi-icon{flex:0 0 auto;opacity:.75}
+.topbar-notifications-empty p{margin:0;font-size:12px}
+@media(max-width:560px){.topbar-popover{position:fixed;left:auto;right:8px;top:calc(var(--nelvi-topbar-height) + 8px);width:min(328px,calc(100vw - 16px))}}

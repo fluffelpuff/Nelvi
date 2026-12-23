@@ -1,0 +1,21 @@
+# Optional Runtime Provider deployment overlay.
+# This file is a template, not a shipped Native Linux runtime.
+# Use it together with docker/compose.production.yml once a provider image exists.
+services:
+  runtime-provider:
+    profiles: ["runtime-provider"]
+    image: "${NELVI_RUNTIME_PROVIDER_IMAGE:?set NELVI_RUNTIME_PROVIDER_IMAGE}"
+    restart: unless-stopped
+    depends_on:
+      nelvi-core:
+        condition: service_started
+    environment:
+      NELVI_RUNTIME_CORE_URL: http://nelvi-core:8080
+      NELVI_SERVICE_TOKEN: "${NELVI_SERVICE_TOKEN:?set NELVI_SERVICE_TOKEN}"
+      NELVI_RUNTIME_PROVIDER_ENDPOINT: "${NELVI_RUNTIME_PROVIDER_ENDPOINT:-http://runtime-provider:8090}"
+      NELVI_RUNTIME_HEARTBEAT_INTERVAL: "${NELVI_RUNTIME_HEARTBEAT_INTERVAL:-10s}"
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

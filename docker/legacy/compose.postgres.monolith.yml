@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nelvi
+      POSTGRES_USER: nelvi
+      POSTGRES_PASSWORD: "${NELVI_POSTGRES_PASSWORD:?set NELVI_POSTGRES_PASSWORD}"
+    volumes:
+      - nelvi-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nelvi -d nelvi"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt:
+      - no-new-privileges:true
+
+  nelvi:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NELVI_PERSISTENCE_BACKEND: postgres
+      NELVI_POSTGRES_DSN: "postgresql://nelvi:${NELVI_POSTGRES_PASSWORD:?set NELVI_POSTGRES_PASSWORD}@postgres:5432/nelvi?sslmode=disable"
+      NELVI_POSTGRES_POOL_SIZE: "${NELVI_POSTGRES_POOL_SIZE:-8}"
+      NELVI_EVENT_BUS_BACKEND: postgres
+
+volumes:
+  nelvi-postgres:

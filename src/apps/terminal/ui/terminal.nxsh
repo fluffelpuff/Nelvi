@@ -1,0 +1,8 @@
+/** The Nelvi terminal. The Workspace runs the shell session of this window. **/
+component Main() {
+	viewnml {
+		<page layout="fill" chrome="standard" title="" description="" icon="">
+			<terminalView output="" scrollback={4000} inputEnabled={false} lineMode={false} prompt="" completions="" managed={true} />
+		</page>
+	}
+}

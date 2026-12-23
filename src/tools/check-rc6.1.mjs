@@ -1,0 +1,10 @@
+import {readFileSync,existsSync} from 'node:fs';
+const root=new URL('../../',import.meta.url);
+const read=p=>readFileSync(new URL(p,root),'utf8');
+const must=(v,m)=>{if(!v)throw new Error(m); console.log('OK ',m)};
+for(const p of ['docker/core/Dockerfile','docker/file-service/Dockerfile','docker/frontend/Dockerfile','docker/frontend/nginx.conf','compose.yml']) must(existsSync(new URL(p,root)),p);
+const c=read('compose.yml'); for(const s of ['nelvi-core:','nelvi-file-service:','nelvi-frontend:']) must(c.includes(s),`compose service ${s.slice(0,-1)}`);
+const frontendDocker=read('docker/frontend/Dockerfile'); must(frontendDocker.includes('COPY src/apps ./apps'),'frontend Docker build includes managed app sources required by runtime smoke checks');
+const n=read('docker/frontend/nginx.conf'); must(n.includes('nelvi-core:8080') && n.includes('$nelvi_core'),'frontend routes control plane by dynamic service DNS'); must(n.includes('nelvi-file-service:8081') && n.includes('$nelvi_file_service'),'frontend routes file data plane by dynamic service DNS');
+const srv=read('src/backend/internal/server/server.go'); must(srv.includes('file-service')&&srv.includes('s.fileDataHandler()'),'backend has restricted file-service role');
+console.log('\nNelvi RC6.1 CHECK OK');

@@ -1,0 +1,518 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Changes to one element by field name, and the rules its fields must follow. The Core checks the same rules again. **/
+
+fn oneOf(string value, string[] allowed) bool {
+	return contains(allowed, value);
+}
+
+fn formFieldProblem(ComposeFormField[] fields, string[] kinds) string {
+	if len(fields) < 1 || len(fields) > 12 {
+		return "A form holds one to twelve fields.";
+	}
+	string[] seen = string[]{};
+	for int i = range fields {
+		if !validFieldKey(fields[i].key) || contains(seen, fields[i].key) {
+			return "Field names start with a letter, hold only letters, digits and _, and occur once.";
+		}
+		if !plainText(fields[i].label, 80) || !oneOf(fields[i].kind, kinds) {
+			return "Every field needs a label of up to 80 characters.";
+		}
+		seen = append(seen, fields[i].key);
+	}
+	return "";
+}
+
+fn collectionProblem(ComposePublicCollection c) string {
+	if !validTypeId(c.entityType) || !plainText(c.title, 120) || !validFieldKey(c.titleField) || c.summaryField != "" && (!validFieldKey(c.summaryField) || c.summaryField == c.titleField) {
+		return "Enter a record type, a title and different fields for title and summary.";
+	}
+	if len(c.recordIds) < 1 || len(c.recordIds) > 25 {
+		return "Choose one to 25 records, one ID per line.";
+	}
+	string[] seen = string[]{};
+	for int i = range c.recordIds {
+		if !matches("^[A-Za-z0-9_-]{8,128}$", c.recordIds[i]) || contains(seen, c.recordIds[i]) {
+			return "Choose one to 25 records, one ID per line.";
+		}
+		seen = append(seen, c.recordIds[i]);
+	}
+	return "";
+}
+
+fn interactionProblem(ComposeInteraction interaction) string {
+	int count = len(interaction.items);
+	if interaction.kind == "dialog" && count != 1 {
+		return "A dialog has exactly one entry.";
+	}
+	if interaction.kind != "dialog" && (count < 2 || count > 8) {
+		return "Tabs and accordions have two to eight entries.";
+	}
+	for int i = range interaction.items {
+		if !plainText(interaction.items[i].label, 80) || !plainText(interaction.items[i].text, 2048) {
+			return "Every entry needs a label and a text.";
+		}
+	}
+	return "";
+}
+
+fn entityFormProblem(ComposeEntityForm form) string {
+	if !validTypeId(form.entityType) || !plainText(form.title, 120) {
+		return "Enter a record type and a title.";
+	}
+	return formFieldProblem(form.fields, string[]{"text", "number", "boolean"});
+}
+
+fn entityCollectionProblem(ComposeEntityCollection c) string {
+	if !validTypeId(c.entityType) || !plainText(c.title, 120) || !validFieldKey(c.titleField) || c.summaryField != "" && (!validFieldKey(c.summaryField) || c.summaryField == c.titleField) {
+		return "Enter a record type, a title and different fields for title and summary.";
+	}
+	if (c.filterField == "") != (c.filterValue == "") || c.filterField != "" && (!validFieldKey(c.filterField) || !plainText(c.filterValue, 160)) {
+		return "A filter needs a field and a value.";
+	}
+	if c.sortField != "" && !validFieldKey(c.sortField) {
+		return "Field names start with a letter, hold only letters, digits and _, and occur once.";
+	}
+	int relation = 0;
+	if c.relationType != "" {
+		relation++;
+	}
+	if c.relationField != "" {
+		relation++;
+	}
+	if c.relationTitleField != "" {
+		relation++;
+	}
+	if relation != 0 && (relation != 3 || !validTypeId(c.relationType) || !validFieldKey(c.relationField) || !validFieldKey(c.relationTitleField)) {
+		return "A relation needs a record type, a field and a title field.";
+	}
+	if isSome(c.detailAction) {
+		ComposeEntityAction action = unwrap(c.detailAction);
+		if !plainText(action.label, 80) || !validFieldKey(action.field) || !plainText(action.value, 160) {
+			return "An action needs a label, a field and a value.";
+		}
+	}
+	return "";
+}
+
+/** The rules of one element as a text key, or "" when it is complete. **/
+fn nodeProblem(ComposeNode node) string {
+	switch node.type_ {
+		case "heading", "text":
+		if node.stateKey == "" && strings::Trim(node.text) == "" {
+			return "Enter a text.";
+		}
+		if strings::Len(node.text) > 4096 || matches("[\\x00-\\x09\\x0b-\\x1f\\x7f]", node.text) {
+			return "The text is too long or holds control characters.";
+		}
+		case "button", "link", "form", "input":
+		if !plainText(node.label, 120) {
+			return "Enter a label of up to 120 characters.";
+		}
+		if (node.type_ == "link" || node.type_ == "button" && node.action == "") && !validLink(node.href) {
+			return "Enter a page path such as /contact or a complete https address.";
+		}
+		if node.type_ == "input" && node.placeholder != "" && !plainText(node.placeholder, 120) {
+			return "The placeholder is too long.";
+		}
+		case "image":
+		if !validImageUrl(node.src) {
+			return "Enter a public https address of an image.";
+		}
+		if !plainText(node.alt, 240) || node.caption != "" && !plainText(node.caption, 240) {
+			return "Describe the image in up to 240 characters.";
+		}
+		case "app":
+		if !validTypeId(node.appId) {
+			return "Choose an app.";
+		}
+		if isSome(node.entityForm) {
+			string problem = entityFormProblem(unwrap(node.entityForm));
+			if problem != "" {
+				return problem;
+			}
+		}
+		if isSome(node.entityCollection) {
+			return entityCollectionProblem(unwrap(node.entityCollection));
+		}
+		case "submission-form":
+		ComposeSubmissionForm form = unwrap(node.submissionForm);
+		if !plainText(form.title, 120) || form.submitLabel != "" && !plainText(form.submitLabel, 80) {
+			return "Enter a title for the form.";
+		}
+		return formFieldProblem(form.fields, string[]{"text", "textarea", "email", "number", "boolean"});
+		case "public-collection":
+		return collectionProblem(unwrap(node.publicCollection));
+		case "interactive":
+		return interactionProblem(unwrap(node.interaction));
+		case "fragment":
+		if len(node.overrides) > 12 {
+			return "At most 12 texts of a building block can differ per place.";
+		}
+		for string field, string value = range node.overrides {
+			if !plainText(value, 4096) || strings::EndsWith(field, ".label") && strings::Len(value) > 120 || strings::EndsWith(field, ".href") && !validLink(value) {
+				return "Enter a page path such as /contact or a complete https address.";
+			}
+		}
+		default:
+		return "";
+	}
+	return "";
+}
+
+fn blankEntityForm(map[string, string] t) ComposeEntityForm {
+	return ComposeEntityForm{entityType: "", title: say(t, "New entry"), fields: ComposeFormField[]{ComposeFormField{key: "title", label: say(t, "Title"), kind: "text", required: true}}, showList: true, allowEdit: false, allowDelete: false};
+}
+
+fn blankEntityCollection(map[string, string] t) ComposeEntityCollection {
+	return ComposeEntityCollection{entityType: "", title: say(t, "Entries"), titleField: "title", summaryField: "", layout: "cards", limit: 12, filterField: "", filterValue: "", sortField: "", sortDirection: "", relationType: "", relationField: "", relationTitleField: "", detailAction: none(ComposeEntityAction), allowDelete: false};
+}
+
+/** Changes a field list: `0.label`, `0.key`, `0.kind`, `0.required`, `0.remove` or `add`. **/
+fn setFormField(map[string, string] t, ComposeFormField[] fields, string name, string value) ComposeFormField[] {
+	if name == "add" {
+		int n = len(fields) + 1;
+		string key = fuse("field", convert::IntToString(n));
+		for int i = 0; i < len(fields); i++ {
+			if fields[i].key == key {
+				n++;
+				key = fuse("field", convert::IntToString(n));
+				i = -1;
+			}
+		}
+		return append(fields, ComposeFormField{key: key, label: say(t, "New field"), kind: "text", required: false});
+	}
+	string[] parts = strings::Split(name, ".");
+	int at = wholeNumber(parts[0], 0, len(fields) - 1, -1);
+	if at < 0 {
+		return fields;
+	}
+	ComposeFormField[] next = fields;
+	switch parts[1] {
+		case "label":
+		next[at].label = value;
+		case "key":
+		next[at].key = value;
+		case "kind":
+		next[at].kind = value;
+		case "required":
+		next[at].required = isOn(value);
+		case "remove":
+		next = append(slice(fields, 0, at), slice(fields, at + 1, len(fields))...);
+		default:
+		return fields;
+	}
+	return next;
+}
+
+fn setInteraction(map[string, string] t, ComposeInteraction interaction, string name, string value) ComposeInteraction {
+	ComposeInteraction next = interaction;
+	ComposeInteractionItem fresh = ComposeInteractionItem{label: say(t, "New entry"), text: say(t, "Content of the entry")};
+	if name == "kind" {
+		next.kind = value;
+		if value == "dialog" {
+			next.items = slice(next.items, 0, 1);
+		}
+		if value != "dialog" && len(next.items) < 2 {
+			next.items = append(next.items, fresh);
+		}
+		return next;
+	}
+	if name == "add" {
+		next.items = append(next.items, fresh);
+		return next;
+	}
+	string[] parts = strings::Split(name, ".");
+	int at = wholeNumber(parts[0], 0, len(next.items) - 1, -1);
+	if at < 0 {
+		return interaction;
+	}
+	if parts[1] == "label" {
+		next.items[at].label = value;
+	}
+	if parts[1] == "text" {
+		next.items[at].text = value;
+	}
+	if parts[1] == "remove" {
+		next.items = append(slice(interaction.items, 0, at), slice(interaction.items, at + 1, len(interaction.items))...);
+	}
+	return next;
+}
+
+fn setPublicCollection(ComposePublicCollection collection, string name, string value) ComposePublicCollection {
+	ComposePublicCollection next = collection;
+	switch name {
+		case "entityType":
+		next.entityType = value;
+		case "title":
+		next.title = value;
+		case "titleField":
+		next.titleField = value;
+		case "summaryField":
+		next.summaryField = value;
+		case "layout":
+		next.layout = value;
+		case "recordIds":
+		next.recordIds = filledLines(value);
+		default:
+		return collection;
+	}
+	return next;
+}
+
+/** The lines of a text without empty ones. **/
+fn filledLines(string value) string[] {
+	string[] found = string[]{};
+	string[] all = strings::Split(value, "\n");
+	for int i = range all {
+		if strings::Trim(all[i]) != "" {
+			found = append(found, strings::Trim(all[i]));
+		}
+	}
+	return found;
+}
+
+fn setEntityForm(map[string, string] t, ComposeEntityForm form, string name, string value) ComposeEntityForm {
+	ComposeEntityForm next = form;
+	switch name {
+		case "entityType":
+		next.entityType = value;
+		case "title":
+		next.title = value;
+		case "showList":
+		next.showList = isOn(value);
+		if !next.showList {
+			next.allowEdit = false;
+			next.allowDelete = false;
+		}
+		case "allowEdit":
+		next.allowEdit = isOn(value) && next.showList;
+		case "allowDelete":
+		next.allowDelete = isOn(value) && next.showList;
+		default:
+		next.fields = setFormField(t, form.fields, name, value);
+	}
+	return next;
+}
+
+fn setEntityCollection(map[string, string] t, ComposeEntityCollection collection, string name, string value) ComposeEntityCollection {
+	ComposeEntityCollection next = collection;
+	ComposeEntityAction action = unwrapOr(collection.detailAction, ComposeEntityAction{label: say(t, "Done"), field: "status", value: "done"});
+	switch name {
+		case "entityType":
+		next.entityType = value;
+		case "title":
+		next.title = value;
+		case "titleField":
+		next.titleField = value;
+		case "summaryField":
+		next.summaryField = value;
+		case "layout":
+		next.layout = value;
+		case "limit":
+		next.limit = wholeNumber(value, 1, 25, collection.limit);
+		case "filterField":
+		next.filterField = value;
+		case "filterValue":
+		next.filterValue = value;
+		case "sortField":
+		next.sortField = value;
+		if value == "" {
+			next.sortDirection = "";
+		}
+		case "sortDirection":
+		if next.sortField != "" {
+			next.sortDirection = value;
+		}
+		case "relationType":
+		next.relationType = value;
+		case "relationField":
+		next.relationField = value;
+		case "relationTitleField":
+		next.relationTitleField = value;
+		case "allowDelete":
+		next.allowDelete = isOn(value);
+		case "hasAction":
+		next.detailAction = none(ComposeEntityAction);
+		if isOn(value) {
+			next.detailAction = some(action);
+		}
+		case "actionLabel":
+		action.label = value;
+		next.detailAction = some(action);
+		case "actionField":
+		action.field = value;
+		next.detailAction = some(action);
+		case "actionValue":
+		action.value = value;
+		next.detailAction = some(action);
+		default:
+		return collection;
+	}
+	return next;
+}
+
+/** One field of an element changed. Groups are written `form/title`, `items/0.label`, `records/limit`. **/
+fn setNode(map[string, string] t, ComposeNode node, string name, string value) ComposeNode {
+	ComposeNode next = node;
+	string[] group = strings::Split(name, "/");
+	if len(group) == 2 {
+		switch group[0] {
+			case "form":
+			ComposeSubmissionForm form = unwrap(node.submissionForm);
+			switch group[1] {
+				case "kind":
+				form.kind = value;
+				case "title":
+				form.title = value;
+				case "submit":
+				form.submitLabel = value;
+				default:
+				form.fields = setFormField(t, form.fields, group[1], value);
+			}
+			next.submissionForm = some(form);
+			case "items":
+			next.interaction = some(setInteraction(t, unwrap(node.interaction), group[1], value));
+			case "collection":
+			next.publicCollection = some(setPublicCollection(unwrap(node.publicCollection), group[1], value));
+			case "entry":
+			next.entityForm = some(setEntityForm(t, unwrap(node.entityForm), group[1], value));
+			case "records":
+			next.entityCollection = some(setEntityCollection(t, unwrap(node.entityCollection), group[1], value));
+			case "override":
+			map[string, string] kept = map[string, string]{};
+			for string field, string old = range node.overrides {
+				if field != group[1] {
+					kept[field] = old;
+				}
+			}
+			if value != "" {
+				kept[group[1]] = value;
+			}
+			next.overrides = kept;
+			default:
+			return node;
+		}
+		return next;
+	}
+	switch name {
+		case "text":
+		next.text = strings::ReplaceAll(value, "\r", "");
+		case "label":
+		next.label = value;
+		case "href":
+		next.href = value;
+		case "level":
+		next.level = wholeNumber(value, 1, 3, node.level);
+		case "placeholder":
+		next.placeholder = value;
+		case "required":
+		next.required = isOn(value);
+		case "inputKind":
+		next.inputKind = value;
+		case "template":
+		next.template = value;
+		case "tone":
+		next.tone = value;
+		case "width":
+		next.width = value;
+		case "gap":
+		next.gap = value;
+		case "collapse":
+		next.collapse = value;
+		case "src":
+		next.src = value;
+		case "alt":
+		next.alt = value;
+		case "caption":
+		next.caption = value;
+		case "fit":
+		next.fit = value;
+		case "aspect":
+		next.aspect = value;
+		case "appId":
+		next.appId = value;
+		case "guestAllowed":
+		next.guestAllowed = isOn(value);
+		case "visitorEntry":
+		next.visitorEntry = value;
+		case "registration":
+		next.visitorRegistrationAllowed = some(isOn(value));
+		case "stateKey":
+		next.stateKey = value;
+		case "visibleWhen":
+		next.visibleWhen = value;
+		case "action":
+		next.action = value;
+		if node.type_ == "button" {
+			next.href = "";
+			if value == "" {
+				next.href = "/";
+			}
+		}
+		case "hasEntry":
+		next.entityForm = none(ComposeEntityForm);
+		if isOn(value) {
+			next.entityForm = some(blankEntityForm(t));
+		}
+		case "hasRecords":
+		next.entityCollection = none(ComposeEntityCollection);
+		if isOn(value) {
+			next.entityCollection = some(blankEntityCollection(t));
+		}
+		default:
+		return node;
+	}
+	return next;
+}
+
+/** One text of a building block that may differ per place. **/
+struct BlockText {
+	string path;
+	string label;
+	string original;
+	string value;
+}
+
+/** The texts of a building block with their path from the root: `0.text`, `1.0.label`. **/
+fn blockTexts(map[string, string] t, ComposeNode[] nodes, map[string, string] overrides) BlockText[] {
+	BlockText[] found = BlockText[]{};
+	int[] counts = int[]{};
+	string[] numbers = string[]{};
+	for int i = 1; i < len(nodes); i++ {
+		int level = nodes[i].depth - nodes[0].depth;
+		numbers = slice(numbers, 0, level - 1);
+		int position = 0;
+		if len(counts) >= level {
+			position = counts[level - 1] + 1;
+		}
+		counts = append(slice(counts, 0, level - 1), position);
+		numbers = append(numbers, convert::IntToString(position));
+		string[] names = string[]{};
+		if nodes[i].type_ == "heading" || nodes[i].type_ == "text" {
+			names = string[]{"text"};
+		}
+		if nodes[i].type_ == "button" {
+			names = string[]{"label", "href"};
+		}
+		for int n = range names {
+			string path = fuse(fuse(strings::Join(numbers, "."), "."), names[n]);
+			string original = nodes[i].text;
+			string caption = typeLabel(t, nodes[i]);
+			if names[n] == "label" {
+				original = nodes[i].label;
+			}
+			if names[n] == "href" {
+				original = nodes[i].href;
+				caption = say(t, "Link target");
+			}
+			if matches("^[0-3](\\.[0-3]){0,3}\\.", path) {
+				?string own = overrides[path];
+				found = append(found, BlockText{path: fuse("override/", path), label: caption, original: original, value: unwrapOr(own, "")});
+			}
+		}
+	}
+	return found;
+}

@@ -1,0 +1,80 @@
+{
+  "schema": "nelvi.service-source/v1",
+  "id": "org.example.documents",
+  "name": "Reference Documents Service",
+  "version": "0.1.0",
+  "publisher": "Nelvi Examples",
+  "description": "Reference service for existing bundle-scoped File Service transfers, revisions and events.",
+  "permissions": [
+    "org.example.documents.save",
+    "org.example.documents.read",
+    "org.example.documents.versions",
+    "nelvi.files.use"
+  ],
+  "files": [
+    {
+      "resource": "service.main",
+      "path": "main.mjs",
+      "source": "main.mjs"
+    },
+    {
+      "resource": "service.sdk",
+      "path": "sdk/nelvi.mjs",
+      "source": "sdk/nelvi.mjs"
+    },
+    {
+      "resource": "service.package",
+      "path": "package.json",
+      "source": "package.json"
+    },
+    {
+      "resource": "service.handler",
+      "path": "handler.mjs",
+      "source": "handler.mjs"
+    }
+  ],
+  "service": {
+    "execution": "container",
+    "runtime": "node",
+    "entry": "service.main",
+    "container": {
+      "protocol": "nelvi.service/1",
+      "networkPolicy": "core-only",
+      "apiPort": 7070,
+      "healthcheck": {
+        "kind": "process",
+        "intervalMs": 5000,
+        "timeoutMs": 1000,
+        "retries": 3
+      }
+    },
+    "apiMethods": [
+      {
+        "id": "save",
+        "permission": "org.example.documents.save"
+      },
+      {
+        "id": "read",
+        "permission": "org.example.documents.read"
+      },
+      {
+        "id": "versions",
+        "permission": "org.example.documents.versions"
+      }
+    ],
+    "configuration": [
+      {
+        "key": "max-note-bytes",
+        "type": "integer",
+        "default": 4096,
+        "description": "Maximum UTF-8 note payload in bytes"
+      }
+    ],
+    "scope": "organization",
+    "start": "automatic",
+    "restart": "always",
+    "memoryMb": 128,
+    "cpuMillis": 500,
+    "pidsLimit": 64
+  }
+}

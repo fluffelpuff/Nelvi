@@ -1,0 +1,313 @@
+{
+  "document": {
+    "Format": "nelvi.bundle",
+    "FormatVersion": 1,
+    "ID": "com.example.product",
+    "Version": "1.0.0",
+    "Metadata": {
+      "Name": "Example Product",
+      "Description": "",
+      "Publisher": "",
+      "IconResource": ""
+    },
+    "Permissions": [],
+    "Resources": null,
+    "App": null,
+    "Service": null,
+    "Addon": null,
+    "Bundle": null,
+    "Signature": null
+  },
+  "components": [
+    {
+      "document": {
+        "Format": "nelvi.addon",
+        "FormatVersion": 1,
+        "ID": "com.example.echo.addon",
+        "Version": "1.0.0",
+        "Metadata": {
+          "Name": "Example Echo Addon",
+          "Description": "",
+          "Publisher": "",
+          "IconResource": ""
+        },
+        "Permissions": [
+          "nelvi.network.request",
+          "nelvi.notifications.create"
+        ],
+        "Resources": null,
+        "App": null,
+        "Service": null,
+        "Addon": {
+          "Runtime": "php",
+          "Entry": "addon.main",
+          "Protocol": "nelvi.naddon/1",
+          "MemoryMB": 128,
+          "TimeoutMs": 30000,
+          "Commands": [
+            {
+              "ID": "echo",
+              "Handler": "echo",
+              "Permission": ""
+            }
+          ],
+          "APIs": [
+            {
+              "ID": "info",
+              "Handler": "info",
+              "Permission": "nelvi.addons.read"
+            }
+          ],
+          "Subscriptions": [
+            {
+              "Event": "com.example.product.changed",
+              "Handler": "onProductChanged"
+            }
+          ],
+          "Workers": [
+            {
+              "id": "echo",
+              "runtime": "php",
+              "entry": "worker.echo",
+              "idempotent": true,
+              "timeoutMs": 10000,
+              "retry": {
+                "maxAttempts": 2,
+                "strategy": "fixed"
+              }
+            }
+          ],
+          "Schedules": [],
+          "WorkerSubscriptions": [
+            {
+              "event": "com.example.echo.run",
+              "workerId": "echo",
+              "scope": "organization"
+            }
+          ]
+        },
+        "Bundle": null,
+        "Signature": null
+      },
+      "resources": [
+        {
+          "ID": "addon.main",
+          "Type": "php",
+          "MediaType": "application/x-httpd-php",
+          "Text": "\u003c?php\n$req = json_decode(trim(fgets(STDIN)), true, 64, JSON_THROW_ON_ERROR);\nif (($req['protocol'] ?? '') !== 'nelvi.naddon/1' || ($req['type'] ?? '') !== 'invoke') { exit(2); }\n$handler = $req['handler'] ?? '';\nif ($handler === 'echo') {\n  echo json_encode(['protocol'=\u003e'nelvi.naddon/1','type'=\u003e'result','result'=\u003e['echo'=\u003e$req['input'] ?? null,'kind'=\u003e$req['kind'] ?? null]], JSON_THROW_ON_ERROR), \"\\n\";\n  exit(0);\n}\nif ($handler === 'info') {\n  echo json_encode(['protocol'=\u003e'nelvi.naddon/1','type'=\u003e'result','result'=\u003e['addon'=\u003e'com.example.echo.addon','version'=\u003e'1.0.0']], JSON_THROW_ON_ERROR), \"\\n\";\n  exit(0);\n}\nif ($handler === 'onProductChanged') {\n  echo json_encode(['protocol'=\u003e'nelvi.naddon/1','type'=\u003e'host.call','id'=\u003e'save','method'=\u003e'data.set','params'=\u003e['key'=\u003e'last-event','value'=\u003e$req['event'] ?? null]], JSON_THROW_ON_ERROR), \"\\n\";\n  $host = json_decode(trim(fgets(STDIN)), true, 64, JSON_THROW_ON_ERROR);\n  echo json_encode(['protocol'=\u003e'nelvi.naddon/1','type'=\u003e'result','result'=\u003e['handled'=\u003etrue,'host'=\u003e$host['result'] ?? null]], JSON_THROW_ON_ERROR), \"\\n\";\n  exit(0);\n}\necho json_encode(['protocol'=\u003e'nelvi.naddon/1','type'=\u003e'result','error'=\u003e['code'=\u003e'HANDLER_NOT_FOUND','message'=\u003e'unknown handler']], JSON_THROW_ON_ERROR), \"\\n\";\n"
+        },
+        {
+          "ID": "worker.echo",
+          "Type": "php",
+          "MediaType": "application/x-httpd-php",
+          "Text": "\u003c?php\n$job = json_decode(trim(fgets(STDIN)), true, 64, JSON_THROW_ON_ERROR);\necho json_encode(['protocol'=\u003e'nelvi.worker/1','type'=\u003e'progress','progress'=\u003e['percent'=\u003e50,'phase'=\u003e'echo','message'=\u003e'Echo worker running']], JSON_THROW_ON_ERROR), \"\\n\";\necho json_encode(['protocol'=\u003e'nelvi.worker/1','type'=\u003e'result','result'=\u003e['echo'=\u003e$job['input'] ?? null]], JSON_THROW_ON_ERROR), \"\\n\";\n"
+        }
+      ]
+    },
+    {
+      "document": {
+        "Format": "nelvi.service",
+        "FormatVersion": 1,
+        "ID": "com.example.mail.sync",
+        "Version": "1.0.0",
+        "Metadata": {
+          "Name": "Example Mail Sync",
+          "Description": "Backend-only user-scoped NAR service demonstrating RC2.6 lifecycle, timers and host bridge data.",
+          "Publisher": "Nelvi Example",
+          "IconResource": ""
+        },
+        "Permissions": [
+          "nelvi.network.request",
+          "nelvi.notifications.create"
+        ],
+        "Resources": null,
+        "App": null,
+        "Service": {
+          "execution": "callback",
+          "runtime": "php",
+          "entry": "service.main",
+          "scope": "user",
+          "start": "automatic",
+          "restart": "on-failure",
+          "memoryMb": 64,
+          "callbackTimeoutMs": 5000,
+          "timers": [
+            {
+              "ID": "poll",
+              "EveryMs": 60000,
+              "Handler": "poll"
+            }
+          ],
+          "subscriptions": [
+            {
+              "Event": "nelvi.network.online",
+              "Handler": "onOnline"
+            }
+          ],
+          "workers": [
+            {
+              "id": "sync-now",
+              "runtime": "php",
+              "entry": "worker.sync",
+              "idempotent": true,
+              "timeoutMs": 60000,
+              "priority": 20,
+              "retry": {
+                "maxAttempts": 5,
+                "strategy": "exponential"
+              }
+            }
+          ],
+          "schedules": [
+            {
+              "id": "periodic-sync",
+              "workerId": "sync-now",
+              "scope": "user",
+              "everyMs": 300000
+            }
+          ],
+          "workerSubscriptions": [
+            {
+              "event": "com.example.product.sync-requested",
+              "workerId": "sync-now",
+              "scope": "user"
+            }
+          ]
+        },
+        "Addon": null,
+        "Bundle": null,
+        "Signature": null
+      },
+      "resources": [
+        {
+          "ID": "service.main",
+          "Type": "php",
+          "MediaType": "application/x-httpd-php",
+          "Text": "\u003c?php\nfunction host_call($method, $params) {\n    static $seq = 0;\n    $id = \"host-\" . (++$seq);\n    echo json_encode([\"protocol\" =\u003e \"nelvi.service/1\", \"type\" =\u003e \"host.call\", \"id\" =\u003e $id, \"method\" =\u003e $method, \"params\" =\u003e $params], JSON_UNESCAPED_SLASHES) . \"\\n\";\n    $response = json_decode(trim(fgets(STDIN)), true);\n    if (!is_array($response) || ($response[\"protocol\"] ?? \"\") !== \"nelvi.service/1\" || ($response[\"type\"] ?? \"\") !== \"host.result\" || ($response[\"id\"] ?? \"\") !== $id) {\n        throw new RuntimeException(\"invalid Nelvi host response\");\n    }\n    if (isset($response[\"error\"])) {\n        throw new RuntimeException($response[\"error\"][\"message\"] ?? \"Nelvi host call failed\");\n    }\n    return $response[\"result\"] ?? null;\n}\n\n$request = json_decode(trim(fgets(STDIN)), true);\n$callback = $request[\"callback\"] ?? \"unknown\";\nif ($callback === \"onStart\") {\n    host_call(\"data.set\", [\"key\" =\u003e \"status\", \"value\" =\u003e \"running\"]);\n} elseif ($callback === \"poll\") {\n    host_call(\"data.set\", [\"key\" =\u003e \"lastPoll\", \"value\" =\u003e gmdate(\"c\")]);\n} elseif ($callback === \"onOnline\") {\n    host_call(\"data.set\", [\"key\" =\u003e \"network\", \"value\" =\u003e \"online\"]);\n} elseif ($callback === \"onStop\") {\n    host_call(\"data.set\", [\"key\" =\u003e \"status\", \"value\" =\u003e \"stopped\"]);\n}\necho json_encode([\"protocol\" =\u003e \"nelvi.service/1\", \"type\" =\u003e \"result\", \"result\" =\u003e [\"callback\" =\u003e $callback]], JSON_UNESCAPED_SLASHES) . \"\\n\";\n?\u003e"
+        },
+        {
+          "ID": "worker.sync",
+          "Type": "php",
+          "MediaType": "application/x-httpd-php",
+          "Text": "\u003c?php\n$req = json_decode(trim(fgets(STDIN)), true);\necho json_encode([\"protocol\"=\u003e\"nelvi.worker/1\",\"type\"=\u003e\"progress\",\"progress\"=\u003e[\"percent\"=\u003e50,\"phase\"=\u003e\"sync\",\"message\"=\u003e\"Mailbox-Synchronisierung\"]]) . \"\\n\";\necho json_encode([\"protocol\"=\u003e\"nelvi.worker/1\",\"type\"=\u003e\"host.call\",\"id\"=\u003e\"1\",\"method\"=\u003e\"data.set\",\"params\"=\u003e[\"key\"=\u003e\"lastWorkerSync\",\"value\"=\u003egmdate(\"c\")]]) . \"\\n\";\n$host = json_decode(trim(fgets(STDIN)), true);\necho json_encode([\"protocol\"=\u003e\"nelvi.worker/1\",\"type\"=\u003e\"result\",\"result\"=\u003e[\"synced\"=\u003etrue,\"dataRevision\"=\u003e$host[\"result\"][\"revision\"] ?? null]]) . \"\\n\";\n?\u003e"
+        }
+      ]
+    },
+    {
+      "document": {
+        "Format": "nelvi.app",
+        "FormatVersion": 1,
+        "ID": "com.example.notes",
+        "Version": "1.0.0",
+        "Metadata": {
+          "Name": "Example Notes",
+          "Description": "RC2.5 NAR AppInstance and multi-window example",
+          "Publisher": "",
+          "IconResource": ""
+        },
+        "Permissions": [],
+        "Resources": null,
+        "App": {
+          "Type": "",
+          "Native": null,
+          "NativeInstall": null,
+          "OAuthIntegrations": null,
+          "LaunchPermission": "",
+          "GuestAccess": false,
+          "Targets": null,
+          "SingleInstance": true,
+          "Windows": [
+            {
+              "ID": "editor",
+              "Title": "Editor",
+              "UI": "ui.main",
+              "Initial": false,
+              "Singleton": false,
+              "Width": 760,
+              "Height": 560,
+              "MinWidth": 360,
+              "MinHeight": 300,
+              "Resizable": null,
+              "AllowMaximize": null,
+              "Controls": "",
+              "ResizeWidth": null,
+              "ResizeHeight": null,
+              "Fixed": null
+            },
+            {
+              "ID": "main",
+              "Title": "Example Notes",
+              "UI": "ui.main",
+              "Initial": true,
+              "Singleton": true,
+              "Width": 920,
+              "Height": 650,
+              "MinWidth": 420,
+              "MinHeight": 320,
+              "Resizable": null,
+              "AllowMaximize": null,
+              "Controls": "",
+              "ResizeWidth": null,
+              "ResizeHeight": null,
+              "Fixed": null
+            },
+            {
+              "ID": "settings",
+              "Title": "Einstellungen",
+              "UI": "ui.main",
+              "Initial": false,
+              "Singleton": true,
+              "Width": 560,
+              "Height": 440,
+              "MinWidth": 340,
+              "MinHeight": 280,
+              "Resizable": null,
+              "AllowMaximize": null,
+              "Controls": "",
+              "ResizeWidth": null,
+              "ResizeHeight": null,
+              "Fixed": null
+            }
+          ],
+          "FileAssociations": [],
+          "PickFileOnLaunch": false,
+          "ServiceDependencies": [],
+          "Workers": [
+            {
+              "id": "export",
+              "runtime": "php",
+              "entry": "worker.export",
+              "idempotent": true,
+              "timeoutMs": 30000,
+              "priority": 10,
+              "retry": {
+                "maxAttempts": 3,
+                "strategy": "exponential"
+              }
+            }
+          ],
+          "Schedules": [],
+          "WorkerSubscriptions": []
+        },
+        "Service": null,
+        "Addon": null,
+        "Bundle": null,
+        "Signature": null
+      },
+      "resources": [
+        {
+          "ID": "ui.main",
+          "Type": "nexa",
+          "MediaType": "application/vnd.nexa.nxbf",
+          "Source": "example-notes/main.nxsh"
+        },
+        {
+          "ID": "worker.export",
+          "Type": "php",
+          "MediaType": "application/x-httpd-php",
+          "Text": "\u003c?php\n$req = json_decode(trim(fgets(STDIN)), true);\necho json_encode([\"protocol\"=\u003e\"nelvi.worker/1\",\"type\"=\u003e\"progress\",\"progress\"=\u003e[\"percent\"=\u003e20,\"phase\"=\u003e\"prepare\",\"message\"=\u003e\"Export wird vorbereitet\"]]) . \"\\n\";\n$title = $req[\"input\"][\"title\"] ?? \"Untitled\";\necho json_encode([\"protocol\"=\u003e\"nelvi.worker/1\",\"type\"=\u003e\"result\",\"result\"=\u003e[\"exported\"=\u003etrue,\"title\"=\u003e$title,\"jobId\"=\u003e$req[\"context\"][\"jobId\"]]]) . \"\\n\";\n?\u003e"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+/* The class is named twice so this rule beats the longer window frame selector for the same element. */
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.nx-split-view.has-launcher-sidebar{position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:54px minmax(0,1fr);
+  width:100%;height:100%;min-width:0;min-height:0;
+  isolation:isolate;overflow:hidden;
+  background:var(--nelvi-surface-content);}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-launcher-navigation{grid-column:1;grid-row:1;display:flex;align-items:center;min-width:0;
+  padding:4px 12px;border-bottom:1px solid var(--nelvi-border-subtle);
+  background:var(--nelvi-window-frame-current,var(--nelvi-surface-chrome));}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-launcher-menu-toggle{display:inline-flex;align-items:center;gap:8px;min-height:36px;max-width:100%;
+  padding:6px 12px;border:0;border-radius:10px;background:var(--nelvi-surface-hover);
+  color:var(--nelvi-text);font:inherit;font-size:.78rem;font-weight:600;}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-launcher-menu-toggle:focus-visible{outline:2px solid var(--nelvi-accent);outline-offset:2px;}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-pane.role-content,nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > nexa-slot > nexa-node > * > .nx-pane.role-content{grid-column:1;grid-row:2;display:flex;width:100%;height:100%;min-width:0;min-height:0;
+  overflow:hidden;background:var(--nelvi-surface-content);}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-pane:is(.role-sidebar,.variant-navigation),nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > nexa-slot > nexa-node > * > .nx-pane:is(.role-sidebar,.variant-navigation){display:none;}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar.is-launcher-sidebar-open > .nx-pane:is(.role-sidebar,.variant-navigation),nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar.is-launcher-sidebar-open > nexa-slot > nexa-node > * > .nx-pane:is(.role-sidebar,.variant-navigation){position:absolute;inset-block:54px 0;inset-inline-start:0;z-index:50;
+  display:flex;flex-direction:column;
+  width:min(320px,calc(100% - 48px));height:auto;min-height:0;
+  overflow:hidden;isolation:isolate;
+  background:var(--nelvi-window-frame-current,var(--nelvi-surface-chrome));
+  border:0;border-inline-end:1px solid var(--nelvi-border);
+  box-shadow:var(--nelvi-shadow-menu);
+  -webkit-backdrop-filter:none;backdrop-filter:none;}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-pane:is(.role-sidebar,.variant-navigation)::before,nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > nexa-slot > nexa-node > * > .nx-pane:is(.role-sidebar,.variant-navigation)::before,nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-pane:is(.role-sidebar,.variant-navigation)::after,nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > nexa-slot > nexa-node > * > .nx-pane:is(.role-sidebar,.variant-navigation)::after{content:none;}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-launcher-sidebar-backdrop{position:absolute;inset:54px 0 0;z-index:40;border:0;border-radius:0;
+  background:rgba(0,0,0,.35);}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-pane:is(.role-sidebar,.variant-navigation) > .nx-sidebar-search,nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > nexa-slot > nexa-node > * > .nx-pane:is(.role-sidebar,.variant-navigation) > .nx-sidebar-search{position:relative;z-index:1;flex:0 0 auto;min-width:0;
+  padding:12px 14px 0;}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-pane:is(.role-sidebar,.variant-navigation) > .nx-sidebar-search > .nx-search-field.variant-sidebar,nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > nexa-slot > nexa-node > * > .nx-pane:is(.role-sidebar,.variant-navigation) > .nx-sidebar-search > nexa-slot > nexa-node > * > .nx-search-field.variant-sidebar{display:flex;width:100%;height:34px;min-width:0;margin:0;}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-pane:is(.role-sidebar,.variant-navigation) > .nx-pane-body,nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > nexa-slot > nexa-node > * > .nx-pane:is(.role-sidebar,.variant-navigation) > .nx-pane-body{position:relative;z-index:1;display:flex;flex-direction:column;
+  flex:1 1 auto;height:auto;min-height:0;min-width:0;
+  padding:12px 14px 24px;overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior:contain;scrollbar-width:thin;background:transparent;}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-pane.role-content > .nx-pane-body,nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > nexa-slot > nexa-node > * > .nx-pane.role-content > .nx-pane-body{min-width:0;min-height:0;}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-toolbar.variant-desktop{touch-action:pan-x;overflow-x:auto;overscroll-behavior-inline:contain;}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-search-field{min-width:0;max-width:100%}
+@media(forced-colors:active){
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar.is-launcher-sidebar-open > .nx-pane:is(.role-sidebar,.variant-navigation),nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar.is-launcher-sidebar-open > nexa-slot > nexa-node > * > .nx-pane:is(.role-sidebar,.variant-navigation){border-inline-end:1px solid CanvasText;background:Canvas;color:CanvasText}
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-launcher-sidebar-backdrop{background:Canvas}
+}
+@media(prefers-reduced-motion:reduce){
+nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > .nx-pane:is(.role-sidebar,.variant-navigation),nelvi-nexa-app.nelvi-nexa-launcher-host .nx-split-view.has-launcher-sidebar > nexa-slot > nexa-node > * > .nx-pane:is(.role-sidebar,.variant-navigation){scroll-behavior:auto}
+}

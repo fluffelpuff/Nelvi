@@ -1,0 +1,20 @@
+{
+  "preview.defaultName": "Datei",
+  "preview.title": "Vorschau",
+  "app.name": "Vorschau",
+  "app.description": "Bilder, PDF-Dokumente und Markdown-Dateien anzeigen.",
+  "app.keywords": "vorschau|bild|bilder|pdf|markdown|dokument|viewer",
+  "window.main.title": "Vorschau",
+  "preview.openFile": "Datei öffnen",
+  "preview.open": "Öffnen",
+  "preview.zoomOut": "Verkleinern",
+  "preview.zoomIn": "Vergrößern",
+  "preview.fit": "An Fenster anpassen",
+  "preview.rotateLeft": "Links drehen",
+  "preview.rotateRight": "Rechts drehen",
+  "preview.delete": "Löschen",
+  "preview.cancel": "Abbrechen",
+  "preview.deleteQuestion": "{name} wirklich löschen?",
+  "preview.emptyTitle": "Keine Datei geöffnet",
+  "preview.emptyText": "Wähle über Öffnen eine Datei aus."
+}

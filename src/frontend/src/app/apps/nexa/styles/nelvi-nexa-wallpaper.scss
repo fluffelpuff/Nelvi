@@ -1,0 +1,16 @@
+.nx-wallpaper-library{display:grid;gap:10px}
+.nx-wallpaper-tabs{display:flex;gap:6px}
+.nx-wallpaper-tabs button{min-height:34px;padding:6px 11px;border:1px solid var(--nelvi-border-subtle);border-radius:9px;background:var(--nelvi-surface);color:var(--nelvi-text);font:inherit;font-size:.75rem;font-weight:650;cursor:default}
+.nx-wallpaper-tabs button.is-selected{border-color:var(--nelvi-accent);background:color-mix(in srgb,var(--nelvi-accent) 9%,var(--nelvi-surface))}
+.nx-unsplash-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.nx-unsplash-search input{min-height:38px;padding:8px 10px;border:1px solid var(--nelvi-border);border-radius:10px;background:var(--nelvi-surface);color:var(--nelvi-text)}
+.nx-wallpaper-unavailable{grid-column:1/-1;padding:18px;border:1px dashed var(--nelvi-border);border-radius:11px;color:var(--nelvi-text-secondary);font-size:.75rem;text-align:center}
+.nx-wallpaper-grid.is-unsplash .nx-wallpaper-preview{background-color:var(--nelvi-surface-raised)}
+.nx-wallpaper-card.is-unsplash-card{padding:6px;overflow:hidden}
+.nx-unsplash-select{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;cursor:default}
+.nx-unsplash-credit{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:0 2px 1px;font-size:.75rem;font-weight:600}
+.nx-unsplash-credit a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--nelvi-text-secondary);text-decoration:none;cursor:default}
+.nx-unsplash-credit a:hover{text-decoration:underline;color:var(--nelvi-text)}
+.nx-wallpaper-group-label{font-size:.75rem;font-weight:700;color:var(--nelvi-text-secondary);padding:7px 2px 0}
+.nx-wallpaper-grid + .nx-wallpaper-group-label{margin-top:8px}
+.nx-wallpaper-preview.is-artwork,.nx-wallpaper-grid.is-unsplash .nx-wallpaper-preview{background-size:contain}

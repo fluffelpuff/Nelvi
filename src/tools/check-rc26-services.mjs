@@ -1,0 +1,17 @@
+import { existsSync, readFileSync } from 'node:fs';
+const fail=m=>{console.error(`ERROR  ${m}`);process.exit(1)};
+const ok=m=>console.log(`OK  ${m}`);
+const read=f=>readFileSync(f,'utf8');
+for(const f of ['backend/internal/serviceruntime/manager.go','backend/internal/serviceruntime/php.go','backend/internal/server/services.go','examples/nar/example-mail-sync.nservice'])if(!existsSync(f))fail(`missing RC2.6 artifact ${f}`);
+const manager=read('backend/internal/serviceruntime/manager.go');
+for(const t of ['const Protocol = "nelvi.service/1"','func (m *Manager) Reconcile(parent context.Context) error','func (m *Manager) HandleEvent','func (m *Manager) Start(','func (m *Manager) Stop(','func (m *Manager) Restart(','Scope','StateUnsupported'])if(!manager.includes(t))fail(`service manager missing ${t}`);
+const php=read('backend/internal/serviceruntime/php.go');
+for(const t of ['type PHPExecutor struct','func (e *PHPExecutor) Invoke','host.call','open_basedir=','disable_functions='])if(!php.includes(t))fail(`PHP service executor missing ${t}`);
+const bridge=read('backend/internal/server/services.go');
+for(const t of ['data.get','data.set','notification.create','events.publish','network.request','nar.services.list','nar.services.start','nar.services.stop','nar.services.restart'])if(!bridge.includes(t))fail(`service bridge/control plane missing ${t}`);
+const cfg=read('backend/internal/config/config.go');
+for(const t of ['NELVI_SERVICE_RECONCILE_INTERVAL','NELVI_SERVICE_TIMER_RESOLUTION','NELVI_SERVICE_PHP_BINARY','NELVI_SERVICE_MAX_CONCURRENT'])if(!cfg.includes(t))fail(`service config missing ${t}`);
+const docker=read('../docker/core/Dockerfile');
+for(const t of ['NELVI_SERVICE_PHP_BINARY=/usr/bin/php','NELVI_SERVICE_TEMP_DIR=/tmp/nelvi-services'])if(!docker.includes(t))fail(`Docker service runtime missing ${t}`);
+ok('NAR v1 backend service runtime, lifecycle and host bridge are present');
+console.log('\nNELVI 1.0 RC2.6 SERVICE RUNTIME CHECK OK');

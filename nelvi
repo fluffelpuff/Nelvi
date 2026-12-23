@@ -1,0 +1,74 @@
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$ROOT"
+usage() {
+  cat <<'TXT'
+Nelvi build
+
+Usage:
+  ./nelvi build <full|backend|app|all> --server-url https://nelvi.example.com [--desktop-target current|linux|windows|macos]
+
+Modes:
+  full     Backend + WebUI
+  backend  Backend only
+  app      Backend + native desktop app
+  all      Backend + WebUI + native desktop app
+TXT
+}
+[ $# -ge 1 ] || { usage; exit 2; }
+ACTION=$1; shift
+[ "$ACTION" = build ] || { usage; exit 2; }
+[ $# -ge 1 ] || { usage; exit 2; }
+MODE=$1; shift
+case "$MODE" in full|backend|app|all) ;; *) usage; exit 2;; esac
+SERVER_URL=""; TARGET=current
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --server-url) shift; SERVER_URL=${1:-} ;;
+    --server-url=*) SERVER_URL=${1#*=} ;;
+    --desktop-target) shift; TARGET=${1:-} ;;
+    --desktop-target=*) TARGET=${1#*=} ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+[ -n "$SERVER_URL" ] || { echo "ERROR: --server-url is required for every Nelvi build." >&2; exit 2; }
+command -v openssl >/dev/null 2>&1 || { echo "ERROR: openssl is required for an authorized build." >&2; exit 2; }
+NELVI_BUILD_AUTHORIZATION=$(openssl rand -hex 32)
+export NELVI_BUILD_AUTHORIZATION
+command -v docker >/dev/null 2>&1 || { echo "ERROR: Docker is required." >&2; exit 2; }
+docker compose version >/dev/null 2>&1 || { echo "ERROR: Docker Compose v2 is required." >&2; exit 2; }
+VERSION=$(cat VERSION)
+mkdir -p .nelvi dist/desktop
+# Validation and normalization happen in an ephemeral Node container so the host only needs Docker.
+NORMALIZED=$(docker run --rm node:24-alpine node -e 'const u=new URL(process.argv[1]); if(!/^https?:$/.test(u.protocol)||u.username||u.password||u.search||u.hash||(u.pathname&&u.pathname!=="/")) process.exit(2); process.stdout.write(u.origin)' "$SERVER_URL") || { echo "ERROR: --server-url must be a clean http(s) origin." >&2; exit 2; }
+cat > .nelvi/generated.env <<ENV
+NELVI_SERVER_URL=$NORMALIZED
+NELVI_PUBLIC_ORIGIN=$NORMALIZED
+NELVI_VERSION=$VERSION
+ENV
+export NELVI_SERVER_URL="$NORMALIZED" NELVI_PUBLIC_ORIGIN="$NORMALIZED" NELVI_VERSION="$VERSION"
+
+build_backend() { docker compose --env-file .nelvi/generated.env build nelvi-metrics-agent nelvi-core nelvi-file-service nelvi-docker-read-proxy; }
+build_web() { docker compose --env-file .nelvi/generated.env build nelvi-frontend; }
+build_desktop() {
+  t=$TARGET
+  if [ "$t" = current ]; then
+    case "$(uname -s)" in Linux) t=linux;; Darwin) t=macos;; MINGW*|MSYS*|CYGWIN*) t=windows;; *) echo "Cannot detect desktop target." >&2; exit 2;; esac
+  fi
+  case "$t" in
+    linux) docker compose -f compose.build.yml --env-file .nelvi/generated.env run --rm desktop-linux-builder ;;
+    windows) docker compose -f compose.build.yml --env-file .nelvi/generated.env run --rm desktop-windows-builder ;;
+    macos) NELVI_SERVER_URL="$NORMALIZED" docker/desktop/build-macos.sh ;;
+    *) echo "Unsupported --desktop-target: $t" >&2; exit 2;;
+  esac
+}
+case "$MODE" in
+  backend) build_backend ;;
+  full) build_backend; build_web ;;
+  app) build_backend; build_desktop ;;
+  all) build_backend; build_web; build_desktop ;;
+esac
+
+printf 'Nelvi %s %s ready for %s\n' "$VERSION" "$MODE" "$NORMALIZED"

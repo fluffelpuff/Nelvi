@@ -1,0 +1,726 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Everything about a website that is not a single page: images, header and footer, form submissions, publication, domains. **/
+
+component MediaRow(map[string, string] t, ComposeMediaAsset asset) {
+	event remove(string url);
+	viewnml {
+		<record primary={asset.label} icon="image">
+			<property label={unwrap(t["Image description"])} value={asset.alt} tone="default" />
+			<property label={unwrap(t["Address"])} value={asset.url} tone="default" />
+			<Btn slot="actions" label={unwrap(t["Remove"])} icon="" tone="danger" busy={false} disabled={false} on:click={drop} />
+		</record>
+	}
+	fn drop() {
+		emit remove(asset.url);
+	}
+}
+
+component MediaPage(map[string, string] t, ComposeSite site) {
+	event siteChanged(ComposeSite site);
+	state string url = "";
+	state string label = "";
+	state string alt = "";
+	state string problem = "";
+	state string target = "";
+	state bool busy = false;
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<Area title={unwrap(t["Add image"])} description={unwrap(t["Images stay where they are. Visitors load them from this address."])}>
+				<stack slot="content" direction="column" gap="8" variant="">
+					<TextInput label={unwrap(t["Image address (https)"])} value={url} placeholder="https://" kind="url" on:change={setUrl} />
+					<TextInput label={unwrap(t["Name"])} value={label} placeholder="" kind="text" on:change={setLabel} />
+					<TextInput label={unwrap(t["Image description"])} value={alt} placeholder="" kind="text" on:change={setAlt} />
+					<Notice text={problem} tone="danger" />
+					<Btn label={unwrap(t["Add image"])} icon="add" tone="primary" busy={busy} disabled={false} on:click={add} />
+				</stack>
+			</Area>
+			<if when={len(site.media) == 0}>
+				<empty title={unwrap(t["No images yet"])} description={unwrap(t["Images you add here can be chosen in the page editor."])} icon="image" />
+				<else>
+					<stack direction="column" gap="12" variant="">
+						<tileGrid variant="" compact={true}>
+							<for each={site.media} as="m" key={m.url}>
+								<tile primary={m.label} secondary={m.alt} description="" badge="" icon="image" imageUrl={m.url} selected={false} variant="" contextKind="" draggable={false} dropTarget={false} acceptsDrop={false} />
+							</for>
+						</tileGrid>
+						<list variant="">
+							<for each={site.media} as="a" key={a.url}>
+								<MediaRow t={t} asset={a} on:remove={ask} />
+							</for>
+						</list>
+					</stack>
+				</else>
+			</if>
+			<ConfirmDialog open={target != ""} title={unwrap(t["Remove image"])} message={unwrap(t["The image leaves the library. Pages that already show it keep it."])} confirmLabel={unwrap(t["Remove"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="danger" on:confirm={removeImage} on:cancel={close} />
+		</stack>
+	}
+
+	fn setUrl(string value) {
+		url = strings::Trim(value);
+	}
+	fn setLabel(string value) {
+		label = value;
+	}
+	fn setAlt(string value) {
+		alt = value;
+	}
+	fn ask(string value) {
+		target = value;
+	}
+	fn close() {
+		target = "";
+	}
+
+	async fn add() {
+		if !validImageUrl(url) {
+			problem = say(t, "Enter a public https address of an image.");
+			return;
+		}
+		if !plainText(label, 120) || !plainText(alt, 240) {
+			problem = say(t, "Enter a name and a description of the image.");
+			return;
+		}
+		if len(site.media) >= 60 {
+			problem = say(t, "The library holds at most 60 images.");
+			return;
+		}
+		for int i = range site.media {
+			if site.media[i].url == url {
+				problem = say(t, "This image is already in the library.");
+				return;
+			}
+		}
+		bool done = await keep(append(site.media, ComposeMediaAsset{url: url, alt: alt, label: label}));
+		if done {
+			url = "";
+			label = "";
+			alt = "";
+		}
+	}
+
+	async fn removeImage() {
+		ComposeMediaAsset[] kept = ComposeMediaAsset[]{};
+		for int i = range site.media {
+			if site.media[i].url != target {
+				kept = append(kept, site.media[i]);
+			}
+		}
+		target = "";
+		bool done = await keep(kept);
+	}
+
+	async fn keep(ComposeMediaAsset[] media) bool {
+		if busy {
+			return false;
+		}
+		busy = true;
+		problem = "";
+		ComposeSite result, error refused = await nelvi::TryUpdateComposeMedia(UpdateComposeMediaRequest{siteId: site.id, media: media, expectedRevision: site.revision});
+		busy = false;
+		if refused != nil {
+			problem = failure(t, refused);
+			return false;
+		}
+		emit siteChanged(result);
+		return true;
+	}
+}
+
+component LinkRow(map[string, string] t, int index, ComposeLink link, bool last) {
+	event change(int index, string title);
+	event move(int index, int by);
+	event remove(int index);
+	viewnml {
+		<stack direction="row" gap="8" variant="">
+			<TextInput label={link.path} value={link.title} placeholder="" kind="text" on:change={rename} />
+			<IconBtn label={unwrap(t["Move up"])} icon="arrowUp" disabled={index == 0} on:click={up} />
+			<IconBtn label={unwrap(t["Move down"])} icon="chevronDown" disabled={last} on:click={down} />
+			<IconBtn label={unwrap(t["Remove"])} icon="remove" disabled={false} on:click={drop} />
+		</stack>
+	}
+	fn rename(string value) {
+		emit change(index, value);
+	}
+	fn up() {
+		emit move(index, -1);
+	}
+	fn down() {
+		emit move(index, 1);
+	}
+	fn drop() {
+		emit remove(index);
+	}
+}
+
+component ChromePage(map[string, string] t, ComposeSite site, ComposePage[] pages) {
+	event siteChanged(ComposeSite site);
+	event dirtyChanged(bool dirty);
+	state ComposeSiteChrome chrome = ComposeSiteChrome{brand: "", footer: "", navigationMode: "auto", links: ComposeLink[]{}};
+	state int[] places = int[]{};
+	state string pagePaths = "";
+	state string pageNames = "";
+	state string next_ = "";
+	state string problem = "";
+	state bool dirty = false;
+	state bool busy = false;
+
+	timer after 1 {
+		take(site.chrome);
+		string[] paths = string[]{};
+		string[] names = string[]{};
+		for int i = range pages {
+			paths = append(paths, pages[i].path);
+			names = append(names, strings::Join(string[]{pages[i].title, pages[i].path}, " – "));
+		}
+		pagePaths = lines(paths);
+		pageNames = lines(names);
+	}
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<Area title={unwrap(t["Header and footer"])} description="">
+				<stack slot="content" direction="column" gap="8" variant="">
+					<TextInput label={unwrap(t["Name in the header"])} value={chrome.brand} placeholder={site.name} kind="text" on:change={setBrand} />
+					<TextInput label={unwrap(t["Text in the footer"])} value={chrome.footer} placeholder="" kind="text" on:change={setFooter} />
+				</stack>
+			</Area>
+			<Area title={unwrap(t["Navigation"])} description="">
+				<stack slot="content" direction="column" gap="8" variant="">
+					<SelectInput label={unwrap(t["Links"])} value={chrome.navigationMode} options={"auto\ncustom"} optionLabels={strings::Join(string[]{unwrap(t["All pages automatically"]), unwrap(t["Own selection"])}, "\n")} on:change={setMode} />
+					<if when={chrome.navigationMode == "custom"}>
+						<stack direction="column" gap="8" variant="">
+							<for each={places} as="i" key={i}>
+								<LinkRow t={t} index={i} link={chrome.links[i]} last={i == len(chrome.links) - 1} on:change={rename} on:move={moveLink} on:remove={removeLink} />
+							</for>
+							<SelectInput label={unwrap(t["Page"])} value={next_} options={pagePaths} optionLabels={pageNames} on:change={setNext} />
+							<Btn label={unwrap(t["Add link"])} icon="add" tone="default" busy={false} disabled={next_ == "" || len(chrome.links) >= 16} on:click={addLink} />
+						</stack>
+					</if>
+				</stack>
+			</Area>
+			<Notice text={problem} tone="danger" />
+			<stack direction="row" gap="8" variant="">
+				<Btn label={unwrap(t["Save"])} icon="save" tone="primary" busy={busy} disabled={!dirty} on:click={save} />
+				<Btn label={unwrap(t["Discard changes"])} icon="" tone="default" busy={false} disabled={!dirty || busy} on:click={undo} />
+			</stack>
+		</stack>
+	}
+
+	fn take(ComposeSiteChrome value) {
+		ComposeSiteChrome next = value;
+		if next.navigationMode == "" {
+			next.navigationMode = "auto";
+		}
+		int[] shown = countUp(len(next.links));
+		if len(shown) < len(places) {
+			places = shown;
+		}
+		chrome = next;
+		places = shown;
+		ComposeSiteChrome stored = site.chrome;
+		if stored.navigationMode == "" {
+			stored.navigationMode = "auto";
+		}
+		bool changed = next != stored;
+		if changed != dirty {
+			dirty = changed;
+			emit dirtyChanged(changed);
+		}
+	}
+
+	fn setBrand(string value) {
+		ComposeSiteChrome next = chrome;
+		next.brand = value;
+		take(next);
+	}
+	fn setFooter(string value) {
+		ComposeSiteChrome next = chrome;
+		next.footer = value;
+		take(next);
+	}
+	fn setMode(string value) {
+		if value != "" {
+			ComposeSiteChrome next = chrome;
+			next.navigationMode = value;
+			take(next);
+		}
+	}
+	fn setNext(string value) {
+		next_ = value;
+	}
+
+	fn addLink() {
+		for int i = range chrome.links {
+			if chrome.links[i].path == next_ {
+				problem = say(t, "This page is already linked.");
+				return;
+			}
+		}
+		for int i = range pages {
+			if pages[i].path == next_ {
+				ComposeSiteChrome next = chrome;
+				string title = pages[i].title;
+				if strings::Len(title) > 80 {
+					title = cut(title, 0, 80);
+				}
+				next.links = append(next.links, ComposeLink{path: next_, title: title});
+				problem = "";
+				next_ = "";
+				take(next);
+				return;
+			}
+		}
+	}
+
+	fn rename(int index, string title) {
+		ComposeSiteChrome next = chrome;
+		next.links[index].title = title;
+		take(next);
+	}
+
+	fn moveLink(int index, int by) {
+		int other = index + by;
+		if other < 0 || other >= len(chrome.links) {
+			return;
+		}
+		ComposeSiteChrome next = chrome;
+		next.links[index] = chrome.links[other];
+		next.links[other] = chrome.links[index];
+		take(next);
+	}
+
+	fn removeLink(int index) {
+		ComposeSiteChrome next = chrome;
+		next.links = append(slice(chrome.links, 0, index), slice(chrome.links, index + 1, len(chrome.links))...);
+		take(next);
+	}
+
+	fn undo() {
+		problem = "";
+		take(site.chrome);
+	}
+
+	async fn save() {
+		if busy {
+			return;
+		}
+		if chrome.brand != "" && !plainText(chrome.brand, 120) || chrome.footer != "" && !plainText(chrome.footer, 240) {
+			problem = say(t, "The name holds up to 120 and the footer up to 240 characters.");
+			return;
+		}
+		for int i = range chrome.links {
+			if !plainText(chrome.links[i].title, 80) {
+				problem = say(t, "Every link needs a title of up to 80 characters.");
+				return;
+			}
+		}
+		busy = true;
+		problem = "";
+		ComposeSite result, error refused = await nelvi::TryUpdateComposeChrome(UpdateComposeChromeRequest{siteId: site.id, chrome: chrome, expectedRevision: site.revision});
+		busy = false;
+		if refused != nil {
+			problem = failure(t, refused);
+			return;
+		}
+		dirty = false;
+		emit dirtyChanged(false);
+		emit siteChanged(result);
+		await nelvi::Notify(say(t, "Navigation and footer saved."), "success");
+	}
+}
+
+struct SubmissionValue {
+	string name;
+	string value;
+}
+
+component SubmissionsPage(map[string, string] t, ComposeSite site) {
+	state ComposeSubmission[] items = ComposeSubmission[]{};
+	state ComposeSubmission[] open_ = ComposeSubmission[]{};
+	state SubmissionValue[] values = SubmissionValue[]{};
+	state bool asking = false;
+	state bool busy = true;
+	state string problem = "";
+
+	timer after 1 {
+		await load();
+	}
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<text value={unwrap(t["Submissions can hold personal data. Delete them as soon as they are no longer needed."])} tone="muted" />
+			<stack direction="row" gap="8" variant="">
+				<Btn label={unwrap(t["Refresh"])} icon="refresh" tone="default" busy={busy} disabled={false} on:click={load} />
+			</stack>
+			<Notice text={problem} tone="danger" />
+			<if when={len(items) == 0 && !busy}>
+				<empty title={unwrap(t["No submissions"])} description={unwrap(t["Entries of the forms on this website appear here."])} icon="inbox" />
+			</if>
+			<if when={len(items) > 0}>
+				<list variant="grouped">
+					<for each={items} as="s" key={s.id}>
+						<NamedRow name={s.id} primary={s.page} secondary={s.createdAt} status={s.kind} icon="inbox" on:press={show} />
+					</for>
+				</list>
+			</if>
+			<dialog open={len(open_) == 1} title={unwrap(t["Submission"])} size="medium" closeLabel={unwrap(t["Close"])} on:close={close}>
+				<stack direction="column" gap="8" variant="">
+					<propertyList>
+						<for slot="content" each={values} as="v" key={v.name}>
+							<property label={v.name} value={v.value} tone="default" />
+						</for>
+					</propertyList>
+					<if when={asking}>
+						<status label="" value={unwrap(t["The submission is deleted permanently. Delete it?"])} tone="danger" />
+					</if>
+				</stack>
+				<Btn slot="actions" label={unwrap(t["Close"])} icon="" tone="default" busy={false} disabled={false} on:click={close} />
+				<Btn slot="actions" label={unwrap(t["Delete"])} icon="delete" tone="danger" busy={false} disabled={busy} on:click={removeItem} />
+			</dialog>
+		</stack>
+	}
+
+	async fn load() {
+		busy = true;
+		problem = "";
+		ComposeSubmissionList list, error refused = await nelvi::TryListComposeSubmissions(ListComposeSubmissionsRequest{siteId: site.id, limit: 50});
+		if refused != nil {
+			problem = failure(t, refused);
+			busy = false;
+			return;
+		}
+		ComposeSubmission[] shown = list.items;
+		for int i = range shown {
+			shown[i].createdAt = await nelvi::FormatDateTime(shown[i].createdAt);
+			shown[i].kind = kindName(shown[i].kind);
+		}
+		items = shown;
+		busy = false;
+	}
+
+	fn kindName(string kind) string {
+		switch kind {
+			case "feedback":
+			return say(t, "Feedback");
+			case "survey":
+			return say(t, "Survey");
+			default:
+			return say(t, "Contact");
+		}
+	}
+
+	fn show(string id) {
+		for int i = range items {
+			if items[i].id == id {
+				SubmissionValue[] found = SubmissionValue[]{};
+				for string name, string value = range items[i].values {
+					found = append(found, SubmissionValue{name: name, value: value});
+				}
+				values = found;
+				asking = false;
+				open_ = ComposeSubmission[]{items[i]};
+			}
+		}
+	}
+
+	fn close() {
+		open_ = ComposeSubmission[]{};
+		asking = false;
+	}
+
+	/** The first click asks, the second one deletes. **/
+	async fn removeItem() {
+		if !asking {
+			asking = true;
+			return;
+		}
+		if busy || len(open_) != 1 {
+			return;
+		}
+		string id = open_[0].id;
+		close();
+		ComposeDeleteResult done, error refused = await nelvi::TryDeleteComposeSubmission(DeleteComposeSubmissionRequest{siteId: site.id, submissionId: id});
+		if refused != nil {
+			problem = failure(t, refused);
+			return;
+		}
+		await load();
+	}
+}
+
+component PublicationRow(map[string, string] t, ComposePublication item) {
+	event restore(int revision);
+	viewnml {
+		<record primary={item.publishedAt} icon="globe">
+			<property label={unwrap(t["Version"])} value={convert::IntToString(item.revision)} tone="default" />
+			<property label={unwrap(t["Pages"])} value={convert::IntToString(item.pageCount)} tone="default" />
+			<if when={item.active}>
+				<status label="" value={unwrap(t["Public now"])} tone="success" />
+			</if>
+			<Btn slot="actions" label={unwrap(t["Publish this version"])} icon="" tone="default" busy={false} disabled={item.active} on:click={choose} />
+		</record>
+	}
+	fn choose() {
+		emit restore(item.revision);
+	}
+}
+
+component DomainRow(map[string, string] t, ComposeDomain domain) {
+	event remove(string id);
+	viewnml {
+		<record primary={domain.hostname} icon="globe">
+			<if when={domain.status == "verified"}>
+				<property label={unwrap(t["Status"])} value={unwrap(t["Ready"])} tone="success" />
+			</if>
+			<if when={domain.status != "verified"}>
+				<property label={unwrap(t["Status"])} value={unwrap(t["Waiting for verification"])} tone="warning" />
+			</if>
+			<Btn slot="actions" label={unwrap(t["Remove"])} icon="" tone="danger" busy={false} disabled={false} on:click={drop} />
+		</record>
+	}
+	fn drop() {
+		emit remove(domain.id);
+	}
+}
+
+component ManagePage(map[string, string] t, ComposeSite site, ComposePage[] pages) {
+	event siteChanged(ComposeSite site);
+	event archived();
+	state ComposePublication[] publications = ComposePublication[]{};
+	state ComposeDomain[] domains = ComposeDomain[]{};
+	state string freeIds = "";
+	state string freeNames = "";
+	state string chosen = "";
+	state int active = 0;
+	state string activeText = "";
+	state string name = "";
+	state string dialog_ = "";
+	state string target = "";
+	state int restoreRevision = 0;
+	state bool busy = false;
+	state bool ready = false;
+	state bool home = false;
+	state string problem = "";
+
+	timer after 1 {
+		name = site.name;
+		for int i = range pages {
+			if pages[i].path == "/" {
+				home = true;
+			}
+		}
+		await load();
+		ready = true;
+	}
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<if when={ready}>
+				<stack direction="column" gap="12" variant="">
+					<Notice text={problem} tone="danger" />
+					<Area title={unwrap(t["Publication"])} description={unwrap(t["Visitors always see the last published version. Drafts stay private."])}>
+						<stack slot="content" direction="column" gap="8" variant="">
+							<status label={unwrap(t["Status"])} value={activeText} tone="default" />
+							<if when={!home}>
+								<status label="" value={unwrap(t["A page with the path / is needed before the website can be published."])} tone="warning" />
+							</if>
+							<stack direction="row" gap="8" variant="">
+								<NamedBtn name="publish" label={unwrap(t["Publish"])} icon="globe" tone="primary" disabled={busy || !home} on:press={ask} />
+								<NamedBtn name="unpublish" label={unwrap(t["Take offline"])} icon="" tone="default" disabled={busy || active == 0} on:press={ask} />
+							</stack>
+						</stack>
+					</Area>
+					<Area title={unwrap(t["Publication history"])} description="">
+						<stack slot="content" direction="column" gap="8" variant="">
+							<if when={len(publications) == 0}>
+								<text value={unwrap(t["This website was never published."])} tone="muted" />
+							</if>
+							<for each={publications} as="p" key={p.revision}>
+								<PublicationRow t={t} item={p} on:restore={askRestore} />
+							</for>
+						</stack>
+					</Area>
+					<Area title={unwrap(t["Domains"])} description={unwrap(t["Addresses under which the website is reachable."])}>
+						<stack slot="content" direction="column" gap="8" variant="">
+							<for each={domains} as="d" key={d.id}>
+								<DomainRow t={t} domain={d} on:remove={askDomain} />
+							</for>
+							<if when={freeIds == ""}>
+								<text value={unwrap(t["No further domain is available. Domains are added in the Admin Center."])} tone="muted" />
+								<else>
+									<stack direction="column" gap="8" variant="">
+										<SelectInput label={unwrap(t["Available domain"])} value={chosen} options={freeIds} optionLabels={freeNames} on:change={setChosen} />
+										<Btn label={unwrap(t["Add domain"])} icon="add" tone="default" busy={busy} disabled={chosen == ""} on:click={bindDomain} />
+									</stack>
+								</else>
+							</if>
+						</stack>
+					</Area>
+					<Area title={unwrap(t["Website"])} description="">
+						<stack slot="content" direction="column" gap="8" variant="">
+							<TextInput label={unwrap(t["Name"])} value={name} placeholder="" kind="text" on:change={setName} />
+							<propertyList>
+								<property slot="content" label={unwrap(t["Identifier"])} value={site.slug} tone="default" />
+							</propertyList>
+							<stack direction="row" gap="8" variant="">
+								<Btn label={unwrap(t["Rename"])} icon="save" tone="default" busy={busy} disabled={name == site.name} on:click={rename} />
+								<NamedBtn name="archive" label={unwrap(t["Archive website"])} icon="delete" tone="danger" disabled={busy} on:press={ask} />
+							</stack>
+						</stack>
+					</Area>
+				</stack>
+			</if>
+			<ConfirmDialog open={dialog_ == "publish"} title={unwrap(t["Publish website"])} message={unwrap(t["All saved pages become public. Publish now?"])} confirmLabel={unwrap(t["Publish"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="primary" on:confirm={publish} on:cancel={close} />
+			<ConfirmDialog open={dialog_ == "unpublish"} title={unwrap(t["Take website offline"])} message={unwrap(t["Visitors can no longer open the website. Pages and history stay."])} confirmLabel={unwrap(t["Take offline"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="danger" on:confirm={unpublish} on:cancel={close} />
+			<ConfirmDialog open={dialog_ == "restore"} title={unwrap(t["Publish this version"])} message={unwrap(t["Visitors see this version again. Your drafts do not change."])} confirmLabel={unwrap(t["Publish"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="primary" on:confirm={restore} on:cancel={close} />
+			<ConfirmDialog open={dialog_ == "domain"} title={unwrap(t["Remove domain"])} message={unwrap(t["The website is no longer reachable under this address."])} confirmLabel={unwrap(t["Remove"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="danger" on:confirm={removeDomain} on:cancel={close} />
+			<ConfirmDialog open={dialog_ == "archive"} title={unwrap(t["Archive website"])} message={unwrap(t["The website goes offline. Its domains and its publication history are removed. This cannot be undone."])} confirmLabel={unwrap(t["Archive"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="danger" on:confirm={archive} on:cancel={close} />
+		</stack>
+	}
+
+	async fn load() {
+		ComposePublicationList published, error a = await nelvi::TryListComposePublications(site.id);
+		if a != nil {
+			problem = failure(t, a);
+			return;
+		}
+		active = 0;
+		activeText = say(t, "Not public");
+		ComposePublication[] shown = published.items;
+		for int i = range shown {
+			shown[i].publishedAt = await nelvi::FormatDateTime(shown[i].publishedAt);
+			if shown[i].active {
+				active = shown[i].revision;
+				activeText = phrase(t, "Public since {0}", shown[i].publishedAt);
+			}
+		}
+		publications = shown;
+		ComposeDomainList bound, error b = await nelvi::TryListComposeDomains(site.id);
+		if b == nil {
+			domains = bound.items;
+		}
+		ComposeAvailableDomainList free, error c = await nelvi::TryListComposeAvailableDomains();
+		string[] ids = string[]{};
+		string[] names = string[]{};
+		if c == nil {
+			for int i = range free.items {
+				bool used = false;
+				for int k = range domains {
+					if domains[k].registeredDomainId == free.items[i].id {
+						used = true;
+					}
+				}
+				if !used {
+					ids = append(ids, free.items[i].id);
+					names = append(names, free.items[i].hostname);
+				}
+			}
+		}
+		freeIds = lines(ids);
+		freeNames = lines(names);
+	}
+
+	fn ask(string what) {
+		problem = "";
+		dialog_ = what;
+	}
+	fn askRestore(int revision) {
+		restoreRevision = revision;
+		ask("restore");
+	}
+	fn askDomain(string id) {
+		target = id;
+		ask("domain");
+	}
+	fn close() {
+		dialog_ = "";
+	}
+	fn setName(string value) {
+		name = value;
+	}
+	fn setChosen(string value) {
+		chosen = value;
+	}
+
+	/** Shows the result of a request and loads the current state. **/
+	async fn finish(error refused, string success) {
+		busy = false;
+		if refused != nil {
+			problem = failure(t, refused);
+			return;
+		}
+		await load();
+		await nelvi::Notify(say(t, success), "success");
+	}
+
+	async fn publish() {
+		dialog_ = "";
+		busy = true;
+		ComposeSite latest, error unread = await nelvi::TryGetComposeSite(site.id);
+		if unread != nil {
+			await finish(unread, "");
+			return;
+		}
+		ComposePublication done, error refused = await nelvi::TryPublishComposeSite(PublishComposeSiteRequest{siteId: site.id, expectedRevision: latest.revision, expectedActiveRevision: active});
+		await finish(refused, "The website is published.");
+	}
+
+	async fn unpublish() {
+		dialog_ = "";
+		busy = true;
+		ComposeUnpublishResult done, error refused = await nelvi::TryUnpublishComposeSite(UnpublishComposeSiteRequest{siteId: site.id, expectedActiveRevision: active});
+		await finish(refused, "The website is offline.");
+	}
+
+	async fn restore() {
+		dialog_ = "";
+		busy = true;
+		ComposePublication done, error refused = await nelvi::TryRestoreComposePublication(RestoreComposePublicationRequest{siteId: site.id, revision: restoreRevision, expectedActiveRevision: active});
+		await finish(refused, "The website is published.");
+	}
+
+	async fn bindDomain() {
+		busy = true;
+		problem = "";
+		ComposeDomain done, error refused = await nelvi::TryBindComposeDomain(ComposeDomainRequest{siteId: site.id, domainId: chosen});
+		chosen = "";
+		await finish(refused, "Domain added.");
+	}
+
+	async fn removeDomain() {
+		dialog_ = "";
+		busy = true;
+		ComposeRemoveResult done, error refused = await nelvi::TryRemoveComposeDomain(ComposeDomainRequest{siteId: site.id, domainId: target});
+		await finish(refused, "Domain removed.");
+	}
+
+	async fn rename() {
+		if !plainText(name, 120) {
+			problem = say(t, "Enter a name.");
+			return;
+		}
+		busy = true;
+		problem = "";
+		ComposeSite result, error refused = await nelvi::TryUpdateComposeSite(UpdateComposeSiteRequest{siteId: site.id, name: name, expectedRevision: site.revision});
+		if refused == nil {
+			emit siteChanged(result);
+		}
+		await finish(refused, "Website renamed.");
+	}
+
+	async fn archive() {
+		dialog_ = "";
+		busy = true;
+		ComposeSite result, error refused = await nelvi::TryArchiveComposeSite(ArchiveComposeSiteRequest{siteId: site.id, expectedRevision: site.revision});
+		busy = false;
+		if refused != nil {
+			problem = failure(t, refused);
+			return;
+		}
+		emit archived();
+	}
+}

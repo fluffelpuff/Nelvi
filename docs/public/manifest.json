@@ -1,0 +1,29 @@
+{
+  "product": "Nelvi",
+  "version": "1.0.0",
+  "status": "draft",
+  "documents": [
+    "README.md",
+    "ARCHITECTURE.md",
+    "WORKSPACE.md",
+    "DEVELOPMENT.md",
+    "DESKTOP-UX.md",
+    "DEPLOYMENT.md",
+    "VERSIONING.md",
+    "RELEASE.md",
+    "TECHNICAL-SPECIFICATIONS.md",
+    "NAR.md",
+    "NSERVICE-DEVELOPMENT.md",
+    "NSERVICE-ADMINISTRATION.md",
+    "NEXA.md",
+    "APP-API.md",
+    "ORGANIZATIONS.md",
+    "PERMISSIONS.md",
+    "INSTALLATION.md",
+    "CONFIGURATION.md",
+    "OPERATIONS.md",
+    "SECURITY.md",
+    "BACKUP-RESTORE.md",
+    "COMPOSE-PUBLISHING.md"
+  ]
+}

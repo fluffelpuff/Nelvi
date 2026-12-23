@@ -1,0 +1,14 @@
+import {readFileSync} from 'node:fs';
+const read=f=>readFileSync(f,'utf8');
+const fail=m=>{console.error(`ERROR  ${m}`);process.exit(1)};
+const must=(ok,m)=>{if(!ok)fail(m);console.log(`OK  ${m}`)};
+const ui=read('apps/files/ui/files.nxsh');
+for(const token of ['<searchField','<tileGrid variant="file"','<fileList variant="file-details"','<page layout="desktop" chrome="seamless"','sidebarWidth="244px"']) must(ui.includes(token),`Files UI includes ${token}`);
+must(!ui.includes('<breadcrumbs'),'redundant upper path bar removed');
+const runtime=read('frontend/src/app/apps/runtime/nelvi-app-window.component.ts');
+must(!runtime.includes("@HostBinding('class.app-files')"),'Files no longer requires an app-specific shell class');
+const css=read('frontend/src/app/apps/nexa/styles/nelvi-nexa-desktop.scss');
+for(const token of ['nx-search-field','nth-child(even)','--nelvi-files-sidebar-width']) must(css.includes(token),`Finder-like desktop CSS includes ${token}`);
+const icon=read('frontend/src/app/ui/icon/nelvi-icon.registry.ts');
+must(icon.includes('chevronLeft:')&&icon.includes('chevronRight:'),'back/forward SVG chevrons exist');
+console.log('RC6.5.1 FINDER FILES CONTRACT OK');

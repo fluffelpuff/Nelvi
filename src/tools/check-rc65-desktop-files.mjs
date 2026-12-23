@@ -1,0 +1,15 @@
+import {readFileSync,existsSync} from 'node:fs';
+const read=f=>readFileSync(f,'utf8');
+const fail=m=>{console.error(`ERROR  ${m}`);process.exit(1)};
+const must=(ok,m)=>{if(!ok)fail(m);console.log(`OK  ${m}`)};
+const ui=read('apps/files/ui/files.nxsh');
+for(const token of ['layout="desktop"','variant="desktop"','SideItem','presentation="icon"','variant="file"','icon={row.icon}','variant="statusbar"']) must(ui.includes(token),`Files desktop UI includes ${token}`);
+must(!ui.includes('Dateien und Ordner in Nelvi verwalten.'),'legacy web-app page intro removed');
+must(!ui.includes('rowAction'),'file list uses context actions instead of permanent action column');
+for(const token of ['files.objects','"user"','"shared"','"temp"']) must(ui.includes(token),`Files program maintains ${token}`);
+must(existsSync('frontend/src/app/apps/nexa/styles/nelvi-nexa-desktop.scss'),'desktop stylesheet exists');
+const css=['nelvi-nexa-desktop.scss','nelvi-nexa-desktop.2.scss'].map(name=>read(`frontend/src/app/apps/nexa/styles/${name}`)).join('\n');
+for(const token of ['variant-desktop','presentation-sidebar','variant-file','variant-statusbar']) must(css.includes(token),`desktop stylesheet includes ${token}`);
+const icon=read('frontend/src/app/ui/icon/nelvi-icon.registry.ts');
+must(icon.includes('fileFolder: stroke(')&&icon.includes('fileDocument: stroke('),'file-specific SVG icons exist');
+console.log('RC6.5 DESKTOP FILES CONTRACT OK');

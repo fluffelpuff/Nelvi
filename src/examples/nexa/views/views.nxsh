@@ -1,0 +1,34 @@
+/** Tabs, search, file preview, terminal and Compose view. Used by check:nexa and as a sample. **/
+component Main() {
+	state string tab = "a";
+	state string query = "";
+	state string typed = "nothing";
+
+	fn select(string id) {
+		tab = id;
+	}
+
+	fn onSelect() {
+		typed = "row";
+	}
+
+	fn onType(string data) {
+		typed = data;
+	}
+
+	viewnml {
+		<stack direction="column" gap="8" variant="">
+			<tabs items="a|Alpha|file\nb|Beta|folder" selected={tab} layout="bar" on:change={select} />
+			<searchField bind:value={query} placeholder="Search" variant="" />
+			<text value={tab} tone="default" />
+			<text value={query} tone="default" />
+			<filePreview file="" revision={0} name="" mime="" zoom={100} rotation={0} emptyTitle="No file" emptyDescription="" />
+			<terminalView output="hello" scrollback={100} inputEnabled={true} lineMode={true} prompt="> " completions="" managed={false} on:input={onType} />
+			<composeVisual document="" fragments="" theme="" primary="" device="desktop" selected={-1} editable={false} />
+			<fileList variant="file-details" columns="Name\nSize|90px" selectable={true} empty={false} emptyTitle="" emptyIcon="">
+				<fileRow cells="a.txt\n12 KB" icon="file" variant="file-details" widths="" selected={false} folder={false} draggable={true} dragging={false} dropTarget={false} acceptsDrop={true} contextKind="" on:select={onSelect} on:doubleClick={onSelect} on:drop={onSelect} />
+			</fileList>
+			<text value={typed} tone="default" />
+		</stack>
+	}
+}

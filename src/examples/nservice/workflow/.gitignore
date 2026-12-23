@@ -1,0 +1,4 @@
+dist/
+service-artifacts/*.nservice
+publisher.key
+*.private.key

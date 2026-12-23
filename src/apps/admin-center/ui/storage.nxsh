@@ -1,0 +1,1107 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Storage quotas, usage, primary and logical storage, and assignments. **/
+
+struct QuotaRow {
+	string id;
+	string kind;
+	string name;
+	string quota;
+	string usageLimit;
+	string own;
+	string effective;
+	string used;
+	int limitBytes;
+	bool canManage;
+}
+
+async fn storageTexts() map[string, string] {
+	return await adminLabels(string[]{"Organisation", "Primäre Speicher", "Primären Speicher hinzufügen …", "Keine primären Speicher", "Logische Speicher", "Logischen Speicher hinzufügen …", "Keine logischen Speicher", "Zuweisungen", "Speicher zuweisen …", "Noch keine zusätzlichen Speicher zugewiesen", "Speicherzuweisung verwalten", "Ausgewählter Eintrag", "Zuweisung entfernen", "Zugriff auf diese Speicherquelle widerrufen?", "Speicherquelle", "Typ", "Status", "Verbindung", "Basispfad", "Zugriff", "Interner Speicher", "Deaktiviert", "Aktiv", "In Nelvi integriert", "Nur lesen", "Lesen und Schreiben", "Nelvi Home ist der integrierte Hauptspeicher. Er kann hier nicht bearbeitet oder entfernt werden.", "Bearbeiten …", "Verbindung prüfen", "Quelle entfernen …", "Quelle entfernen", "Speicherquelle wirklich entfernen? Das ist nur möglich, solange keine Zuweisung darauf verweist.", "Speicherquelle bearbeiten", "Änderungen speichern", "Speicherquelle hinzufügen", "Quelle registrieren", "Bezeichnung", "Speichertyp", "Serveradresse / Endpunkt", "Keine Benutzerkennwörter oder Tokens in die Adresse eintragen.", "Freigegebener Basispfad", "Zugangs-Secret", "Zugangs-Secret (optional)", "Vorhandenes Organisations-Secret auswählen", "Aktiviert", "Abbrechen", "Logischen Speicher hinzufügen", "Name des logischen Speichers", "Speicher zuweisen", "Zuweisen", "Organisation, Gruppe oder Benutzer", "Speicherquelle oder Gruppe", "Lesen", "Logischer Speicher", "Zugeordnete primäre Speicher", "Primären Speicher zuordnen …", "Zuordnung entfernen …", "Keine Quellen zugeordnet", "Ordne dieser Gruppe eine vorhandene Speicherquelle zu.", "Logischen Speicher löschen …", "Logischen Speicher löschen", "Logischen Speicher wirklich löschen? Bestehende Zuweisungen müssen vorher entfernt sein.", "Primären Speicher zuordnen", "Primäre Speicherzuordnung entfernen", "Die Zuordnung zu diesem logischen Speicher wird entfernt. Die primäre Speicherquelle bleibt erhalten.", "Zuordnung entfernen", "Kontingente", "Allgemeine Speicherlimits für Organisationen und Benutzer verwalten.", "Organisationen", "Keine Organisationen verfügbar", "Benutzer", "Keine Benutzer verfügbar", "Speicherbezogene Kontingente pro primärem oder logischem Speicher sind derzeit noch nicht verfügbar.", "Speicherlimit", "Eigenes Limit", "Effektives Limit", "Verbraucht", "Limit bearbeiten …", "Speicherlimit bearbeiten", "Limit speichern", "Limit (GiB)", "0 entfernt das individuelle Limit. Übergeordnete und Standardlimits bleiben bestehen.", "Bitte ein gültiges Limit in ganzen GiB eingeben.", "Speicherlimit gespeichert.", "Speicherdaten konnten nicht geladen werden:", "Kein eigenes Limit", "Limit:", "Standard:", "nicht begrenzt", "verbraucht", "Nutzung", "Verbrauchter Speicher einschließlich aufbewahrter Dateiversionen. Gemeinsam genutzte Dateien werden ihrem Eigentümer zugerechnet.", "Keine Verbrauchsdaten für Organisationen", "Keine Verbrauchsdaten für Benutzer", "Verbindung erfolgreich geprüft.", "Gespeichert."}, string[]{"section.storage-sources"});
+}
+
+/** Management actions need one organization that may be managed. **/
+async fn storageManages() bool {
+	OrganizationHierarchyView found, error problem = await nelvi::TryOrganizationHierarchy("");
+	if problem != nil {
+		return false;
+	}
+	OrganizationHierarchyItemView[] items = found.items;
+	for int i = range items {
+		if items[i].canManage {
+			return true;
+		}
+	}
+	return false;
+}
+
+/** `1536` as `1,5 KB`: whole numbers from ten on, otherwise up to two decimals. **/
+fn storageBytes(int bytes) string {
+	if bytes <= 0 {
+		return "0 B";
+	}
+	string[] units = string[]{"B", "KB", "MB", "GB", "TB"};
+	int divisor = 1;
+	int unit = 0;
+	if bytes >= 1024 {
+		divisor = 1024;
+		unit = 1;
+	}
+	if bytes >= 1048576 {
+		divisor = 1048576;
+		unit = 2;
+	}
+	if bytes >= 1073741824 {
+		divisor = 1073741824;
+		unit = 3;
+	}
+	if bytes >= 1099511627776 {
+		divisor = 1099511627776;
+		unit = 4;
+	}
+	if unit == 0 || bytes >= divisor * 10 {
+		return strings::Join(string[]{convert::IntToString((bytes + divisor / 2) / divisor), " ", units[unit]}, "");
+	}
+	int hundredths = (bytes * 100 + divisor / 2) / divisor;
+	int whole = hundredths / 100;
+	int fraction = hundredths % 100;
+	string number = convert::IntToString(whole);
+	if fraction > 0 {
+		string digits = strings::Join(string[]{convert::IntToString(fraction / 10), convert::IntToString(fraction % 10)}, "");
+		if fraction % 10 == 0 {
+			digits = convert::IntToString(fraction / 10);
+		}
+		number = strings::Join(string[]{number, digits}, ",");
+	}
+	return strings::Join(string[]{number, " ", units[unit]}, "");
+}
+
+async fn storageQuotas(map[string, string] t) QuotaRow[] {
+	OrganizationStorageListView found = await nelvi::ListOrganizationStorage("");
+	QuotaRow[] rows = QuotaRow[]{};
+	OrganizationStorageView[] organizations = found.items;
+	string none_ = unwrap(t["Kein eigenes Limit"]);
+	for int i = range organizations {
+		OrganizationStorageView x = organizations[i];
+		string name = x.name;
+		if name == "" {
+			name = unwrap(t["Organisation"]);
+		}
+		string own = none_;
+		string quota = none_;
+		if x.limitBytes > 0 {
+			own = storageBytes(x.limitBytes);
+			quota = strings::Join(string[]{unwrap(t["Limit:"]), own}, " ");
+		}
+		rows = append(rows, QuotaRow{id: x.id, kind: "organization", name: name, quota: quota, usageLimit: quota, own: own, effective: own, used: strings::Join(string[]{storageBytes(x.usedBytes), unwrap(t["verbraucht"])}, " "), limitBytes: x.limitBytes, canManage: x.canManage});
+	}
+	UserStorageView[] users = found.users;
+	for int i = range users {
+		UserStorageView x = users[i];
+		string name = x.username;
+		if name == "" {
+			name = unwrap(t["Benutzer"]);
+		}
+		int effective = x.effectiveLimitBytes;
+		if effective <= 0 {
+			effective = found.defaultUserLimitBytes;
+		}
+		string own = none_;
+		string quota = strings::Join(string[]{unwrap(t["Standard:"]), unwrap(t["nicht begrenzt"])}, " ");
+		string usage = none_;
+		string shown = none_;
+		if effective > 0 {
+			quota = strings::Join(string[]{unwrap(t["Standard:"]), storageBytes(effective)}, " ");
+			usage = strings::Join(string[]{unwrap(t["Limit:"]), storageBytes(effective)}, " ");
+			shown = storageBytes(effective);
+		}
+		if x.limitBytes > 0 {
+			own = storageBytes(x.limitBytes);
+			quota = strings::Join(string[]{unwrap(t["Limit:"]), own}, " ");
+		}
+		rows = append(rows, QuotaRow{id: x.id, kind: "user", name: name, quota: quota, usageLimit: usage, own: own, effective: shown, used: strings::Join(string[]{storageBytes(x.usedBytes), unwrap(t["verbraucht"])}, " "), limitBytes: x.limitBytes, canManage: true});
+	}
+	return rows;
+}
+
+fn storageProviderIds() string {
+	return "s3\nsmb\nsftp\nftp\nftps\nwebdav\ncephfs\nazure-blob\nazure-files\ngcs\ngoogle-drive\nonedrive\nsharepoint\ndropbox";
+}
+
+fn storageProviderLabels() string {
+	return "S3 / kompatibel\nSMB2 / SMB3\nSFTP\nFTP\nFTPS\nWebDAV\nCephFS\nAzure Blob\nAzure Files\nGoogle Cloud Storage\nGoogle Drive\nOneDrive\nSharePoint\nDropbox";
+}
+
+/** The secrets of the organization that can hold the credentials of a source. **/
+async fn storageSecrets(string none_) PickOption[] {
+	PickOption[] options = PickOption[]{PickOption{id: "", label: none_, checked: false}};
+	PublicSecretPage found, error problem = await nelvi::TryListSecrets(ListSecretsRequest{limit: 0, cursor: "", query: "", organizationId: ""});
+	if problem == nil {
+		PublicSecret[] items = found.items;
+		for int i = range items {
+			options = append(options, PickOption{id: items[i].id, label: items[i].name, checked: false});
+		}
+	}
+	return options;
+}
+
+/** Fields of a primary storage source, shared by adding and editing. **/
+component SourceForm(string name, string provider, string endpoint, string root, string providerIds, string providerNames, string secretIds, string secretLabels, string secret, bool readOnly, string nameLabel, string providerLabel, string endpointLabel, string endpointHelp, string rootLabel, string secretLabel, string readOnlyLabel) {
+	event change(string field, string value);
+	event lock(bool value);
+
+	viewnml {
+		<stack direction="column" gap="8" variant="">
+			<TextInput label={nameLabel} value={name} placeholder="" kind="text" on:change={setName} />
+			<SelectInput label={providerLabel} value={provider} options={providerIds} optionLabels={providerNames} on:change={setProvider} />
+			<TextInput label={endpointLabel} value={endpoint} placeholder={endpointHelp} kind="text" on:change={setEndpoint} />
+			<TextInput label={rootLabel} value={root} placeholder="" kind="text" on:change={setRoot} />
+			<SelectInput label={secretLabel} value={secret} options={secretIds} optionLabels={secretLabels} on:change={setSecret} />
+			<Toggle label={readOnlyLabel} checked={readOnly} on:change={setReadOnly} />
+		</stack>
+	}
+
+	fn setName(string value) {
+		emit change("name", value);
+	}
+
+	fn setProvider(string value) {
+		emit change("provider", value);
+	}
+
+	fn setEndpoint(string value) {
+		emit change("endpoint", value);
+	}
+
+	fn setRoot(string value) {
+		emit change("root", value);
+	}
+
+	fn setSecret(string value) {
+		emit change("secret", value);
+	}
+
+	fn setReadOnly(bool value) {
+		emit lock(value);
+	}
+}
+
+component StorageSourcesPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state bool manages = false;
+	state string dialog = "";
+	state string confirm = "";
+	state string problem = "";
+	state StorageSourceView[] sources = StorageSourceView[]{};
+	state StorageGroupView[] groups = StorageGroupView[]{};
+	state StorageAssignmentView[] assignments = StorageAssignmentView[]{};
+	state string name = "";
+	state string provider = "s3";
+	state string endpoint = "";
+	state string root = "";
+	state string secret = "";
+	state bool readOnly = false;
+	state string secretIds = "";
+	state string secretLabels = "";
+	state string providerIds = "";
+	state string providerNames = "";
+	state string principal = "";
+	state string principalIds = "";
+	state string principalLabels = "";
+	state string target = "";
+	state string targetIds = "";
+	state string targetLabels = "";
+	state string mode = "read";
+	state string assignmentId = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["section.storage-sources"])} on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<toolbar align="between" variant="">
+							<heading value={unwrap(t["Primäre Speicher"])} level={3} />
+							<Btn label={unwrap(t["Primären Speicher hinzufügen …"])} icon="add" tone="default" busy={false} disabled={!manages} on:click={openSource} />
+						</toolbar>
+						<list variant="grouped">
+							<for each={sources} as="s" key={s.id}>
+								<AdminRow id={s.id} primary={s.name} secondary={s.provider} status="" icon="database" on:choose={showSource} />
+							</for>
+						</list>
+						<if when={len(sources) == 0}>
+							<empty title={unwrap(t["Keine primären Speicher"])} description="" icon="database" />
+						</if>
+						<toolbar align="between" variant="">
+							<heading value={unwrap(t["Logische Speicher"])} level={3} />
+							<Btn label={unwrap(t["Logischen Speicher hinzufügen …"])} icon="add" tone="default" busy={false} disabled={!manages} on:click={openGroup} />
+						</toolbar>
+						<list variant="grouped">
+							<for each={groups} as="g" key={g.id}>
+								<AdminRow id={g.id} primary={g.name} secondary={g.sourceNames} status="" icon="folder" on:choose={showGroup} />
+							</for>
+						</list>
+						<if when={len(groups) == 0}>
+							<empty title={unwrap(t["Keine logischen Speicher"])} description="" icon="folder" />
+						</if>
+						<toolbar align="between" variant="">
+							<heading value={unwrap(t["Zuweisungen"])} level={3} />
+							<Btn label={unwrap(t["Speicher zuweisen …"])} icon="add" tone="default" busy={false} disabled={!manages} on:click={openAssignment} />
+						</toolbar>
+						<list variant="grouped">
+							<for each={assignments} as="a" key={a.id}>
+								<AdminRow id={a.id} primary={a.principalName} secondary={a.targetName} status="" icon="file" on:choose={showAssignment} />
+							</for>
+						</list>
+						<if when={len(assignments) == 0}>
+							<empty title={unwrap(t["Noch keine zusätzlichen Speicher zugewiesen"])} description="" icon="file" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["section.storage-sources"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<FormDialog open={dialog == "source"} title={unwrap(t["Speicherquelle hinzufügen"])} submitLabel={unwrap(t["Quelle registrieren"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={addSource} on:cancel={closeDialog}>
+					<if when={dialog == "source"}>
+						<SourceForm name={name} provider={provider} endpoint={endpoint} root={root} providerIds={providerIds} providerNames={providerNames} secretIds={secretIds} secretLabels={secretLabels} secret={secret} readOnly={readOnly} nameLabel={unwrap(t["Bezeichnung"])} providerLabel={unwrap(t["Speichertyp"])} endpointLabel={unwrap(t["Serveradresse / Endpunkt"])} endpointHelp={unwrap(t["Keine Benutzerkennwörter oder Tokens in die Adresse eintragen."])} rootLabel={unwrap(t["Freigegebener Basispfad"])} secretLabel={unwrap(t["Zugangs-Secret (optional)"])} readOnlyLabel={unwrap(t["Nur lesen"])} on:change={setField} on:lock={setReadOnly} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "group"} title={unwrap(t["Logischen Speicher hinzufügen"])} submitLabel={unwrap(t["Logischen Speicher hinzufügen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={addGroup} on:cancel={closeDialog}>
+					<TextInput label={unwrap(t["Name des logischen Speichers"])} value={name} placeholder="" kind="text" on:change={setName} />
+				</FormDialog>
+				<FormDialog open={dialog == "assignment"} title={unwrap(t["Speicher zuweisen"])} submitLabel={unwrap(t["Zuweisen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={addAssignment} on:cancel={closeDialog}>
+					<if when={dialog == "assignment"}>
+						<SelectInput label={unwrap(t["Organisation, Gruppe oder Benutzer"])} value={principal} options={principalIds} optionLabels={principalLabels} on:change={setPrincipal} />
+						<SelectInput label={unwrap(t["Speicherquelle oder Gruppe"])} value={target} options={targetIds} optionLabels={targetLabels} on:change={setTarget} />
+						<SelectInput label={unwrap(t["Zugriff"])} value={mode} options={"read\nwrite"} optionLabels={strings::Join(string[]{unwrap(t["Lesen"]), unwrap(t["Lesen und Schreiben"])}, "\n")} on:change={setMode} />
+					</if>
+				</FormDialog>
+				<if when={dialog == "entry"}>
+					<dialog open={true} title={unwrap(t["Speicherzuweisung verwalten"])} size="medium" closeLabel={unwrap(t["Abbrechen"])} on:close={closeDialog}>
+						<propertyList variant="rows">
+							<property label={unwrap(t["Ausgewählter Eintrag"])} value={assignmentId} tone="default" />
+						</propertyList>
+						<stack slot="actions" direction="row" gap="8" variant="">
+							<Btn label={unwrap(t["Abbrechen"])} icon="" tone="default" busy={false} disabled={busy} on:click={closeDialog} />
+							<Btn label={unwrap(t["Zuweisung entfernen"])} icon="" tone="danger" busy={busy} disabled={false} on:click={askRevoke} />
+						</stack>
+					</dialog>
+				</if>
+				<ConfirmDialog open={confirm != ""} title={unwrap(t["Zuweisung entfernen"])} message={unwrap(t["Zugriff auf diese Speicherquelle widerrufen?"])} confirmLabel={unwrap(t["Zuweisung entfernen"])} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={revoke} on:cancel={cancelConfirm} />
+			</if>
+		</pane>
+	}
+
+	fn route(string value) {
+		emit go(value);
+	}
+
+	fn showSource(string id) {
+		emit go(adminTarget("storage-source-detail", id));
+	}
+
+	fn showGroup(string id) {
+		emit go(adminTarget("storage-group-detail", id));
+	}
+
+	fn showAssignment(string id) {
+		assignmentId = id;
+		dialog = "entry";
+	}
+
+	fn closeDialog() {
+		dialog = "";
+	}
+
+	fn askRevoke() {
+		dialog = "";
+		confirm = "revoke";
+	}
+
+	fn cancelConfirm() {
+		confirm = "";
+	}
+
+	fn setName(string value) {
+		name = value;
+	}
+
+	fn setPrincipal(string value) {
+		principal = value;
+	}
+
+	fn setTarget(string value) {
+		target = value;
+	}
+
+	fn setMode(string value) {
+		mode = value;
+	}
+
+	fn setReadOnly(bool value) {
+		readOnly = value;
+	}
+
+	fn setField(string field, string value) {
+		if field == "name" {
+			name = value;
+		}
+		if field == "provider" {
+			provider = value;
+		}
+		if field == "endpoint" {
+			endpoint = value;
+		}
+		if field == "root" {
+			root = value;
+		}
+		if field == "secret" {
+			secret = value;
+		}
+	}
+
+	async fn openSource() {
+		name = "";
+		provider = "s3";
+		endpoint = "";
+		root = "";
+		secret = "";
+		readOnly = false;
+		problem = "";
+		PickOption[] secrets = await storageSecrets(unwrap(t["Vorhandenes Organisations-Secret auswählen"]));
+		secretIds = pickIds(secrets);
+		secretLabels = pickLabels(secrets);
+		dialog = "source";
+	}
+
+	fn openGroup() {
+		name = "";
+		problem = "";
+		dialog = "group";
+	}
+
+	async fn openAssignment() {
+		problem = "";
+		mode = "read";
+		StorageAssignmentOptionsResult found, error failure = await nelvi::TryStorageAssignmentOptions();
+		PickOption[] principals = PickOption[]{};
+		PickOption[] targets = PickOption[]{};
+		if failure == nil {
+			ShareTargetView[] items = found.principals;
+			for int i = range items {
+				principals = append(principals, PickOption{id: items[i].id, label: items[i].name, checked: false});
+			}
+			ShareTargetView[] places = found.targets;
+			for int i = range places {
+				targets = append(targets, PickOption{id: places[i].id, label: places[i].name, checked: false});
+			}
+		}
+		principalIds = pickIds(principals);
+		principalLabels = pickLabels(principals);
+		targetIds = pickIds(targets);
+		targetLabels = pickLabels(targets);
+		principal = "";
+		target = "";
+		if len(principals) > 0 {
+			principal = principals[0].id;
+		}
+		if len(targets) > 0 {
+			target = targets[0].id;
+		}
+		dialog = "assignment";
+	}
+
+	async fn load() {
+		StorageSourceListView found, error sourcesProblem = await nelvi::TryListStorageSources();
+		if sourcesProblem == nil {
+			sources = found.items;
+		}
+		StorageGroupListView logical, error groupsProblem = await nelvi::TryListStorageGroups();
+		if groupsProblem == nil {
+			groups = logical.items;
+		}
+		StorageAssignmentListView given, error givenProblem = await nelvi::TryListStorageAssignments();
+		if givenProblem == nil {
+			assignments = given.items;
+		}
+		manages = await storageManages();
+	}
+
+	async fn finish(string failure) {
+		busy = false;
+		if failure != "" {
+			problem = failure;
+			await nelvi::Notify(failure, "error");
+			return;
+		}
+		dialog = "";
+		await load();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn addSource() {
+		busy = true;
+		problem = "";
+		StorageSource made, error failure = await nelvi::TrySaveStorageSource(SaveStorageSourceRequest{id: "", organizationId: "", name: name, provider: provider, endpoint: endpoint, root: root, credentialSecretId: secret, readOnly: readOnly, enabled: false, createdAt: "", updatedAt: ""});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn addGroup() {
+		busy = true;
+		problem = "";
+		StorageGroup made, error failure = await nelvi::TrySaveStorageGroup(SaveStorageGroupRequest{id: "", organizationId: "", name: name, sourceIds: string[]{}, createdAt: "", updatedAt: ""});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn addAssignment() {
+		if principal == "" || target == "" {
+			return;
+		}
+		busy = true;
+		problem = "";
+		StorageAssignment made, error failure = await nelvi::TryCreateStorageAssignment(CreateStorageAssignmentRequest{id: "", organizationId: "", principalKind: "", principalId: principal, targetKind: "", targetId: target, mode: mode, createdAt: ""});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn revoke() {
+		confirm = "";
+		busy = true;
+		RevokeStorageAssignmentResult done, error failure = await nelvi::TryRevokeStorageAssignment(assignmentId);
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	timer after 1 {
+		providerIds = storageProviderIds();
+		providerNames = storageProviderLabels();
+		t = await storageTexts();
+		await load();
+		ready = true;
+	}
+}
+
+component StorageSourcePage(AdminNav nav, string item) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state bool editable = false;
+	state bool internal = false;
+	state string dialog = "";
+	state string confirm = "";
+	state string problem = "";
+	state string title = "";
+	state string kind = "";
+	state string status = "";
+	state string connection = "";
+	state string base = "";
+	state string access = "";
+	state string name = "";
+	state string provider = "";
+	state string endpoint = "";
+	state string root = "";
+	state string secret = "";
+	state bool readOnly = false;
+	state bool enabled = false;
+	state string secretIds = "";
+	state string secretLabels = "";
+	state string providerIds = "";
+	state string providerNames = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={title} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<Btn label={unwrap(t["Bearbeiten …"])} icon="settings" tone="default" busy={false} disabled={!editable} on:click={openEdit} />
+						<Btn label={unwrap(t["Verbindung prüfen"])} icon="refresh" tone="default" busy={busy} disabled={!editable} on:click={test} />
+						<Btn label={unwrap(t["Quelle entfernen …"])} icon="delete" tone="danger" busy={false} disabled={!editable} on:click={askRemove} />
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<heading value={title} level={2} />
+						<propertyList variant="rows">
+							<property label={unwrap(t["Typ"])} value={kind} tone="default" />
+							<property label={unwrap(t["Status"])} value={status} tone="default" />
+							<property label={unwrap(t["Verbindung"])} value={connection} tone="default" />
+							<property label={unwrap(t["Basispfad"])} value={base} tone="default" />
+							<property label={unwrap(t["Zugriff"])} value={access} tone="default" />
+						</propertyList>
+						<if when={internal}>
+							<text value={unwrap(t["Nelvi Home ist der integrierte Hauptspeicher. Er kann hier nicht bearbeitet oder entfernt werden."])} tone="muted" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={title} workspaceLabel={unwrap(t["Organisation"])} />
+				<FormDialog open={dialog == "edit"} title={unwrap(t["Speicherquelle bearbeiten"])} submitLabel={unwrap(t["Änderungen speichern"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={save} on:cancel={closeDialog}>
+					<if when={dialog == "edit"}>
+						<SourceForm name={name} provider={provider} endpoint={endpoint} root={root} providerIds={providerIds} providerNames={providerNames} secretIds={secretIds} secretLabels={secretLabels} secret={secret} readOnly={readOnly} nameLabel={unwrap(t["Bezeichnung"])} providerLabel={unwrap(t["Speichertyp"])} endpointLabel={unwrap(t["Serveradresse / Endpunkt"])} endpointHelp="" rootLabel={unwrap(t["Freigegebener Basispfad"])} secretLabel={unwrap(t["Zugangs-Secret"])} readOnlyLabel={unwrap(t["Nur lesen"])} on:change={setField} on:lock={setReadOnly} />
+						<Toggle label={unwrap(t["Aktiviert"])} checked={enabled} on:change={setEnabled} />
+					</if>
+				</FormDialog>
+				<ConfirmDialog open={confirm != ""} title={unwrap(t["Quelle entfernen"])} message={unwrap(t["Speicherquelle wirklich entfernen? Das ist nur möglich, solange keine Zuweisung darauf verweist."])} confirmLabel={unwrap(t["Quelle entfernen"])} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={removeSource} on:cancel={cancelConfirm} />
+			</if>
+		</pane>
+	}
+
+	fn route(string value) {
+		emit go(value);
+	}
+
+	fn closeDialog() {
+		dialog = "";
+	}
+
+	fn askRemove() {
+		confirm = "remove";
+	}
+
+	fn cancelConfirm() {
+		confirm = "";
+	}
+
+	fn setReadOnly(bool value) {
+		readOnly = value;
+	}
+
+	fn setEnabled(bool value) {
+		enabled = value;
+	}
+
+	fn setField(string field, string value) {
+		if field == "name" {
+			name = value;
+		}
+		if field == "provider" {
+			provider = value;
+		}
+		if field == "endpoint" {
+			endpoint = value;
+		}
+		if field == "root" {
+			root = value;
+		}
+		if field == "secret" {
+			secret = value;
+		}
+	}
+
+	async fn load() {
+		StorageSourceListView found, error failure = await nelvi::TryListStorageSources();
+		if failure != nil {
+			return;
+		}
+		StorageSourceView[] items = found.items;
+		for int i = range items {
+			StorageSourceView x = items[i];
+			if x.id == item {
+				internal = x.provider == "internal";
+				title = x.name;
+				kind = x.provider;
+				connection = x.endpoint;
+				if internal {
+					kind = unwrap(t["Interner Speicher"]);
+					connection = unwrap(t["In Nelvi integriert"]);
+				}
+				status = x.status;
+				if status == "" {
+					status = unwrap(t["Aktiv"]);
+				}
+				if !x.enabled {
+					status = unwrap(t["Deaktiviert"]);
+				}
+				base = x.root;
+				access = unwrap(t["Lesen und Schreiben"]);
+				if x.readOnly {
+					access = unwrap(t["Nur lesen"]);
+				}
+				name = x.name;
+				provider = x.provider;
+				endpoint = x.endpoint;
+				root = x.root;
+				secret = x.credentialSecretId;
+				readOnly = x.readOnly;
+				enabled = x.enabled;
+				bool manages = await storageManages();
+				editable = !internal && manages;
+			}
+		}
+	}
+
+	async fn openEdit() {
+		problem = "";
+		await load();
+		PickOption[] secrets = await storageSecrets(unwrap(t["Vorhandenes Organisations-Secret auswählen"]));
+		secretIds = pickIds(secrets);
+		secretLabels = pickLabels(secrets);
+		dialog = "edit";
+	}
+
+	async fn save() {
+		busy = true;
+		problem = "";
+		StorageSource made, error failure = await nelvi::TrySaveStorageSource(SaveStorageSourceRequest{id: item, organizationId: "", name: name, provider: provider, endpoint: endpoint, root: root, credentialSecretId: secret, readOnly: readOnly, enabled: enabled, createdAt: "", updatedAt: ""});
+		busy = false;
+		if failure != nil {
+			problem = errorMessage(failure);
+			await nelvi::Notify(problem, "error");
+			return;
+		}
+		dialog = "";
+		await load();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn test() {
+		busy = true;
+		TestStorageSourceResult result, error failure = await nelvi::TryTestStorageSource(item);
+		busy = false;
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		await nelvi::Notify(unwrap(t["Verbindung erfolgreich geprüft."]), "success");
+	}
+
+	async fn removeSource() {
+		confirm = "";
+		busy = true;
+		DeleteStorageSourceResult done, error failure = await nelvi::TryDeleteStorageSource(item);
+		busy = false;
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		emit go(adminTarget("storage-sources", ""));
+	}
+
+	timer after 1 {
+		providerIds = storageProviderIds();
+		providerNames = storageProviderLabels();
+		t = await storageTexts();
+		title = unwrap(t["Speicherquelle"]);
+		await load();
+		ready = true;
+	}
+}
+
+component StorageGroupPage(AdminNav nav, string item) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state bool editable = false;
+	state string dialog = "";
+	state string confirm = "";
+	state string problem = "";
+	state string title = "";
+	state StorageSourceView[] members = StorageSourceView[]{};
+	state string selected = "";
+	state string source = "";
+	state string sourceIds = "";
+	state string sourceLabels = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Logischer Speicher"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<Btn label={unwrap(t["Logischen Speicher löschen …"])} icon="delete" tone="danger" busy={false} disabled={!editable} on:click={askDelete} />
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<heading value={title} level={2} />
+						<toolbar align="between" variant="">
+							<heading value={unwrap(t["Zugeordnete primäre Speicher"])} level={3} />
+							<Btn label={unwrap(t["Primären Speicher zuordnen …"])} icon="add" tone="default" busy={false} disabled={!editable} on:click={openAdd} />
+							<if when={selected != ""}>
+								<Btn label={unwrap(t["Zuordnung entfernen …"])} icon="delete" tone="danger" busy={false} disabled={!editable} on:click={openRemove} />
+							</if>
+						</toolbar>
+						<list variant="grouped">
+							<for each={members} as="m" key={m.id}>
+								<MemberLine id={m.id} primary={m.name} secondary={m.provider} status="" icon="database" on:choose={pick} />
+							</for>
+						</list>
+						<if when={len(members) == 0}>
+							<empty title={unwrap(t["Keine Quellen zugeordnet"])} description={unwrap(t["Ordne dieser Gruppe eine vorhandene Speicherquelle zu."])} icon="database" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Logischer Speicher"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<FormDialog open={dialog == "add"} title={unwrap(t["Primären Speicher zuordnen"])} submitLabel={unwrap(t["Zuweisen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={add} on:cancel={closeDialog}>
+					<if when={dialog == "add"}>
+						<SelectInput label={unwrap(t["Speicherquelle"])} value={source} options={sourceIds} optionLabels={sourceLabels} on:change={setSource} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "remove"} title={unwrap(t["Primäre Speicherzuordnung entfernen"])} submitLabel={unwrap(t["Zuordnung entfernen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={removeMember} on:cancel={closeDialog}>
+					<status label="" value={unwrap(t["Die Zuordnung zu diesem logischen Speicher wird entfernt. Die primäre Speicherquelle bleibt erhalten."])} tone="warning" />
+				</FormDialog>
+				<ConfirmDialog open={confirm != ""} title={unwrap(t["Logischen Speicher löschen"])} message={unwrap(t["Logischen Speicher wirklich löschen? Bestehende Zuweisungen müssen vorher entfernt sein."])} confirmLabel={unwrap(t["Logischen Speicher löschen"])} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={deleteGroup} on:cancel={cancelConfirm} />
+			</if>
+		</pane>
+	}
+
+	fn route(string value) {
+		emit go(value);
+	}
+
+	fn closeDialog() {
+		dialog = "";
+	}
+
+	fn pick(string id) {
+		if editable {
+			selected = id;
+		}
+	}
+
+	fn askDelete() {
+		confirm = "delete";
+	}
+
+	fn cancelConfirm() {
+		confirm = "";
+	}
+
+	fn openRemove() {
+		problem = "";
+		dialog = "remove";
+	}
+
+	fn setSource(string value) {
+		source = value;
+	}
+
+	async fn openAdd() {
+		problem = "";
+		GroupableSourceListView found, error failure = await nelvi::TryListGroupableSources();
+		PickOption[] options = PickOption[]{};
+		if failure == nil {
+			GroupableSourceView[] items = found.items;
+			for int i = range items {
+				options = append(options, PickOption{id: items[i].id, label: items[i].name, checked: false});
+			}
+		}
+		sourceIds = pickIds(options);
+		sourceLabels = pickLabels(options);
+		source = "";
+		if len(options) > 0 {
+			source = options[0].id;
+		}
+		dialog = "add";
+	}
+
+	async fn load() {
+		StorageGroupListView found, error failure = await nelvi::TryListStorageGroups();
+		StorageSourceListView sources, error sourcesProblem = await nelvi::TryListStorageSources();
+		StorageSourceView[] joined = StorageSourceView[]{};
+		if failure == nil && sourcesProblem == nil {
+			StorageGroupView[] groups = found.items;
+			StorageSourceView[] all = sources.items;
+			for int i = range groups {
+				if groups[i].id == item {
+					title = groups[i].name;
+					string[] ids = groups[i].sourceIds;
+					for int j = range all {
+						for int k = range ids {
+							if ids[k] == all[j].id {
+								joined = append(joined, all[j]);
+							}
+						}
+					}
+				}
+			}
+		}
+		members = joined;
+		selected = "";
+		editable = await storageManages();
+	}
+
+	async fn finish(string failure) {
+		busy = false;
+		if failure != "" {
+			problem = failure;
+			await nelvi::Notify(failure, "error");
+			return;
+		}
+		dialog = "";
+		await load();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn add() {
+		if source == "" {
+			return;
+		}
+		busy = true;
+		problem = "";
+		AddStorageGroupSourceResult done, error failure = await nelvi::TryAddStorageGroupSource(AddStorageGroupSourceRequest{groupId: item, sourceId: source});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn removeMember() {
+		busy = true;
+		problem = "";
+		RemoveStorageGroupSourceResult done, error failure = await nelvi::TryRemoveStorageGroupSource(RemoveStorageGroupSourceRequest{groupId: item, sourceId: selected});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn deleteGroup() {
+		confirm = "";
+		busy = true;
+		DeleteStorageGroupResult done, error failure = await nelvi::TryDeleteStorageGroup(item);
+		busy = false;
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		emit go(adminTarget("storage-sources", ""));
+	}
+
+	timer after 1 {
+		t = await storageTexts();
+		await load();
+		ready = true;
+	}
+}
+
+component StorageQuotaPage(AdminNav nav, bool usage) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state string failure = "";
+	state string title = "";
+	state string intro = "";
+	state QuotaRow[] organizations = QuotaRow[]{};
+	state QuotaRow[] users = QuotaRow[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={title} on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<text value={intro} tone="muted" />
+						<Notice text={failure} tone="warning" />
+						<heading value={unwrap(t["Organisationen"])} level={3} />
+						<list variant="grouped">
+							<for each={organizations} as="o" key={o.id}>
+								<if when={usage}>
+									<listRow primary={o.name} secondary={o.used} status={o.usageLimit} icon="building" variant="grouped" clickable={false} />
+								</if>
+								<if when={!usage}>
+									<AdminRow id={o.id} primary={o.name} secondary={o.quota} status="" icon="building" on:choose={showOrganization} />
+								</if>
+							</for>
+						</list>
+						<if when={len(organizations) == 0 && usage}>
+							<empty title={unwrap(t["Keine Verbrauchsdaten für Organisationen"])} description="" icon="building" />
+						</if>
+						<if when={len(organizations) == 0 && !usage}>
+							<empty title={unwrap(t["Keine Organisationen verfügbar"])} description="" icon="building" />
+						</if>
+						<heading value={unwrap(t["Benutzer"])} level={3} />
+						<list variant="grouped">
+							<for each={users} as="u" key={u.id}>
+								<if when={usage}>
+									<listRow primary={u.name} secondary={u.used} status={u.usageLimit} icon="user" variant="grouped" clickable={false} />
+								</if>
+								<if when={!usage}>
+									<AdminRow id={u.id} primary={u.name} secondary={u.quota} status="" icon="user" on:choose={showUser} />
+								</if>
+							</for>
+						</list>
+						<if when={len(users) == 0 && usage}>
+							<empty title={unwrap(t["Keine Verbrauchsdaten für Benutzer"])} description="" icon="user" />
+						</if>
+						<if when={len(users) == 0 && !usage}>
+							<empty title={unwrap(t["Keine Benutzer verfügbar"])} description="" icon="user" />
+						</if>
+						<if when={!usage}>
+							<text value={unwrap(t["Speicherbezogene Kontingente pro primärem oder logischem Speicher sind derzeit noch nicht verfügbar."])} tone="muted" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={title} workspaceLabel={unwrap(t["Organisation"])} />
+			</if>
+		</pane>
+	}
+
+	fn route(string value) {
+		emit go(value);
+	}
+
+	fn showOrganization(string id) {
+		emit go(adminTarget("storage-quota-detail", strings::Join(string[]{"organization", id}, "\t")));
+	}
+
+	fn showUser(string id) {
+		emit go(adminTarget("storage-quota-detail", strings::Join(string[]{"user", id}, "\t")));
+	}
+
+	async fn load() {
+		OrganizationStorageListView probe, error problem = await nelvi::TryListOrganizationStorage("");
+		if problem != nil {
+			failure = strings::Join(string[]{unwrap(t["Speicherdaten konnten nicht geladen werden:"]), errorMessage(problem)}, " ");
+			return;
+		}
+		QuotaRow[] rows = await storageQuotas(t);
+		QuotaRow[] orgRows = QuotaRow[]{};
+		QuotaRow[] userRows = QuotaRow[]{};
+		for int i = range rows {
+			if rows[i].kind == "organization" {
+				orgRows = append(orgRows, rows[i]);
+			}
+			if rows[i].kind == "user" {
+				userRows = append(userRows, rows[i]);
+			}
+		}
+		organizations = orgRows;
+		users = userRows;
+	}
+
+	timer after 1 {
+		t = await storageTexts();
+		title = unwrap(t["Kontingente"]);
+		intro = unwrap(t["Allgemeine Speicherlimits für Organisationen und Benutzer verwalten."]);
+		if usage {
+			title = unwrap(t["Nutzung"]);
+			intro = unwrap(t["Verbrauchter Speicher einschließlich aufbewahrter Dateiversionen. Gemeinsam genutzte Dateien werden ihrem Eigentümer zugerechnet."]);
+		}
+		await load();
+		ready = true;
+	}
+}
+
+component StorageQuotaDetailPage(AdminNav nav, string item) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state bool editable = false;
+	state bool open = false;
+	state string problem = "";
+	state string name = "";
+	state string own = "";
+	state string effective = "";
+	state string used = "";
+	state string limit = "0";
+	state int limitBytes = 0;
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Speicherlimit"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<Btn label={unwrap(t["Limit bearbeiten …"])} icon="settings" tone="default" busy={false} disabled={!editable} on:click={openEdit} />
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<heading value={unwrap(t["Speicherlimit"])} level={3} />
+						<propertyList variant="rows">
+							<property label={unwrap(t["Eigenes Limit"])} value={own} tone="default" />
+							<property label={unwrap(t["Effektives Limit"])} value={effective} tone="default" />
+							<property label={unwrap(t["Verbraucht"])} value={used} tone="default" />
+						</propertyList>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Speicherlimit"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<FormDialog open={open} title={unwrap(t["Speicherlimit bearbeiten"])} submitLabel={unwrap(t["Limit speichern"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={save} on:cancel={closeDialog}>
+					<text value={name} tone="default" />
+					<TextInput label={unwrap(t["Limit (GiB)"])} value={limit} placeholder="" kind="number" on:change={setLimit} />
+					<text value={unwrap(t["0 entfernt das individuelle Limit. Übergeordnete und Standardlimits bleiben bestehen."])} tone="muted" />
+				</FormDialog>
+			</if>
+		</pane>
+	}
+
+	fn route(string value) {
+		emit go(value);
+	}
+
+	fn closeDialog() {
+		open = false;
+	}
+
+	fn setLimit(string value) {
+		limit = value;
+	}
+
+	fn openEdit() {
+		limit = convert::IntToString(limitBytes / 1073741824);
+		problem = "";
+		open = true;
+	}
+
+	async fn load() {
+		string[] parts = strings::Split(item, "\t");
+		QuotaRow[] rows = await storageQuotas(t);
+		bool manages = await storageManages();
+		for int i = range rows {
+			if rows[i].kind == parts[0] && rows[i].id == parts[1] {
+				name = rows[i].name;
+				own = rows[i].own;
+				effective = rows[i].effective;
+				used = rows[i].used;
+				limitBytes = rows[i].limitBytes;
+				editable = manages && (rows[i].kind == "user" || rows[i].canManage);
+			}
+		}
+	}
+
+	async fn save() {
+		int gib, error parseError = convert::ParseInt(strings::Trim(limit));
+		if parseError != nil || gib < 0 {
+			problem = unwrap(t["Bitte ein gültiges Limit in ganzen GiB eingeben."]);
+			return;
+		}
+		busy = true;
+		problem = "";
+		string[] parts = strings::Split(item, "\t");
+		SetOrganizationStorageResult done, error failure = await nelvi::TrySetOrganizationStorage(SetOrganizationStorageRequest{kind: parts[0], id: parts[1], limitBytes: 0, limitGiB: some(gib)});
+		busy = false;
+		if failure != nil {
+			problem = errorMessage(failure);
+			await nelvi::Notify(problem, "error");
+			return;
+		}
+		open = false;
+		await load();
+		await nelvi::Notify(unwrap(t["Speicherlimit gespeichert."]), "success");
+	}
+
+	timer after 1 {
+		t = await storageTexts();
+		await load();
+		ready = true;
+	}
+}

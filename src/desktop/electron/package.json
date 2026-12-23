@@ -1,0 +1,57 @@
+{
+  "name": "nelvi-desktop",
+  "version": "26.12.0+26122316",
+  "private": true,
+  "main": "main.cjs",
+  "description": "Nelvi Workspace native desktop shell",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "44.5.0",
+    "electron-builder": "26.15.3"
+  },
+  "scripts": {
+    "dist:linux": "electron-builder --linux AppImage deb --publish never",
+    "dist:windows": "electron-builder --win nsis --x64 --publish never",
+    "dist:macos": "electron-builder --mac dmg zip --publish never"
+  },
+  "build": {
+    "appId": "com.nelvi.desktop",
+    "productName": "Nelvi Workspace",
+    "asar": true,
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "backend-proxy.cjs",
+      "build-config.json",
+      "renderer/**/*"
+    ],
+    "directories": {
+      "output": "out"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.productivity",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false
+    }
+  }
+}

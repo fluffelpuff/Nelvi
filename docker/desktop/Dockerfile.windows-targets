@@ -1,0 +1,10 @@
+# syntax=docker/dockerfile:1.7
+# Windows Electron executable metadata and branded .ico require rcedit/Wine on Linux.
+FROM node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates zip tar wine wine64 \
+    && rm -rf /var/lib/apt/lists/*
+COPY docker/desktop/build-targets.sh /usr/local/bin/nelvi-build-targets
+COPY docker/desktop/package-targets.cjs /usr/local/bin/nelvi-package-targets
+RUN chmod 755 /usr/local/bin/nelvi-build-targets
+ENTRYPOINT ["/usr/local/bin/nelvi-build-targets"]

@@ -1,0 +1,205 @@
+name: Nelvi 1.0.0 integration gate
+on:
+  push:
+  pull_request:
+
+jobs:
+  platform-host-contracts:
+    name: Native management entrypoints (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify Unix management entrypoint
+        run: |
+          sh ./nelvi.sh --version | grep -Fx "  \"version\": \"$(cat VERSION)\""
+  source-and-ndk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+      - name: Verify sole deployment architecture
+        run: go test -C host -race ./... && go vet -C host ./...
+      - name: Build native host and Egress binaries from source
+        run: sh host/tools/build.sh
+      - name: Verify packaged outer egress configuration (no host mutation)
+        run: bash host/tools/test-native-host-egress-install.sh
+      - name: Verify real Linux firewall in isolated network namespaces
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends iproute2 nftables socat libpq-dev libcurl4-openssl-dev libhiredis-dev pkg-config
+          sudo env "PATH=$PATH" bash host/tools/test-native-host-egress.sh
+      - name: Install project-local dependencies
+        run: cd src && npm ci --no-audit --no-fund
+      - name: Install the pinned Nexa compiler
+        run: |
+          go run -C src/backend ./cmd/nelvi-nexa-fetch -release "$PWD/src/nexa-release.json" -out "$RUNNER_TEMP/nexa"
+          echo "NELVI_NEXAC=$RUNNER_TEMP/nexa/nexac" >> "$GITHUB_ENV"
+      - name: Verify strictly incrementing release version and all versioned artifacts
+        run: cd src && npm run check:version
+      - name: Assemble source distribution required by historical packaging contracts
+        run: cd src && npm run build:distribution-artifacts && npm run build:distribution
+      - name: Check frontend, documentation, contracts and actual production Angular build
+        run: cd src && npm run check:frontend:production && npm run check:contracts
+      - name: Benchmark organization hierarchy read paths
+        run: |
+          go test -C src/backend ./internal/store -run '^TestOrganizationIndex' -count=1
+          go test -C src/backend ./internal/store -run '^$' -bench '^BenchmarkOrganizationList$' -benchtime=80ms -count=1 | tee organization-benchmark.txt
+      - name: Publish reproducible organization benchmark
+        uses: actions/upload-artifact@v4
+        with:
+          name: organization-benchmark
+          path: organization-benchmark.txt
+      - name: Go backend tests and static analysis
+        run: go test -C src/backend ./... && go vet -C src/backend ./...
+      - name: Tenant isolation and platform privilege boundary regressions
+        run: |
+          go test -C src/backend -race ./internal/authz -run '^(TestPlatformAdministratorGroupCannotBecomeTenantGrant|TestLegacyOrganizationWildcardDoesNotGrantPlatformAccess)$' -count=1
+          go test -C src/backend ./internal/server -run '^(TestTenantSettingsAreRestrictedToTheIdentitySubtree|TestCustomerTechnicalAdminCannotChangePlatformSettingsOrSecrets|TestPlatformAdminRoleDoesNotBypassOrganizationTree)$' -count=1
+      - name: Go NDK tests
+        run: go test -C ndk ./...
+      - name: NDK and Nelvi Core app lifecycle regressions
+        run: |
+          go test -C ndk ./internal/cli -run '^TestNDKArtifactCoreLifecycle$' -count=1
+          go test -C src/backend ./internal/narstore ./internal/server -run '^(TestRuntimeIndexFailsClosedOnDamagedEnabledPackage|TestSourceBuiltNAPPInstallLaunchResourcesAndRemove)$' -count=1
+      - name: End-to-end offline NDK package lifecycle
+        run: |
+          go build -C ndk -o ../ndk-smoke ./cmd/ndk
+          python3 src/tools/check-ndk-end-to-end.py --binary ./ndk-smoke
+      - name: Check the integration gate itself
+        run: cd src && node tools/check-integration-gate.mjs
+
+  docker-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24' 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+      - name: Install managed integration instance
+        run: |
+          export NELVI_HOME="$RUNNER_TEMP/nelvi-home"
+          ./nelvi.sh install --instance integration --organization "Nelvi Integration" --origin http://localhost:18080 --compose --confirm --plain --json
+          ./nelvi.sh runtime audit --instance integration --json
+          test "$(docker port nelvi-dind-integration 4300/tcp)" = "127.0.0.1:4300"
+          mkdir -p "$RUNNER_TEMP/nelvi-probe-bin"
+          cp deploy/ci/inner-docker.sh "$RUNNER_TEMP/nelvi-probe-bin/docker"
+          echo "NELVI_CI_OUTER_DOCKER=$(command -v docker)" >> "$GITHUB_ENV"
+          echo "NELVI_CI_OUTER_ID=$(docker inspect --format '{{.Id}}' nelvi-dind-integration)" >> "$GITHUB_ENV"
+          echo "NELVI_CI_INNER_ID=$(docker exec nelvi-dind-integration docker info --format '{{.ID}}')" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/nelvi-probe-bin" >> "$GITHUB_PATH"
+      - name: Install project-local integration probe dependencies
+        run: cd src && npm ci --no-audit --no-fund
+      - name: Install the pinned Nexa compiler
+        run: |
+          go run -C src/backend ./cmd/nelvi-nexa-fetch -release "$PWD/src/nexa-release.json" -out "$RUNNER_TEMP/nexa"
+          echo "NELVI_NEXAC=$RUNNER_TEMP/nexa/nexac" >> "$GITHUB_ENV"
+      - name: Verify live Compose readiness, static assets and private-route denial
+        run: |
+          python3 - <<'PYCODE'
+          import time, urllib.request, urllib.error
+          origin = 'http://127.0.0.1:4300'
+          for attempt in range(60):
+              try:
+                  with urllib.request.urlopen(origin + '/_nelvi/compose/readyz', timeout=3) as response:
+                      if response.status == 200:
+                          break
+              except Exception:
+                  time.sleep(1)
+          else:
+              raise SystemExit('Compose did not become ready within 60 seconds')
+          for path, expected in [('/',200),('/_nelvi/compose/healthz',200),('/_nelvi/internal/secret',404),('/api/private',404),('/missing-site',404)]:
+              try:
+                  with urllib.request.urlopen(origin + path,timeout=5) as response:
+                      code = response.status
+                      headers = response.headers
+              except urllib.error.HTTPError as exc:
+                  code = exc.code
+                  headers = exc.headers
+              assert code == expected,(path,code,expected)
+              assert 'Content-Security-Policy' in headers,path
+          print('Optional Compose live HTTP and security tests passed')
+          PYCODE
+      - name: Browser E2E for a published page program (isolated publication fixtures)
+        run: node src/tools/check-compose-public-browser.mjs --url http://localhost:4300/ --screenshot-dir compose-e2e-screenshots
+      - name: Retain public Compose browser screenshots on failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-browser-screenshots
+          path: compose-e2e-screenshots
+          if-no-files-found: ignore
+      - name: Probe running Core, File Service, frontend and internal-route protections
+        run: python3 src/tools/check-compose-health.py --project nelvi-integration --port 18080 --timeout 240 --report compose-smoke-report.json
+      - name: Live Workspace HTTP and WebSocket API integration
+        run: NELVI_INTEGRATION_URL=http://localhost:18080/ node src/tools/check-production-integration.mjs
+      - name: Bounded HTTP and WebSocket load probe with resource snapshot
+        run: python3 src/tools/measure-compose-load.py --project nelvi-integration --port 18080 --http-requests 160 --ws-connections 24 --concurrency 8 --report compose-load-report.json
+      - name: Persist load probe report even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-load-report
+          path: compose-load-report.json
+          if-no-files-found: warn
+      - name: Persist result even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-smoke-report
+          path: compose-smoke-report.json
+          if-no-files-found: warn
+      - name: Tear down isolated integration volumes
+        if: always()
+        run: |
+          outer=${NELVI_CI_OUTER_DOCKER:-/usr/bin/docker}
+          if [ -z "${NELVI_CI_OUTER_ID:-}" ]; then
+            echo "No verified instance; preserving partial installation evidence"
+            exit 0
+          fi
+          test "$("$outer" inspect --format '{{.Id}}' nelvi-dind-integration)" = "$NELVI_CI_OUTER_ID"
+          test "$("$outer" inspect --format '{{index .Config.Labels "org.nelvi.instance"}}' "$NELVI_CI_OUTER_ID")" = integration
+          test "$("$outer" inspect --format '{{index .Config.Labels "org.nelvi.managed"}}' "$NELVI_CI_OUTER_ID")" = true
+          for volume in nelvi-dind-integration-engine-data nelvi-dind-integration-installation-data; do
+            test "$("$outer" volume inspect --format '{{index .Labels "org.nelvi.instance"}}' "$volume")" = integration
+          done
+          "$outer" rm -f "$NELVI_CI_OUTER_ID"
+          for volume in nelvi-dind-integration-engine-data nelvi-dind-integration-installation-data; do
+            "$outer" volume rm "$volume"
+          done
+
+  docker-persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - name: Install existing integration probe dependencies
+        run: cd src && npm ci --no-audit --no-fund
+      - name: Verify managed instance persistence and ownership
+        run: bash deploy/ci/production-stack.sh

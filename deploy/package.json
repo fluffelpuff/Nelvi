@@ -1,0 +1,9 @@
+{
+  "name": "nelvi-host-tui",
+  "private": true,
+  "description": "Canonical Nelvi host TUI dependency",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "terminal-kit": "3.1.4"
+  }
+}

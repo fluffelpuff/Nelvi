@@ -1,0 +1,111 @@
+{
+  "schema": "nelvi.service-source/v1",
+  "id": "org.example.workflow",
+  "name": "Reference Workflow Service",
+  "version": "0.1.0",
+  "publisher": "Nelvi Examples",
+  "description": "Reference service for Core-mediated service-to-service RPC, events, notifications and existing NAR workers.",
+  "permissions": [
+    "org.example.workflow.run",
+    "org.example.workflow.queue-receipt",
+    "nelvi.services.invoke",
+    "nelvi.notifications.create"
+  ],
+  "files": [
+    {
+      "resource": "service.main",
+      "path": "main.mjs",
+      "source": "main.mjs"
+    },
+    {
+      "resource": "service.sdk",
+      "path": "sdk/nelvi.mjs",
+      "source": "sdk/nelvi.mjs"
+    },
+    {
+      "resource": "service.package",
+      "path": "package.json",
+      "source": "package.json"
+    },
+    {
+      "resource": "service.handler",
+      "path": "handler.mjs",
+      "source": "handler.mjs"
+    },
+    {
+      "resource": "worker.receipt",
+      "path": "worker/receipt.php",
+      "source": "worker/receipt.php",
+      "mediaType": "application/x-httpd-php"
+    }
+  ],
+  "service": {
+    "execution": "container",
+    "runtime": "node",
+    "entry": "service.main",
+    "container": {
+      "protocol": "nelvi.service/1",
+      "networkPolicy": "core-only",
+      "apiPort": 7070,
+      "healthcheck": {
+        "kind": "process",
+        "intervalMs": 5000,
+        "timeoutMs": 1000,
+        "retries": 3
+      }
+    },
+    "apiMethods": [
+      {
+        "id": "run",
+        "permission": "org.example.workflow.run"
+      },
+      {
+        "id": "queue-receipt",
+        "permission": "org.example.workflow.queue-receipt"
+      }
+    ],
+    "configuration": [
+      {
+        "key": "workflow-name",
+        "type": "string",
+        "default": "reference",
+        "maxLength": 40
+      }
+    ],
+    "scope": "organization",
+    "start": "automatic",
+    "restart": "always",
+    "memoryMb": 128,
+    "cpuMillis": 500,
+    "pidsLimit": 64,
+    "serviceDependencies": [
+      {
+        "serviceId": "org.example.profile",
+        "version": "0.1.0",
+        "methods": [
+          "describe"
+        ]
+      },
+      {
+        "serviceId": "org.example.documents",
+        "version": "0.1.0",
+        "methods": [
+          "save"
+        ]
+      }
+    ],
+    "workers": [
+      {
+        "id": "receipt",
+        "runtime": "php",
+        "entry": "worker.receipt",
+        "idempotent": true,
+        "timeoutMs": 5000,
+        "retry": {
+          "maxAttempts": 2,
+          "strategy": "fixed"
+        }
+      }
+    ]
+  }
+}

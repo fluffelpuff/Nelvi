@@ -1,0 +1,40 @@
+name: Native Go host preview
+on:
+  push:
+    paths:
+      - 'host/**'
+      - 'bin/nelvi-host*'
+      - 'nelvi.sh'
+      - 'src/tools/check-native-host-release.mjs'
+  pull_request:
+    paths:
+      - 'host/**'
+      - 'bin/nelvi-host*'
+      - 'nelvi.sh'
+      - 'src/tools/check-native-host-release.mjs'
+jobs:
+  native-host:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: host/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Go unit tests and static checks
+        run: go test -C host -race ./... && go vet -C host ./...
+      - name: Rebuild all four native binaries
+        run: sh host/tools/build.sh
+      - name: Verify native binary hashes and embedded version
+        run: node tools/check-native-host-release.mjs
+        working-directory: src
+      - name: Local CLI smoke (no Docker mutations)
+        run: ./nelvi.sh --version && ./nelvi.sh --plain --help

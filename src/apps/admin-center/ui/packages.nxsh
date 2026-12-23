@@ -1,0 +1,1316 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Packages: installations, libraries, the inbox folder, the repository catalog and installation from a file. **/
+
+struct PackageRow {
+	string id;
+	string name;
+	string subtitle;
+	string status;
+	string icon;
+	string kind;
+	string search;
+}
+
+struct LibraryRow {
+	string key;
+	string name;
+	string subtitle;
+	string status;
+	string owner;
+	string label;
+	string search;
+}
+
+struct OfferRow {
+	string key;
+	string name;
+	string meta;
+	string description;
+	string badge;
+	string icon;
+	string kind;
+	string search;
+}
+
+struct ScopeRow {
+	string key;
+	string provider;
+	string scopes;
+	string appId;
+}
+
+fn packageIcon(string kind) string {
+	if kind == "app" || kind == "bundle" || kind == "service" {
+		return kind;
+	}
+	if kind == "addon" {
+		return "addons";
+	}
+	return "components";
+}
+
+fn packageKindLabel(map[string, string] t, string kind) string {
+	if kind == "app" {
+		return unwrap(t["Apps"]);
+	}
+	if kind == "bundle" {
+		return unwrap(t["Bundles"]);
+	}
+	if kind == "service" {
+		return unwrap(t["Dienste"]);
+	}
+	if kind == "addon" {
+		return unwrap(t["Add-ons"]);
+	}
+	if kind == "library" {
+		return unwrap(t["Bibliotheken"]);
+	}
+	return kind;
+}
+
+fn packageSearch(string[] values) string {
+	return strings::ToLower(strings::Join(values, " "));
+}
+
+fn packageStatus(map[string, string] t, bool enabled) string {
+	if enabled {
+		return unwrap(t["Aktiv"]);
+	}
+	return unwrap(t["Deaktiviert"]);
+}
+
+/** The OAuth2 integrations that the components of a package ask for. **/
+fn packageScopes(Component[] components) ScopeRow[] {
+	ScopeRow[] rows = ScopeRow[]{};
+	for int i = range components {
+		OAuthIntegration[] wanted = components[i].oauthIntegrations;
+		for int j = range wanted {
+			rows = append(rows, ScopeRow{key: strings::Join(string[]{components[i].id, wanted[j].provider}, "|"), provider: wanted[j].provider, scopes: strings::Join(wanted[j].scopes, " "), appId: components[i].id});
+		}
+	}
+	return rows;
+}
+
+async fn packageList() InstallationData[] {
+	ListInstallationsResult found, error problem = await nelvi::TryListInstallations();
+	if problem != nil {
+		return InstallationData[]{};
+	}
+	return found.installations;
+}
+
+async fn catalogList() Entry[] {
+	RepositoryCatalogResult found, error problem = await nelvi::TryRepositoryCatalog();
+	if problem != nil {
+		return Entry[]{};
+	}
+	return found.entries;
+}
+
+async fn repositoryList() Source[] {
+	ListRepositoriesResult found, error problem = await nelvi::TryListRepositories();
+	if problem != nil {
+		return Source[]{};
+	}
+	return found.repositories;
+}
+
+/** Where a catalog entry stands against what is installed. A library that a bundle owns is upgraded with its owner. **/
+struct OfferState {
+	bool canInstall;
+	string badge;
+	string installedVersion;
+}
+
+fn offerState(map[string, string] t, Entry entry, InstallationData[] installed, Component[] libraries) OfferState {
+	bool existing = false;
+	bool replaceable = false;
+	bool conflict = false;
+	bool embedded = false;
+	string version = "";
+	for int i = range installed {
+		if installed[i].id == entry.id && installed[i].artifactKind == entry.kind && !existing {
+			existing = true;
+			replaceable = installed[i].replaceable;
+			version = installed[i].version;
+		}
+	}
+	if !existing && entry.kind == "library" {
+		for int i = range libraries {
+			if libraries[i].kind == "library" && libraries[i].id == entry.id && !embedded {
+				embedded = true;
+				version = libraries[i].version;
+			}
+		}
+	}
+	if !existing {
+		for int i = range installed {
+			if installed[i].id == entry.id {
+				conflict = true;
+			}
+		}
+	}
+	bool current = (existing || embedded) && version == entry.version;
+	bool canInstall = !embedded && !conflict && !current && (!existing || replaceable);
+	string badge = unwrap(t["Verfügbar"]);
+	if existing {
+		badge = unwrap(t["Update verfügbar"]);
+	}
+	if current {
+		badge = unwrap(t["Installiert"]);
+	}
+	if embedded {
+		badge = unwrap(t["Im Bundle enthalten"]);
+	}
+	return OfferState{canInstall: canInstall, badge: badge, installedVersion: version};
+}
+
+async fn packageTexts() map[string, string] {
+	return await adminLabels(string[]{"Organisation", "Apps", "Bundles", "Dienste", "Add-ons", "Bibliotheken", "Alle", "Pakete", "Paketdetails", "Bereitgestellte Pakete", "Katalog", "Katalogdetails", "Aktiv", "Deaktiviert", "Durch Serverkonfiguration verwaltet", "Fest eingebaut", "Systemverwaltet", "Administrierbar", "Unbekannter Herausgeber", "Im Bundle enthalten", "Installiert", "Update verfügbar", "Verfügbar", "Aus Datei …", "Keine installierten Pakete", "Ein Paket kannst du aus dem Katalog oder aus einer geprüften Datei installieren.", "Aktivieren", "Deaktivieren", "Entfernen …", "Paketverwaltung aktualisiert.", "Paket entfernen", "Dieses Paket wird deinstalliert. Dabei können betroffene Apps und Dienste nicht mehr genutzt werden. Systemverwaltete Pakete sind geschützt.", "Paket", "Version", "Abbrechen", "Paket-ID", "Ausgewählte Bibliothek", "Typ", "Herkunft", "Status", "Verwaltung", "Aktualisieren", "Die Bibliotheksliste konnte nicht geladen werden. Prüfe die Core-Verbindung und die Berechtigungen.", "Keine Bibliotheken installiert", "Bibliotheken gibt es nur noch aus früheren Versionen. Neue Pakete enthalten alles selbst.", "Das zugehörige NAR-Paket ist nicht verfügbar.", "Pakete im Instanz-Eingangsordner", "NAPP- und Bundle-Dateien werden nur nach Prüfung und ausdrücklicher Freigabe installiert.", "Der Eingangsordner ist in dieser Instanz nicht eingerichtet.", "Eingangsordner nicht erreichbar.", "Ordner aktualisieren", "Keine bereitgestellten Pakete", "Lege .napp- oder .nbundle-Dateien in den Instanz-Eingangsordner.", "Prüfbar", "Ungültig", "Paketprüfung", "Datei", "Prüfsumme", "Geprüftes Paket installieren …", "Geprüftes Paket installieren", "Das ausgewählte Paket aus dem Instanz-Eingangsordner wirklich installieren?", "Für dieses Paket ist die OAuth-Freigabe im Dateiinstallationsdialog erforderlich.", "Paketprüfung fehlgeschlagen.", "Geprüftes Paket installiert.", "Keine Pakete im Katalog", "Verbinde ein Repository oder aktualisiere eine bestehende Quelle.", "Herausgeber", "Repository", "Nelvi prüft Herausgeber, Paketidentität und Berechtigungen serverseitig vor der Installation.", "Installieren …", "OAuth-Anforderungen bestätigen …", "Paketinstallation bestätigen", "Das Paket verlangt externe OAuth2-Integrationen. Erst nach ausdrücklicher Bestätigung wird die geprüfte Installation fortgesetzt.", "Keine OAuth2-Anforderungen", "Prüfen und installieren", "OAuth-Freigabe ohne geprüfte Paketidentität verweigert.", "Paket installiert oder aktualisiert.", "Bestätigte Paketinstallation abgeschlossen."}, string[]{"native.install.queued"});
+}
+
+component PackagesPage(AdminNav nav, string search, bool installFromFile) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state string filter = "all";
+	state PackageRow[] rows = PackageRow[]{};
+	state PackageRow[] shown = PackageRow[]{};
+	state bool fileOpen = false;
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Pakete"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="0" variant="segmented">
+						<Segment label={unwrap(t["Alle"])} value="all" current={filter} on:choose={pick} />
+						<Segment label={unwrap(t["Apps"])} value="app" current={filter} on:choose={pick} />
+						<Segment label={unwrap(t["Bundles"])} value="bundle" current={filter} on:choose={pick} />
+						<Segment label={unwrap(t["Dienste"])} value="service" current={filter} on:choose={pick} />
+						<Segment label={unwrap(t["Add-ons"])} value="addon" current={filter} on:choose={pick} />
+					</stack>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<if when={installFromFile}>
+							<Btn label={unwrap(t["Aus Datei …"])} icon="upload" tone="default" busy={false} disabled={false} on:click={openFile} />
+						</if>
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<list variant="grouped">
+							<for each={shown} as="r" key={r.id}>
+								<if when={strings::Contains(r.search, search)}>
+									<AdminRow id={r.id} primary={r.name} secondary={r.subtitle} status={r.status} icon={r.icon} on:choose={open} />
+								</if>
+							</for>
+						</list>
+						<if when={len(shown) == 0}>
+							<empty title={unwrap(t["Keine installierten Pakete"])} description={unwrap(t["Ein Paket kannst du aus dem Katalog oder aus einer geprüften Datei installieren."])} icon="bundle" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Pakete"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<if when={fileOpen}>
+					<FileInstall on:done={closeFile} on:installed={load} />
+				</if>
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn open(string id) {
+		emit go(adminTarget("package-detail", id));
+	}
+
+	fn openFile() {
+		fileOpen = true;
+	}
+
+	fn closeFile() {
+		fileOpen = false;
+	}
+
+	fn pick(string value) {
+		filter = value;
+		apply();
+	}
+
+	fn apply() {
+		PackageRow[] next = PackageRow[]{};
+		for int i = range rows {
+			if filter == "all" || rows[i].kind == filter {
+				next = append(next, rows[i]);
+			}
+		}
+		shown = next;
+	}
+
+	async fn load() {
+		InstallationData[] found = await packageList();
+		PackageRow[] next = PackageRow[]{};
+		for int i = range found {
+			InstallationData x = found[i];
+			string subtitle = strings::Join(string[]{packageKindLabel(t, x.artifactKind), x.version, x.sourceType}, " · ");
+			next = append(next, PackageRow{id: x.id, name: x.name, subtitle: subtitle, status: packageStatus(t, x.enabled), icon: packageIcon(x.artifactKind), kind: x.artifactKind, search: packageSearch(string[]{x.name, subtitle, x.version, x.artifactKind})});
+		}
+		rows = next;
+		apply();
+	}
+
+	async fn onChange() {
+		await load();
+	}
+
+	timer after 1 {
+		HostSubscription installedSub = subscribeHost(nelvi::NarArtifactInstalled, onChange);
+		HostSubscription removedSub = subscribeHost(nelvi::NarArtifactUninstalled, onChange);
+		HostSubscription stateSub = subscribeHost(nelvi::NarArtifactState, onChange);
+		t = await packageTexts();
+		await load();
+		ready = true;
+	}
+}
+
+component PackageDetailPage(AdminNav nav, string item) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state ?InstallationData detail = none(InstallationData);
+	state string library = "";
+	state string status = "";
+	state string management = "";
+	state bool canEnable = false;
+	state bool canDisable = false;
+	state bool canRemove = false;
+	state bool confirmRemove = false;
+	state bool busy = false;
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Paketdetails"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<if when={canEnable}>
+							<Btn label={unwrap(t["Aktivieren"])} icon="check" tone="default" busy={false} disabled={busy} on:click={enable} />
+						</if>
+						<if when={canDisable}>
+							<Btn label={unwrap(t["Deaktivieren"])} icon="info" tone="default" busy={false} disabled={busy} on:click={disable} />
+						</if>
+						<if when={canRemove}>
+							<Btn label={unwrap(t["Entfernen …"])} icon="delete" tone="danger" busy={false} disabled={busy} on:click={askRemove} />
+						</if>
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<if when={isSome(detail)}>
+							<heading value={unwrap(detail).name} level={2} />
+							<propertyList variant="rows">
+								<property label={unwrap(t["Paket-ID"])} value={unwrap(detail).id} tone="default" />
+								<if when={library != ""}>
+									<property label={unwrap(t["Ausgewählte Bibliothek"])} value={library} tone="default" />
+								</if>
+								<property label={unwrap(t["Typ"])} value={unwrap(detail).artifactKind} tone="default" />
+								<property label={unwrap(t["Version"])} value={unwrap(detail).version} tone="default" />
+								<property label={unwrap(t["Herkunft"])} value={unwrap(detail).sourceType} tone="default" />
+								<property label={unwrap(t["Status"])} value={status} tone="default" />
+								<property label={unwrap(t["Verwaltung"])} value={management} tone="default" />
+							</propertyList>
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Paketdetails"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<if when={confirmRemove}>
+					<dialog open={true} title={unwrap(t["Paket entfernen"])} size="small" closeLabel={unwrap(t["Abbrechen"])} on:close={cancelRemove}>
+						<stack direction="column" gap="10" variant="">
+							<status label="" value={unwrap(t["Dieses Paket wird deinstalliert. Dabei können betroffene Apps und Dienste nicht mehr genutzt werden. Systemverwaltete Pakete sind geschützt."])} tone="warning" />
+							<if when={isSome(detail)}>
+								<propertyList variant="rows">
+									<property label={unwrap(t["Paket"])} value={unwrap(detail).name} tone="default" />
+									<property label={unwrap(t["Version"])} value={unwrap(detail).version} tone="default" />
+								</propertyList>
+							</if>
+						</stack>
+						<Btn slot="actions" label={unwrap(t["Abbrechen"])} icon="" tone="default" busy={false} disabled={busy} on:click={cancelRemove} />
+						<Btn slot="actions" label={unwrap(t["Paket entfernen"])} icon="" tone="danger" busy={busy} disabled={false} on:click={removePackage} />
+					</dialog>
+				</if>
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn askRemove() {
+		confirmRemove = true;
+	}
+
+	fn cancelRemove() {
+		confirmRemove = false;
+	}
+
+	async fn load() {
+		string id = strings::Split(item, "\t")[0];
+		InstallationResult found, error problem = await nelvi::TryInstallation(id);
+		if problem != nil {
+			return;
+		}
+		InstallationData x = found.installation;
+		detail = some(x);
+		status = packageStatus(t, x.enabled);
+		string how = unwrap(t["Administrierbar"]);
+		if x.managed {
+			how = unwrap(t["Systemverwaltet"]);
+		}
+		if x.sourceType == "core" {
+			how = unwrap(t["Fest eingebaut"]);
+		}
+		if x.deploymentProtected {
+			how = unwrap(t["Durch Serverkonfiguration verwaltet"]);
+		}
+		management = how;
+		canEnable = x.disableable && !x.enabled;
+		canDisable = x.disableable && x.enabled;
+		canRemove = x.removable;
+	}
+
+	async fn finish(string problem) {
+		busy = false;
+		if problem != "" {
+			await nelvi::Notify(problem, "error");
+			return;
+		}
+		await nelvi::Notify(unwrap(t["Paketverwaltung aktualisiert."]), "success");
+	}
+
+	async fn enable() {
+		busy = true;
+		EnableInstallationResult done, error problem = await nelvi::TryEnableInstallation(unwrap(detail).id);
+		if problem == nil {
+			await load();
+			await finish("");
+			return;
+		}
+		await finish(errorMessage(problem));
+	}
+
+	async fn disable() {
+		busy = true;
+		DisableInstallationResult done, error problem = await nelvi::TryDisableInstallation(unwrap(detail).id);
+		if problem == nil {
+			await load();
+			await finish("");
+			return;
+		}
+		await finish(errorMessage(problem));
+	}
+
+	async fn removePackage() {
+		busy = true;
+		UninstallInstallationResult done, error problem = await nelvi::TryUninstallInstallation(UninstallInstallationRequest{id: unwrap(detail).id, deleteArtifacts: false});
+		confirmRemove = false;
+		if problem == nil {
+			await finish("");
+			emit go("apps");
+			return;
+		}
+		await finish(errorMessage(problem));
+	}
+
+	timer after 1 {
+		t = await packageTexts();
+		string[] parts = strings::Split(item, "\t");
+		if len(parts) > 1 {
+			library = parts[1];
+		}
+		await load();
+		ready = true;
+	}
+}
+
+component LibrariesPage(AdminNav nav, string search, bool installFromFile) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool failed = false;
+	state bool fileOpen = false;
+	state LibraryRow[] rows = LibraryRow[]{};
+	state InstallationData[] installed = InstallationData[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Bibliotheken"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<Btn label={unwrap(t["Aktualisieren"])} icon="refresh" tone="default" busy={false} disabled={false} on:click={load} />
+						<if when={installFromFile}>
+							<Btn label={unwrap(t["Aus Datei …"])} icon="upload" tone="default" busy={false} disabled={false} on:click={openFile} />
+						</if>
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="6" variant="">
+						<if when={failed}>
+							<status label="" value={unwrap(t["Die Bibliotheksliste konnte nicht geladen werden. Prüfe die Core-Verbindung und die Berechtigungen."])} tone="warning" />
+						</if>
+						<list variant="grouped">
+							<for each={rows} as="r" key={r.key}>
+								<if when={strings::Contains(r.search, search)}>
+									<AdminRow id={r.key} primary={r.name} secondary={r.subtitle} status={r.status} icon="components" on:choose={open} />
+								</if>
+							</for>
+						</list>
+						<if when={len(rows) == 0}>
+							<empty title={unwrap(t["Keine Bibliotheken installiert"])} description={unwrap(t["Bibliotheken gibt es nur noch aus früheren Versionen. Neue Pakete enthalten alles selbst."])} icon="components" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Bibliotheken"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<if when={fileOpen}>
+					<FileInstall on:done={closeFile} on:installed={load} />
+				</if>
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn openFile() {
+		fileOpen = true;
+	}
+
+	fn closeFile() {
+		fileOpen = false;
+	}
+
+	/** A library is managed with its owning installation; an embedded part is never removed alone. **/
+	async fn open(string key) {
+		for int i = range rows {
+			if rows[i].key == key {
+				for int j = range installed {
+					if installed[j].id == rows[i].owner {
+						emit go(adminTarget("package-detail", strings::Join(string[]{rows[i].owner, rows[i].label}, "\t")));
+						return;
+					}
+				}
+				await nelvi::Notify(unwrap(t["Das zugehörige NAR-Paket ist nicht verfügbar."]), "error");
+				return;
+			}
+		}
+	}
+
+	async fn load() {
+		installed = await packageList();
+		ListComponentsResult found, error problem = await nelvi::TryListComponents(false);
+		failed = problem != nil;
+		LibraryRow[] next = LibraryRow[]{};
+		if problem == nil {
+			Component[] components = found.components;
+			for int i = range components {
+				Component x = components[i];
+				if x.kind == "library" {
+					string owner = x.ownerName;
+					for int j = range installed {
+						if installed[j].id == x.installationId && owner == "" {
+							owner = installed[j].name;
+						}
+					}
+					string name = x.name;
+					if name == "" {
+						name = x.id;
+					}
+					string subtitle = strings::Join(string[]{x.version, owner}, " · ");
+					string ownerLabel = owner;
+					if ownerLabel == "" {
+						ownerLabel = x.installationId;
+					}
+					next = append(next, LibraryRow{key: strings::Join(string[]{x.id, x.version}, "|"), name: x.name, subtitle: subtitle, status: packageStatus(t, x.enabled), owner: x.installationId, label: strings::Join(string[]{name, x.version}, " · "), search: packageSearch(string[]{x.name, x.id, x.version, ownerLabel})});
+				}
+			}
+		}
+		rows = next;
+	}
+
+	async fn onChange() {
+		await load();
+	}
+
+	timer after 1 {
+		HostSubscription installedSub = subscribeHost(nelvi::NarArtifactInstalled, onChange);
+		HostSubscription removedSub = subscribeHost(nelvi::NarArtifactUninstalled, onChange);
+		HostSubscription stateSub = subscribeHost(nelvi::NarArtifactState, onChange);
+		t = await packageTexts();
+		await load();
+		ready = true;
+	}
+}
+
+component InboxPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool disabled = false;
+	state string failure = "";
+	state PackageRow[] rows = PackageRow[]{};
+	state string selected = "";
+	state string packageId = "";
+	state string version = "";
+	state string kind = "";
+	state string sha256 = "";
+	state string currentSha256 = "";
+	state bool canInstall = false;
+	state bool confirm = false;
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Bereitgestellte Pakete"])} on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="6" variant="">
+						<heading value={unwrap(t["Pakete im Instanz-Eingangsordner"])} level={3} />
+						<text value={unwrap(t["NAPP- und Bundle-Dateien werden nur nach Prüfung und ausdrücklicher Freigabe installiert."])} tone="muted" />
+						<if when={disabled}>
+							<status label="" value={unwrap(t["Der Eingangsordner ist in dieser Instanz nicht eingerichtet."])} tone="warning" />
+						</if>
+						<Notice text={failure} tone="warning" />
+						<toolbar align="start" variant="">
+							<Btn label={unwrap(t["Ordner aktualisieren"])} icon="refresh" tone="default" busy={false} disabled={false} on:click={load} />
+						</toolbar>
+						<list variant="grouped">
+							<for each={rows} as="r" key={r.id}>
+								<AdminRow id={r.id} primary={r.name} secondary={r.subtitle} status={r.status} icon="bundle" on:choose={select} />
+							</for>
+						</list>
+						<if when={len(rows) == 0}>
+							<empty title={unwrap(t["Keine bereitgestellten Pakete"])} description={unwrap(t["Lege .napp- oder .nbundle-Dateien in den Instanz-Eingangsordner."])} icon="bundle" />
+						</if>
+						<if when={selected != ""}>
+							<stack direction="column" gap="4" variant="">
+								<heading value={unwrap(t["Paketprüfung"])} level={3} />
+								<propertyList variant="rows">
+									<property label={unwrap(t["Datei"])} value={selected} tone="default" />
+									<property label={unwrap(t["Paket-ID"])} value={packageId} tone="default" />
+									<property label={unwrap(t["Version"])} value={version} tone="default" />
+									<property label={unwrap(t["Typ"])} value={kind} tone="default" />
+									<property label={unwrap(t["Prüfsumme"])} value={sha256} tone="default" />
+								</propertyList>
+								<toolbar align="start" variant="">
+									<Btn label={unwrap(t["Geprüftes Paket installieren …"])} icon="download" tone="primary" busy={false} disabled={!canInstall} on:click={ask} />
+								</toolbar>
+							</stack>
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Bereitgestellte Pakete"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<ConfirmDialog open={confirm} title={unwrap(t["Geprüftes Paket installieren"])} message={unwrap(t["Das ausgewählte Paket aus dem Instanz-Eingangsordner wirklich installieren?"])} confirmLabel={unwrap(t["Geprüftes Paket installieren"])} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="primary" on:confirm={install} on:cancel={cancel} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn ask() {
+		confirm = true;
+	}
+
+	fn cancel() {
+		confirm = false;
+	}
+
+	async fn load() {
+		canInstall = false;
+		selected = "";
+		InboxListView found, error problem = await nelvi::TryListInboxPackages();
+		PackageRow[] next = PackageRow[]{};
+		failure = "";
+		if problem != nil {
+			failure = errorMessage(problem);
+		}
+		if problem == nil {
+			disabled = !found.configured;
+			InboxPackageView[] items = found.items;
+			for int i = range items {
+				InboxPackageView x = items[i];
+				string name = x.name;
+				if name == "" {
+					name = x.fileName;
+				}
+				string subtitle = x.fileName;
+				if x.version != "" {
+					subtitle = strings::Join(string[]{x.fileName, x.version}, " · ");
+				}
+				string state_ = unwrap(t["Ungültig"]);
+				if x.valid {
+					state_ = unwrap(t["Prüfbar"]);
+				}
+				next = append(next, PackageRow{id: x.fileName, name: name, subtitle: subtitle, status: state_, icon: "bundle", kind: x.artifactKind, search: ""});
+			}
+		}
+		rows = next;
+	}
+
+	async fn select(string name) {
+		canInstall = false;
+		selected = name;
+		InspectInboxPackageResult found, error problem = await nelvi::TryInspectInboxPackage(name);
+		if problem != nil {
+			packageId = "";
+			version = "";
+			kind = "";
+			sha256 = "";
+			failure = errorMessage(problem);
+			return;
+		}
+		packageId = found.artifact.id;
+		version = found.artifact.version;
+		kind = found.artifact.artifactKind;
+		sha256 = found.artifact.sha256;
+		currentSha256 = found.currentSha256;
+		canInstall = found.canInstall && !found.oauthApprovalRequired;
+		if found.oauthApprovalRequired {
+			await nelvi::Notify(unwrap(t["Für dieses Paket ist die OAuth-Freigabe im Dateiinstallationsdialog erforderlich."]), "warning");
+		}
+	}
+
+	async fn install() {
+		confirm = false;
+		if !canInstall || selected == "" || sha256 == "" {
+			return;
+		}
+		canInstall = false;
+		InstallArtifactResult done, error problem = await nelvi::TryInstallInboxPackage(InstallInboxPackageRequest{fileName: selected, expectedSha256: sha256, expectedCurrentSha256: some(currentSha256)});
+		if problem != nil {
+			await nelvi::Notify(errorMessage(problem), "error");
+			return;
+		}
+		if done.nativeInstallPending {
+			await nelvi::Notify(unwrap(t["native.install.queued"]), "info");
+			return;
+		}
+		await load();
+		await nelvi::Notify(unwrap(t["Geprüftes Paket installiert."]), "success");
+	}
+
+	timer after 1 {
+		t = await packageTexts();
+		await load();
+		ready = true;
+	}
+}
+
+component CatalogPage(AdminNav nav, string search, bool installFromFile) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool fileOpen = false;
+	state string filter = "all";
+	state OfferRow[] rows = OfferRow[]{};
+	state OfferRow[] shown = OfferRow[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Katalog"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="0" variant="segmented">
+						<Segment label={unwrap(t["Alle"])} value="all" current={filter} on:choose={pick} />
+						<Segment label={unwrap(t["Apps"])} value="app" current={filter} on:choose={pick} />
+						<Segment label={unwrap(t["Bundles"])} value="bundle" current={filter} on:choose={pick} />
+						<Segment label={unwrap(t["Dienste"])} value="service" current={filter} on:choose={pick} />
+						<Segment label={unwrap(t["Add-ons"])} value="addon" current={filter} on:choose={pick} />
+						<Segment label={unwrap(t["Bibliotheken"])} value="library" current={filter} on:choose={pick} />
+					</stack>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<if when={installFromFile}>
+							<Btn label={unwrap(t["Aus Datei …"])} icon="upload" tone="default" busy={false} disabled={false} on:click={openFile} />
+						</if>
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<tileGrid variant="store" compact={false}>
+							<for each={shown} as="r" key={r.key}>
+								<if when={strings::Contains(r.search, search)}>
+									<OfferTile id={r.key} name={r.name} meta={r.meta} description={r.description} badge={r.badge} icon={r.icon} on:choose={open} />
+								</if>
+							</for>
+						</tileGrid>
+						<if when={len(shown) == 0}>
+							<empty title={unwrap(t["Keine Pakete im Katalog"])} description={unwrap(t["Verbinde ein Repository oder aktualisiere eine bestehende Quelle."])} icon="apps" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Katalog"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<if when={fileOpen}>
+					<FileInstall on:done={closeFile} on:installed={load} />
+				</if>
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn open(string key) {
+		emit go(adminTarget("catalog-detail", key));
+	}
+
+	fn openFile() {
+		fileOpen = true;
+	}
+
+	fn closeFile() {
+		fileOpen = false;
+	}
+
+	fn pick(string value) {
+		filter = value;
+		apply();
+	}
+
+	fn apply() {
+		OfferRow[] next = OfferRow[]{};
+		for int i = range rows {
+			if filter == "all" || rows[i].kind == filter {
+				next = append(next, rows[i]);
+			}
+		}
+		shown = next;
+	}
+
+	async fn load() {
+		InstallationData[] installed = await packageList();
+		Entry[] entries = await catalogList();
+		ListComponentsResult components, error problem = await nelvi::TryListComponents(false);
+		Component[] libraries = Component[]{};
+		if problem == nil {
+			libraries = components.components;
+		}
+		OfferRow[] next = OfferRow[]{};
+		for int i = range entries {
+			Entry x = entries[i];
+			OfferState standing = offerState(t, x, installed, libraries);
+			string publisher = x.publisher;
+			if publisher == "" {
+				publisher = unwrap(t["Unbekannter Herausgeber"]);
+			}
+			string meta = strings::Join(string[]{packageKindLabel(t, x.kind), publisher, x.version}, " · ");
+			next = append(next, OfferRow{key: strings::Join(string[]{x.repositoryId, x.id, x.kind}, "\t"), name: x.name, meta: meta, description: x.description, badge: standing.badge, icon: packageIcon(x.kind), kind: x.kind, search: packageSearch(string[]{x.name, x.publisher, x.description, x.kind})});
+		}
+		rows = next;
+		apply();
+	}
+
+	async fn onChange() {
+		await load();
+	}
+
+	timer after 1 {
+		HostSubscription installedSub = subscribeHost(nelvi::NarArtifactInstalled, onChange);
+		HostSubscription removedSub = subscribeHost(nelvi::NarArtifactUninstalled, onChange);
+		HostSubscription stateSub = subscribeHost(nelvi::NarArtifactState, onChange);
+		HostSubscription repositorySub = subscribeHost(nelvi::RepositoriesUpdated, onChange);
+		t = await packageTexts();
+		await load();
+		ready = true;
+	}
+}
+
+component OfferTile(string id, string name, string meta, string description, string badge, string icon) {
+	event choose(string id);
+	viewnml {
+		<tile primary={name} secondary={meta} description={description} badge={badge} icon={icon} imageUrl="" selected={false} variant="store" contextKind="" draggable={false} dropTarget={false} acceptsDrop={false} on:click={press} />
+	}
+	fn press() {
+		emit choose(id);
+	}
+}
+
+component CatalogDetailPage(AdminNav nav, string item) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool found = false;
+	state string name = "";
+	state string description = "";
+	state string publisher = "";
+	state string version = "";
+	state string kind = "";
+	state string repository = "";
+	state string installedVersion = "";
+	state string repositoryId = "";
+	state string entryId = "";
+	state bool canInstall = false;
+	state bool busy = false;
+	state bool approval = false;
+	state bool approvalOpen = false;
+	state string approvedSha256 = "";
+	state string approvedCurrent = "";
+	state ScopeRow[] scopes = ScopeRow[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Katalogdetails"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<if when={canInstall}>
+							<Btn label={unwrap(t["Installieren …"])} icon="download" tone="primary" busy={busy} disabled={false} on:click={install} />
+						</if>
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<if when={found}>
+							<heading value={name} level={2} />
+							<text value={description} tone="muted" />
+							<propertyList variant="rows">
+								<property label={unwrap(t["Herausgeber"])} value={publisher} tone="default" />
+								<property label={unwrap(t["Version"])} value={version} tone="default" />
+								<property label={unwrap(t["Typ"])} value={kind} tone="default" />
+								<property label={unwrap(t["Repository"])} value={repository} tone="default" />
+								<property label={unwrap(t["Installiert"])} value={installedVersion} tone="default" />
+							</propertyList>
+							<status label="" value={unwrap(t["Nelvi prüft Herausgeber, Paketidentität und Berechtigungen serverseitig vor der Installation."])} tone="warning" />
+							<if when={approval}>
+								<toolbar align="start" variant="">
+									<Btn label={unwrap(t["OAuth-Anforderungen bestätigen …"])} icon="shield" tone="default" busy={false} disabled={busy} on:click={showApproval} />
+								</toolbar>
+							</if>
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Katalogdetails"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<if when={approvalOpen}>
+					<dialog open={true} title={unwrap(t["Paketinstallation bestätigen"])} size="medium" closeLabel={unwrap(t["Abbrechen"])} on:close={cancelApproval}>
+						<stack direction="column" gap="10" variant="">
+							<text value={unwrap(t["Das Paket verlangt externe OAuth2-Integrationen. Erst nach ausdrücklicher Bestätigung wird die geprüfte Installation fortgesetzt."])} tone="default" />
+							<list variant="grouped">
+								<for each={scopes} as="s" key={s.key}>
+									<listRow primary={s.provider} secondary={s.scopes} status={s.appId} icon="key" variant="grouped" clickable={false} />
+								</for>
+							</list>
+							<if when={len(scopes) == 0}>
+								<empty title={unwrap(t["Keine OAuth2-Anforderungen"])} description="" icon="key" />
+							</if>
+						</stack>
+						<Btn slot="actions" label={unwrap(t["Abbrechen"])} icon="" tone="default" busy={false} disabled={false} on:click={cancelApproval} />
+						<Btn slot="actions" label={unwrap(t["Prüfen und installieren"])} icon="" tone="primary" busy={busy} disabled={false} on:click={approve} />
+					</dialog>
+				</if>
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn showApproval() {
+		approvalOpen = true;
+	}
+
+	fn cancelApproval() {
+		approvalOpen = false;
+		approval = false;
+		scopes = ScopeRow[]{};
+		canInstall = true;
+	}
+
+	async fn load() {
+		string[] parts = strings::Split(item, "\t");
+		repositoryId = parts[0];
+		entryId = parts[1];
+		InstallationData[] installed = await packageList();
+		Entry[] entries = await catalogList();
+		ListComponentsResult components, error problem = await nelvi::TryListComponents(false);
+		Component[] libraries = Component[]{};
+		if problem == nil {
+			libraries = components.components;
+		}
+		Source[] sources = await repositoryList();
+		for int i = range entries {
+			Entry x = entries[i];
+			if x.repositoryId == repositoryId && x.id == entryId && x.kind == parts[2] {
+				OfferState standing = offerState(t, x, installed, libraries);
+				found = true;
+				name = x.name;
+				description = x.description;
+				publisher = x.publisher;
+				version = x.version;
+				kind = x.kind;
+				installedVersion = standing.installedVersion;
+				canInstall = standing.canInstall && !approval && x.repositoryId != "";
+				repository = x.repositoryId;
+				for int j = range sources {
+					if sources[j].id == x.repositoryId {
+						repository = sources[j].name;
+					}
+				}
+			}
+		}
+	}
+
+	async fn install() {
+		if !canInstall || busy {
+			return;
+		}
+		busy = true;
+		InstallFromRepositoryResult done, error problem = await nelvi::TryInstallFromRepository(InstallFromRepositoryRequest{repositoryId: repositoryId, entryId: entryId, previewOAuth: true, approveOAuth: false, expectedSha256: "", expectedCurrentSha256: none(string)});
+		busy = false;
+		if problem != nil {
+			await nelvi::Notify(errorMessage(problem), "error");
+			return;
+		}
+		if done.nativeInstallPending {
+			await nelvi::Notify(unwrap(t["native.install.queued"]), "info");
+			return;
+		}
+		if done.oauthApproval {
+			if done.artifact.sha256 == "" {
+				await nelvi::Notify(unwrap(t["OAuth-Freigabe ohne geprüfte Paketidentität verweigert."]), "error");
+				return;
+			}
+			approvedSha256 = done.artifact.sha256;
+			approvedCurrent = done.currentSha256;
+			scopes = packageScopes(done.artifact.components);
+			approval = true;
+			canInstall = false;
+			return;
+		}
+		await load();
+		await nelvi::Notify(unwrap(t["Paket installiert oder aktualisiert."]), "success");
+	}
+
+	async fn approve() {
+		if !approval || busy {
+			return;
+		}
+		busy = true;
+		InstallFromRepositoryResult done, error problem = await nelvi::TryInstallFromRepository(InstallFromRepositoryRequest{repositoryId: repositoryId, entryId: entryId, previewOAuth: false, approveOAuth: true, expectedSha256: approvedSha256, expectedCurrentSha256: some(approvedCurrent)});
+		busy = false;
+		approvalOpen = false;
+		approval = false;
+		scopes = ScopeRow[]{};
+		if problem != nil {
+			await nelvi::Notify(errorMessage(problem), "error");
+			await load();
+			return;
+		}
+		await load();
+		if done.nativeInstallPending {
+			await nelvi::Notify(unwrap(t["native.install.queued"]), "info");
+			return;
+		}
+		await nelvi::Notify(unwrap(t["Bestätigte Paketinstallation abgeschlossen."]), "success");
+	}
+
+	async fn onChange() {
+		await load();
+	}
+
+	timer after 1 {
+		HostSubscription installedSub = subscribeHost(nelvi::NarArtifactInstalled, onChange);
+		HostSubscription stateSub = subscribeHost(nelvi::NarArtifactState, onChange);
+		t = await packageTexts();
+		await load();
+		ready = true;
+	}
+}
+
+/** Installation of a package file: choose, inspect, confirm. Mounted only while it is open. **/
+component FileInstall() {
+	event done();
+	event installed();
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state string fileId = "";
+	state string fileName = "";
+	state string problem = "";
+	state bool preview = false;
+	state string name = "";
+	state string packageId = "";
+	state string kind = "";
+	state string version = "";
+	state string publisher = "";
+	state string signed = "";
+	state string sha256 = "";
+	state string permissions = "";
+	state string operation = "";
+	state Component[] components = Component[]{};
+	state ScopeRow[] scopes = ScopeRow[]{};
+	state bool oauthRequired = false;
+	state string currentVersion = "";
+	state string currentSha256 = "";
+	state bool blocked = false;
+	state bool trustRequired = false;
+	state bool trustBlocked = false;
+	state string trustPublisher = "";
+	state string trustKeyId = "";
+	state string trustFingerprint = "";
+	state bool installable = false;
+	state bool confirm = false;
+	state string confirmLabel = "";
+
+	viewnml {
+		<stack direction="column" gap="0" variant="">
+			<if when={ready}>
+				<dialog open={true} title={unwrap(t["Paket aus Datei installieren"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={close}>
+					<stack direction="column" gap="10" variant="">
+						<text value={unwrap(t["Paket auswählen und vor der Installation prüfen. Die Bestätigung erfolgt im letzten Schritt. Nur vertrauenswürdige NAR-Pakete installieren."])} tone="muted" />
+						<Notice text={problem} tone="danger" />
+						<if when={!preview}>
+							<section title={unwrap(t["1. Paketdatei auswählen"])} description="" icon="" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<text value={unwrap(t["Unterstützt .napp, .nservice, .naddon und .nbundle. Die Datei wird vor der Installation geprüft."])} tone="muted" />
+									<if when={fileName != ""}>
+										<status label={unwrap(t["NAR-Paket"])} value={fileName} tone="default" />
+									</if>
+									<toolbar align="between" variant="">
+										<Btn label={unwrap(t["NAR-Paket"])} icon="upload" tone="default" busy={false} disabled={busy} on:click={choose} />
+										<Btn label={unwrap(t["Paket prüfen"])} icon="" tone="primary" busy={busy} disabled={fileId == ""} on:click={inspect} />
+									</toolbar>
+									<status label="" value={unwrap(t["Nur vertrauenswürdige Dateien installieren: Lokale Pakete umgehen die Vertrauensregeln externer Repositories. Prüfe Herausgeber und Herkunft vor der Installation."])} tone="warning" />
+								</stack>
+							</section>
+						</if>
+						<if when={preview}>
+							<section title={unwrap(t["2. Prüfung und Berechtigungen"])} description="" icon="" variant="group">
+								<stack direction="column" gap="6" variant="">
+									<propertyList variant="rows">
+										<property label={unwrap(t["Name"])} value={name} tone="default" />
+										<property label={unwrap(t["Paket-ID"])} value={packageId} tone="default" />
+										<property label={unwrap(t["Typ"])} value={kind} tone="default" />
+										<property label={unwrap(t["Version"])} value={version} tone="default" />
+										<property label={unwrap(t["Herausgeber"])} value={publisher} tone="default" />
+										<property label={unwrap(t["Signiert"])} value={signed} tone="default" />
+										<property label="SHA-256" value={sha256} tone="default" />
+										<property label={unwrap(t["Berechtigungen"])} value={permissions} tone="default" />
+										<property label={unwrap(t["Vorgang"])} value={operation} tone="default" />
+									</propertyList>
+									<heading value={unwrap(t["Enthaltene Komponenten"])} level={3} />
+									<list variant="grouped">
+										<for each={components} as="c" key={c.id}>
+											<listRow primary={c.name} secondary={c.version} status={c.kind} icon="bundle" variant="grouped" clickable={false} />
+										</for>
+									</list>
+									<if when={len(components) == 0}>
+										<empty title={unwrap(t["Keine Komponenten im Paket"])} description="" icon="bundle" />
+									</if>
+									<if when={oauthRequired}>
+										<heading value={unwrap(t["OAuth2-Integrationen"])} level={3} />
+										<list variant="grouped">
+											<for each={scopes} as="s" key={s.key}>
+												<listRow primary={s.provider} secondary={s.scopes} status={s.appId} icon="key" variant="grouped" clickable={false} />
+											</for>
+										</list>
+										<if when={len(scopes) == 0}>
+											<empty title={unwrap(t["Dieses Paket entfernt seine bisherigen OAuth2-Anforderungen."])} description="" icon="key" />
+										</if>
+									</if>
+									<if when={currentSha256 != ""}>
+										<propertyList variant="rows">
+											<property label={unwrap(t["Bestehende Version"])} value={currentVersion} tone="default" />
+											<property label={unwrap(t["Bestehender SHA-256"])} value={currentSha256} tone="default" />
+										</propertyList>
+									</if>
+									<if when={blocked}>
+										<status label="" value={unwrap(t["Installation gesperrt: Die Paket-ID gehört bereits zu einer geschützten Installation oder zu einem anderen Pakettyp. Die vorhandene Installation wird nicht überschrieben."])} tone="danger" />
+									</if>
+									<if when={trustBlocked}>
+										<status label="" value={unwrap(t["native.publisher.rejected"])} tone="danger" />
+									</if>
+									<status label="" value={unwrap(t["Durch die Installation wird das Paket systemweit bereitgestellt. Installierte Apps können anschließend über die Organisationsverwaltung freigegeben werden. Vorhandene ersetzbare Pakete können aktualisiert werden."])} tone="warning" />
+									<toolbar align="between" variant="">
+										<Btn label={unwrap(t["Andere Datei …"])} icon="chevronLeft" tone="default" busy={false} disabled={busy} on:click={change} />
+										<if when={installable}>
+											<Btn label={unwrap(t["Paket installieren"])} icon="download" tone="primary" busy={busy} disabled={false} on:click={ask} />
+										</if>
+									</toolbar>
+								</stack>
+							</section>
+						</if>
+					</stack>
+				</dialog>
+				<if when={confirm}>
+					<dialog open={true} title={unwrap(t["Lokales Paket installieren"])} size="medium" closeLabel={unwrap(t["Abbrechen"])} on:close={cancel}>
+						<stack direction="column" gap="10" variant="">
+							<if when={!trustRequired}>
+								<status label="" value={unwrap(t["Das geprüfte Paket wird systemweit installiert oder aktualisiert. Verwende nur Dateien aus vertrauenswürdigen Quellen."])} tone="warning" />
+							</if>
+							<if when={oauthRequired}>
+								<status label="" value={unwrap(t["Mit der Installation bestätigst du auch die angezeigten Änderungen der OAuth2-Anforderungen."])} tone="warning" />
+							</if>
+							<if when={trustRequired}>
+								<propertyList variant="rows">
+									<property label={unwrap(t["native.publisher.name"])} value={trustPublisher} tone="default" />
+									<property label={unwrap(t["native.publisher.keyId"])} value={trustKeyId} tone="default" />
+									<property label="SHA-256 Fingerprint" value={trustFingerprint} tone="default" />
+								</propertyList>
+								<status label="" value={unwrap(t["native.publisher.warning"])} tone="warning" />
+							</if>
+						</stack>
+						<Btn slot="actions" label={unwrap(t["Abbrechen"])} icon="" tone="default" busy={false} disabled={busy} on:click={cancel} />
+						<Btn slot="actions" label={confirmLabel} icon="" tone="primary" busy={busy} disabled={false} on:click={install} />
+					</dialog>
+				</if>
+			</if>
+		</stack>
+	}
+
+	fn close() {
+		emit done();
+	}
+
+	fn ask() {
+		confirmLabel = unwrap(t["Jetzt installieren"]);
+		if trustRequired {
+			confirmLabel = unwrap(t["native.publisher.confirmInstall"]);
+		}
+		confirm = true;
+	}
+
+	fn cancel() {
+		confirm = false;
+	}
+
+	fn change() {
+		preview = false;
+		installable = false;
+		fileId = "";
+		fileName = "";
+		problem = "";
+	}
+
+	async fn choose() {
+		string chosen = await nelvi::UploadFile(".napp,.nservice,.naddon,.nbundle", "temp", "/{name}", true, "");
+		if chosen != "" {
+			string[] parts = strings::Split(chosen, "\n");
+			fileId = parts[0];
+			fileName = parts[1];
+			problem = "";
+		}
+	}
+
+	async fn inspect() {
+		if fileId == "" {
+			problem = unwrap(t["apps.file.missing"]);
+			return;
+		}
+		busy = true;
+		problem = "";
+		InspectArtifactResult result, error failure = await nelvi::TryInspectArtifact(fileId);
+		busy = false;
+		if failure != nil {
+			problem = errorMessage(failure);
+			return;
+		}
+		string op = result.operation;
+		bool known = op == "install" || op == "update" || op == "repair" || op == "reinstall" || op == "blocked";
+		if result.fileId != fileId || result.artifact.id == "" || !known {
+			problem = unwrap(t["apps.file.invalid"]);
+			return;
+		}
+		trustRequired = false;
+		trustBlocked = false;
+		if isSome(result.publisherTrust) {
+			LocalPublisherPreview trust = unwrap(result.publisherTrust);
+			trustRequired = trust.status == "confirmation-required";
+			trustBlocked = trust.status == "blocked";
+			trustPublisher = trust.publisher;
+			trustKeyId = trust.keyId;
+			trustFingerprint = trust.fingerprint;
+			if trustRequired && (trustPublisher == "" || trustKeyId == "" || trustFingerprint == "") {
+				problem = unwrap(t["apps.file.invalid"]);
+				return;
+			}
+		}
+		ArtifactPreview artifact = result.artifact;
+		name = artifact.name;
+		packageId = artifact.id;
+		kind = artifact.artifactKind;
+		version = artifact.version;
+		publisher = artifact.publisher;
+		signed = unwrap(t["Nein"]);
+		if artifact.signed {
+			signed = unwrap(t["Ja"]);
+		}
+		sha256 = artifact.sha256;
+		permissions = convert::IntToString(artifact.permissionCount);
+		operation = unwrap(t[strings::Join(string[]{"apps.file.action.", op}, "")]);
+		components = result.components;
+		scopes = packageScopes(result.components);
+		oauthRequired = result.oauthApprovalRequired;
+		currentVersion = result.currentVersion;
+		currentSha256 = result.currentSha256;
+		blocked = op == "blocked";
+		installable = result.canInstall && !trustBlocked;
+		preview = true;
+	}
+
+	async fn install() {
+		if !installable || busy {
+			return;
+		}
+		busy = true;
+		string fingerprint = "";
+		if trustRequired {
+			fingerprint = trustFingerprint;
+		}
+		InstallArtifactResult result, error failure = await nelvi::TryInstallArtifact(InstallArtifactRequest{fileId: fileId, expectedSha256: sha256, expectedCurrentSha256: some(currentSha256), approveOAuth: oauthRequired, approvePublisherFingerprint: fingerprint});
+		busy = false;
+		confirm = false;
+		if failure != nil {
+			problem = publisherProblem(errorMessage(failure));
+			await nelvi::Notify(problem, "error");
+			return;
+		}
+		emit installed();
+		if result.nativeInstallPending {
+			await nelvi::Notify(unwrap(t["native.install.queued"]), "info");
+		}
+		if !result.nativeInstallPending {
+			string label = result.installation.name;
+			if label == "" {
+				label = "NAR";
+			}
+			await nelvi::Notify(strings::ReplaceAll(unwrap(t["apps.file.installed"]), "%name%", label), "success");
+		}
+		emit done();
+	}
+
+	/** The host passes publisher decisions of the Core on as their code. **/
+	fn publisherProblem(string message) string {
+		if message == "NATIVE_PUBLISHER_CONFIRMATION_REQUIRED" {
+			return unwrap(t["native.publisher.confirmRequired"]);
+		}
+		if message == "NATIVE_PUBLISHER_TRUST_REJECTED" {
+			return unwrap(t["native.publisher.rejected"]);
+		}
+		if message == "NATIVE_PUBLISHER_CONFIRMATION_CHANGED" {
+			return unwrap(t["native.publisher.changed"]);
+		}
+		if message == "NATIVE_PUBLISHER_TRUST_FAILED" {
+			return unwrap(t["native.publisher.saveFailed"]);
+		}
+		return message;
+	}
+
+	timer after 1 {
+		t = await adminLabels(string[]{"Paket aus Datei installieren", "Schließen", "Paket auswählen und vor der Installation prüfen. Die Bestätigung erfolgt im letzten Schritt. Nur vertrauenswürdige NAR-Pakete installieren.", "1. Paketdatei auswählen", "Unterstützt .napp, .nservice, .naddon und .nbundle. Die Datei wird vor der Installation geprüft.", "NAR-Paket", "Paket prüfen", "Nur vertrauenswürdige Dateien installieren: Lokale Pakete umgehen die Vertrauensregeln externer Repositories. Prüfe Herausgeber und Herkunft vor der Installation.", "2. Prüfung und Berechtigungen", "Name", "Paket-ID", "Typ", "Version", "Herausgeber", "Signiert", "Ja", "Nein", "Berechtigungen", "Vorgang", "Enthaltene Komponenten", "Keine Komponenten im Paket", "OAuth2-Integrationen", "Dieses Paket entfernt seine bisherigen OAuth2-Anforderungen.", "Bestehende Version", "Bestehender SHA-256", "Installation gesperrt: Die Paket-ID gehört bereits zu einer geschützten Installation oder zu einem anderen Pakettyp. Die vorhandene Installation wird nicht überschrieben.", "Durch die Installation wird das Paket systemweit bereitgestellt. Installierte Apps können anschließend über die Organisationsverwaltung freigegeben werden. Vorhandene ersetzbare Pakete können aktualisiert werden.", "Andere Datei …", "Paket installieren", "Lokales Paket installieren", "Abbrechen", "Das geprüfte Paket wird systemweit installiert oder aktualisiert. Verwende nur Dateien aus vertrauenswürdigen Quellen.", "Mit der Installation bestätigst du auch die angezeigten Änderungen der OAuth2-Anforderungen.", "Jetzt installieren"}, string[]{"apps.file.missing", "apps.file.invalid", "apps.file.action.install", "apps.file.action.update", "apps.file.action.repair", "apps.file.action.reinstall", "apps.file.action.blocked", "native.publisher.name", "native.publisher.keyId", "native.publisher.warning", "native.publisher.confirmInstall", "native.publisher.confirmRequired", "native.publisher.rejected", "native.publisher.changed", "native.publisher.saveFailed", "native.install.queued"});
+		t["apps.file.installed"] = await nelvi::Translate("apps.file.installed", "{\"name\":\"%name%\"}");
+		ready = true;
+	}
+}

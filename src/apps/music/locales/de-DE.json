@@ -1,0 +1,10 @@
+{
+  "app.name": "Musik",
+  "app.description": "Musikplayer für Audiodateien.",
+  "app.keywords": "musik|audio|player|mp3|wav|flac",
+  "window.main.title": "Musik",
+  "music.title": "Musik",
+  "music.folder": "Musikordner",
+  "music.emptyTitle": "Keine Musikdatei",
+  "music.emptyText": "Öffne eine Audiodatei aus Dateien oder lege sie im Ordner Musik ab."
+}

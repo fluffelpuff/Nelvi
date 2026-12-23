@@ -1,0 +1,333 @@
+name: nelvi-production
+
+x-nelvi-backend-env: &nelvi-backend-env
+  NELVI_CLUSTER_BACKEND: postgres
+  NELVI_FILE_TRANSFER_BACKEND: postgres
+  NELVI_PERSISTENCE_BACKEND: postgres
+  NELVI_POSTGRES_DSN: "postgresql://nelvi:${NELVI_POSTGRES_PASSWORD:?set NELVI_POSTGRES_PASSWORD}@postgres:5432/nelvi?sslmode=disable"
+  NELVI_POSTGRES_POOL_SIZE: "${NELVI_POSTGRES_POOL_SIZE:-16}"
+  NELVI_EVENT_BUS_BACKEND: redis
+  NELVI_JOB_QUEUE_BACKEND: redis
+  # PostgreSQL locking keeps Redis an optional acceleration/distribution layer.
+  NELVI_LOCK_BACKEND: postgres
+  NELVI_REDIS_URL: redis://redis:6379/0
+  NELVI_REDIS_PREFIX: "${NELVI_REDIS_PREFIX:-nelvi}"
+  NELVI_BLOB_BACKEND: s3
+  NELVI_S3_ENDPOINT: http://object-store:9000
+  NELVI_S3_REGION: "${NELVI_S3_REGION:-us-east-1}"
+  NELVI_S3_BUCKET: nelvi
+  NELVI_S3_PREFIX: blobs
+  NELVI_S3_ACCESS_KEY: "${NELVI_S3_ACCESS_KEY:?set NELVI_S3_ACCESS_KEY}"
+  NELVI_S3_SECRET_KEY: "${NELVI_S3_SECRET_KEY:?set NELVI_S3_SECRET_KEY}"
+  NELVI_S3_PATH_STYLE: "true"
+  NELVI_DATA_DIR: /data
+  NELVI_NAR_STORE_DIR: /data/nar-store
+  NELVI_BUNDLE_DIR: /bundles
+  NELVI_MANAGED_ARTIFACTS: "${NELVI_MANAGED_ARTIFACTS:-}"
+  NELVI_OAUTH_PROVIDERS_FILE: "${NELVI_OAUTH_PROVIDERS_FILE:-}"
+  NELVI_REPOSITORY_SYNC_INTERVAL: "${NELVI_REPOSITORY_SYNC_INTERVAL:-15m}"
+  NELVI_SECRETS_MASTER_KEY: "${NELVI_SECRETS_MASTER_KEY:?set NELVI_SECRETS_MASTER_KEY}"
+  NELVI_LOG_FORMAT: json
+  NELVI_METRICS_ENABLED: "true"
+  NELVI_METRICS_TOKEN: "${NELVI_METRICS_TOKEN:?set NELVI_METRICS_TOKEN}"
+  NELVI_SERVICE_TOKEN: "${NELVI_SERVICE_TOKEN:?set NELVI_SERVICE_TOKEN}"
+  NELVI_SERVICE_CONTROLLER_URL: "http://nelvi-service-controller:8091"
+  NELVI_SERVICE_CONTROLLER_TOKEN: "${NELVI_SERVICE_CONTROLLER_TOKEN:?set NELVI_SERVICE_CONTROLLER_TOKEN}"
+  NELVI_INGRESS_PROXY_SECRET: "${NELVI_INGRESS_PROXY_SECRET:?set NELVI_INGRESS_PROXY_SECRET}"
+  NELVI_SYSTEM_METRICS_AGENT_URL: "http://nelvi-metrics-agent:8090"
+  NELVI_SYSTEM_METRICS_INTERVAL: "${NELVI_SYSTEM_METRICS_INTERVAL:-1s}"
+  NELVI_HEALTH_DEPENDENCY_TIMEOUT: "${NELVI_HEALTH_DEPENDENCY_TIMEOUT:-2s}"
+  NELVI_HEALTH_RECOVERY_MIN_INTERVAL: "${NELVI_HEALTH_RECOVERY_MIN_INTERVAL:-1s}"
+  NELVI_HEALTH_RECOVERY_MAX_INTERVAL: "${NELVI_HEALTH_RECOVERY_MAX_INTERVAL:-30s}"
+  NELVI_STARTUP_RETRY_MIN_INTERVAL: "${NELVI_STARTUP_RETRY_MIN_INTERVAL:-250ms}"
+  NELVI_STARTUP_RETRY_MAX_INTERVAL: "${NELVI_STARTUP_RETRY_MAX_INTERVAL:-5s}"
+  NELVI_SHUTDOWN_GRACE_PERIOD: "${NELVI_SHUTDOWN_GRACE_PERIOD:-20s}"
+  NELVI_RUNTIME_PROVIDER_TIMEOUT: "${NELVI_RUNTIME_PROVIDER_TIMEOUT:-45s}"
+  NELVI_NATIVE_QUOTA_POLICY: "${NELVI_NATIVE_QUOTA_POLICY:-}"
+  NELVI_NATIVE_INSTALLED_ENABLE: "${NELVI_NATIVE_INSTALLED_ENABLE:-false}"
+  NELVI_RUNTIME_REQUEST_TIMEOUT: "${NELVI_RUNTIME_REQUEST_TIMEOUT:-10s}"
+  NELVI_RUNTIME_RECONCILE_INTERVAL: "${NELVI_RUNTIME_RECONCILE_INTERVAL:-10s}"
+
+x-nelvi-backend-security: &nelvi-backend-security
+  read_only: true
+  tmpfs:
+    - /tmp:size=256m,mode=1777
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  stop_grace_period: 30s
+
+services:
+  postgres:
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nelvi", "-d", "nelvi"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    image: postgres:17-bookworm
+    labels:
+      org.nelvi.managed: "true"
+      org.nelvi.instance: "${NELVI_INSTANCE_ID:-nelvi-production}"
+      org.nelvi.component: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nelvi
+      POSTGRES_USER: nelvi
+      POSTGRES_PASSWORD: "${NELVI_POSTGRES_PASSWORD:?set NELVI_POSTGRES_PASSWORD}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    security_opt: ["no-new-privileges:true"]
+
+  redis:
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    image: redis:7-alpine
+    labels:
+      org.nelvi.managed: "true"
+      org.nelvi.instance: "${NELVI_INSTANCE_ID:-nelvi-production}"
+      org.nelvi.component: redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    security_opt: ["no-new-privileges:true"]
+
+  object-store:
+    image: "${NELVI_OBJECT_STORE_IMAGE:-rustfs/rustfs:1.0.0-rc.6}"
+    labels:
+      org.nelvi.managed: "true"
+      org.nelvi.instance: "${NELVI_INSTANCE_ID:-nelvi-production}"
+      org.nelvi.component: object-store
+    restart: unless-stopped
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_ACCESS_KEY: "${NELVI_S3_ACCESS_KEY:?set NELVI_S3_ACCESS_KEY}"
+      RUSTFS_SECRET_KEY: "${NELVI_S3_SECRET_KEY:?set NELVI_S3_SECRET_KEY}"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    volumes:
+      - object-store-data:/data
+    security_opt: ["no-new-privileges:true"]
+
+  object-store-init:
+    image: "${NELVI_OBJECT_STORE_CLIENT_IMAGE:-rustfs/rc:v0.1.36}"
+    restart: "no"
+    depends_on:
+      object-store:
+        condition: service_started
+    environment:
+      RUSTFS_ACCESS_KEY: "${NELVI_S3_ACCESS_KEY:?set NELVI_S3_ACCESS_KEY}"
+      RUSTFS_SECRET_KEY: "${NELVI_S3_SECRET_KEY:?set NELVI_S3_SECRET_KEY}"
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - 'until /usr/bin/rc alias set local http://object-store:9000 "$${RUSTFS_ACCESS_KEY}" "$${RUSTFS_SECRET_KEY}"; do sleep 2; done; /usr/bin/rc ls local/nelvi >/dev/null 2>&1 || /usr/bin/rc mb local/nelvi'
+
+  nelvi-docker-read-proxy:
+    image: "${NELVI_DOCKER_READ_PROXY_IMAGE:-nelvi-docker-read-proxy:26.12.0.26122316}"
+    restart: unless-stopped
+    environment:
+      NELVI_INSTANCE_ID: "${NELVI_INSTANCE_ID:-nelvi-production}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [nelvi-telemetry]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  nelvi-metrics-agent:
+    image: "${NELVI_METRICS_AGENT_IMAGE:-nelvi-metrics-agent:26.12.0.26122316}"
+    restart: unless-stopped
+    environment:
+      NELVI_DOCKER_PROXY_URL: "http://nelvi-docker-read-proxy:2375"
+      NELVI_SERVICE_TOKEN: "${NELVI_SERVICE_TOKEN:?set NELVI_SERVICE_TOKEN}"
+      NELVI_INSTANCE_ID: "${NELVI_INSTANCE_ID:-nelvi-production}"
+    labels:
+      org.nelvi.managed: "true"
+      org.nelvi.instance: "${NELVI_INSTANCE_ID:-nelvi-production}"
+      org.nelvi.component: metrics-agent
+    networks: [default, nelvi-telemetry]
+    depends_on:
+      - nelvi-docker-read-proxy
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt: ["no-new-privileges:true"]
+
+  # This controller has full privileges over the Docker Engine selected for this
+  # Nelvi installation. Core and NService must share this Engine. A dedicated
+  # Engine is recommended; how it is provisioned is deployment-specific.
+  nelvi-service-controller:
+    labels:
+      org.nelvi.managed: "true"
+      org.nelvi.instance: "${NELVI_INSTANCE_ID:-nelvi-production}"
+      org.nelvi.component: service-controller
+    image: "${NELVI_SERVICE_CONTROLLER_IMAGE:-nelvi-service-controller:26.12.0.26122316}"
+    restart: unless-stopped
+    environment:
+      NELVI_SERVICE_CONTROLLER_ADDR: ":8091"
+      NELVI_TERMINAL_RUNTIME_DISABLED: "${NELVI_TERMINAL_RUNTIME_DISABLED:-false}"
+      NELVI_SERVICE_CONTROLLER_TOKEN: "${NELVI_SERVICE_CONTROLLER_TOKEN:?set NELVI_SERVICE_CONTROLLER_TOKEN}"
+      NELVI_SERVICE_CONTROLLER_DOCKER_BINARY: docker
+      NELVI_SERVICE_CONTROLLER_DOCKER_HOST: "${NELVI_SERVICE_CONTROLLER_DOCKER_HOST:-unix:///var/run/docker.sock}"
+      NELVI_SERVICE_CONTROLLER_DOCKER_DAEMON_ID: "${NELVI_SERVICE_CONTROLLER_DOCKER_DAEMON_ID:?set NELVI_SERVICE_CONTROLLER_DOCKER_DAEMON_ID from the selected Docker Engine}"
+      NELVI_SERVICE_CONTROLLER_REQUIRE_DAEMON_ID: "true"
+      NELVI_SERVICE_CONTROLLER_CORE_INSTANCE: "${NELVI_INSTANCE_ID:-nelvi-production}"
+      NELVI_SERVICE_CONTROLLER_TEMP_DIR: /tmp/nelvi-service-controller
+      DOCKER_CONFIG: /tmp/nelvi-service-controller/docker-config
+    volumes:
+      # Resolved by the selected Docker Engine. This must be the Engine
+      # hosting Core and the NService service containers.
+      - ${NELVI_SERVICE_DOCKER_SOCKET:-/run/docker.sock}:/var/run/docker.sock
+    networks: [nelvi-service-control]
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8091/readyz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+      start_period: 10s
+
+  nelvi-core:
+    image: "${NELVI_CORE_IMAGE:-nelvi-core:26.12.0.26122316}"
+    labels:
+      org.nelvi.managed: "true"
+      org.nelvi.instance: "${NELVI_INSTANCE_ID:-nelvi-production}"
+      org.nelvi.component: core
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nelvi-service-controller:
+        condition: service_healthy
+      nelvi-file-service:
+        condition: service_healthy
+    environment:
+      <<: *nelvi-backend-env
+      NELVI_NODE_KIND: core
+      NELVI_NODE_ID: "${NELVI_CORE_NODE_ID:-core-1}"
+      NELVI_ADDR: ":8080"
+      NELVI_UNSPLASH_ACCESS_KEY: "${NELVI_UNSPLASH_ACCESS_KEY:-}"
+      NELVI_UNSPLASH_API_URL: "${NELVI_UNSPLASH_API_URL:-https://api.unsplash.com}"
+      NELVI_WS_ALLOWED_ORIGINS: "${NELVI_PUBLIC_ORIGIN:?set NELVI_PUBLIC_ORIGIN}"
+      NELVI_WORKSPACE_PUBLIC_ORIGIN: "${NELVI_PUBLIC_ORIGIN:?set NELVI_PUBLIC_ORIGIN}"
+      NELVI_SYSTEM_UI_HOST: "${NELVI_SYSTEM_UI_HOST:-}"
+      NELVI_WORKSPACE_SETUP_TOKEN: "${NELVI_WORKSPACE_SETUP_TOKEN:-}"
+      NELVI_EDITION: "${NELVI_EDITION:-}"
+      NELVI_WORKSPACE_ADMIN_ADDR: "${NELVI_WORKSPACE_ADMIN_ADDR:-}"
+      NELVI_PRIMARY_ORGANIZATION_NAME: "${NELVI_PRIMARY_ORGANIZATION_NAME:-}"
+      NELVI_WS_ALLOW_MISSING_ORIGIN: "false"
+    volumes:
+      - nelvi-data:/data
+      - nelvi-bundles:/bundles
+    <<: *nelvi-backend-security
+    networks: [default, nelvi-service-control]
+    sysctls:
+      net.ipv4.ip_forward: "0"
+      net.ipv6.conf.all.forwarding: "0"
+  nelvi-file-service:
+    image: "${NELVI_FILE_SERVICE_IMAGE:-nelvi-file-service:26.12.0.26122316}"
+    labels:
+      org.nelvi.managed: "true"
+      org.nelvi.instance: "${NELVI_INSTANCE_ID:-nelvi-production}"
+      org.nelvi.component: file-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      object-store-init:
+        condition: service_completed_successfully
+    environment:
+      NELVI_NODE_KIND: file-service
+      NELVI_NODE_ID: "${NELVI_FILE_NODE_ID:-file-service-1}"
+      NELVI_ADDR: ":8081"
+      NELVI_INGRESS_PROXY_SECRET: "${NELVI_INGRESS_PROXY_SECRET:?set NELVI_INGRESS_PROXY_SECRET}"
+      NELVI_EDITION: "${NELVI_EDITION:-}"
+      NELVI_WORKSPACE_ADMIN_ADDR: "${NELVI_WORKSPACE_ADMIN_ADDR:-}"
+      NELVI_PRIMARY_ORGANIZATION_NAME: "${NELVI_PRIMARY_ORGANIZATION_NAME:-}"
+      NELVI_SECRETS_MASTER_KEY: "${NELVI_SECRETS_MASTER_KEY:?set NELVI_SECRETS_MASTER_KEY}"
+      NELVI_CLUSTER_BACKEND: postgres
+      NELVI_PERSISTENCE_BACKEND: postgres
+      NELVI_FILE_TRANSFER_BACKEND: postgres
+      NELVI_POSTGRES_DSN: "postgresql://nelvi:${NELVI_POSTGRES_PASSWORD:?set NELVI_POSTGRES_PASSWORD}@postgres:5432/nelvi?sslmode=disable"
+      NELVI_POSTGRES_POOL_SIZE: "${NELVI_POSTGRES_POOL_SIZE:-16}"
+      NELVI_EVENT_BUS_BACKEND: redis
+      NELVI_REDIS_URL: redis://redis:6379/0
+      NELVI_REDIS_PREFIX: "${NELVI_REDIS_PREFIX:-nelvi}"
+      NELVI_BLOB_BACKEND: s3
+      NELVI_S3_ENDPOINT: http://object-store:9000
+      NELVI_S3_REGION: "${NELVI_S3_REGION:-us-east-1}"
+      NELVI_S3_BUCKET: nelvi
+      NELVI_S3_PREFIX: blobs
+      NELVI_S3_ACCESS_KEY: "${NELVI_S3_ACCESS_KEY:?set NELVI_S3_ACCESS_KEY}"
+      NELVI_S3_SECRET_KEY: "${NELVI_S3_SECRET_KEY:?set NELVI_S3_SECRET_KEY}"
+      NELVI_S3_PATH_STYLE: "true"
+      NELVI_LOG_FORMAT: json
+      NELVI_METRICS_ENABLED: "true"
+      NELVI_METRICS_TOKEN: "${NELVI_METRICS_TOKEN:?set NELVI_METRICS_TOKEN}"
+      NELVI_SERVICE_TOKEN: "${NELVI_SERVICE_TOKEN:?set NELVI_SERVICE_TOKEN}"
+      NELVI_HEALTH_DEPENDENCY_TIMEOUT: "${NELVI_HEALTH_DEPENDENCY_TIMEOUT:-2s}"
+      NELVI_HEALTH_RECOVERY_MIN_INTERVAL: "${NELVI_HEALTH_RECOVERY_MIN_INTERVAL:-1s}"
+      NELVI_HEALTH_RECOVERY_MAX_INTERVAL: "${NELVI_HEALTH_RECOVERY_MAX_INTERVAL:-30s}"
+      NELVI_STARTUP_RETRY_MIN_INTERVAL: "${NELVI_STARTUP_RETRY_MIN_INTERVAL:-250ms}"
+      NELVI_STARTUP_RETRY_MAX_INTERVAL: "${NELVI_STARTUP_RETRY_MAX_INTERVAL:-5s}"
+      NELVI_SHUTDOWN_GRACE_PERIOD: "${NELVI_SHUTDOWN_GRACE_PERIOD:-20s}"
+    <<: *nelvi-backend-security
+    healthcheck:
+      test: ["CMD", "/app/nelvi", "healthcheck"]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+      start_period: 10s
+    sysctls:
+      net.ipv4.ip_forward: "0"
+      net.ipv6.conf.all.forwarding: "0"
+  nelvi-frontend:
+    image: "${NELVI_FRONTEND_IMAGE:-nelvi-frontend:26.12.0.26122316}"
+    labels:
+      org.nelvi.managed: "true"
+      org.nelvi.instance: "${NELVI_INSTANCE_ID:-nelvi-production}"
+      org.nelvi.component: frontend
+    restart: unless-stopped
+    environment:
+      NELVI_SYSTEM_UI_HOST: "${NELVI_SYSTEM_UI_HOST:-surface.disabled.invalid}"
+      NELVI_INGRESS_PROXY_SECRET: "${NELVI_INGRESS_PROXY_SECRET:?set NELVI_INGRESS_PROXY_SECRET}"
+      NELVI_TLS_PROXY_CIDR: "${NELVI_TLS_PROXY_CIDR:-127.0.0.1/32}"
+    depends_on:
+      nelvi-core:
+        condition: service_started
+    ports:
+      - "${NELVI_FRONTEND_BIND:-127.0.0.1}:${NELVI_HTTP_PORT:-8080}:${NELVI_FRONTEND_WORKSPACE_PORT:-8080}"
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:size=32m
+      - /var/run:size=4m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  nelvi-telemetry:
+    internal: true
+  nelvi-service-control:
+    internal: true
+volumes:
+  postgres-data:
+  redis-data:
+  object-store-data:
+  nelvi-data:
+  nelvi-bundles:

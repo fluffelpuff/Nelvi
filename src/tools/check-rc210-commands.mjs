@@ -1,0 +1,21 @@
+import { existsSync, readFileSync } from 'node:fs';
+const fail=m=>{console.error(`ERROR  ${m}`);process.exit(1)};
+const ok=m=>console.log(`OK  ${m}`);
+const read=f=>readFileSync(f,'utf8');
+for(const f of ['frontend/src/app/ui/commands/nelvi-command-overlay.component.ts','frontend/src/app/ui/commands/nelvi-command-overlay.service.ts','frontend/src/app/ui/commands/nelvi-command-overlay.component.scss'])if(!existsSync(f))fail(`missing RC2.10 artifact ${f}`);
+const models=read('frontend/src/app/ui/commands/nelvi-command.models.ts');
+for(const t of ['NelviCommandContext','userId?:string','organizationId?:string','bundleId?:string','appInstanceId?:string','windowType?:string','selection?:unknown','focus?:NelviCommandFocus','NelviCommandSurface','contextMenu?:boolean','palette?:boolean'])if(!models.includes(t))fail(`CommandContext model missing ${t}`);
+const service=read('frontend/src/app/ui/commands/nelvi-command.service.ts');
+for(const t of ['registerInstance','bindWindowContext','setSelection','shortcutConflicts','context-menu','palette','scope:\'instance\'','surface:NelviCommandSurface'])if(!service.includes(t))fail(`command service missing ${t}`);
+const overlay=read('frontend/src/app/ui/commands/nelvi-command-overlay.component.ts')+read('frontend/src/app/ui/commands/nelvi-command-overlay.service.ts')+read('frontend/src/app/core/nelvi-locale.service.ts');
+for(const t of ['openPalette','openContextMenu','Befehlspalette','context-menu','ctrlKey','shiftKey'])if(!overlay.includes(t))fail(`command overlay missing ${t}`);
+const nexa=read('frontend/src/app/apps/nexa/nelvi-nexa-app.component.ts')+read('frontend/src/app/apps/nexa/nelvi-nexa-bridge.ts');
+for(const t of ['contextMenu','contextKind','bindWindowContext','setSelection','nelvi::SetCommand'])if(!nexa.includes(t))fail(`Nexa command context missing ${t}`);
+const shell=read('frontend/src/app/shell/window-shell/nelvi-window-shell.component.html')+read('frontend/src/app/shell/topbar/nelvi-topbar.component.html')+read('frontend/src/app/app.component.ts')+read('frontend/src/app/core/nelvi-locale.service.ts');
+for(const t of ['contextmenu','Befehle','handleGlobalShortcut'])if(!shell.includes(t))fail(`shell command surface missing ${t}`);
+const protocol=read('backend/internal/protocol/protocol.go')+read('frontend/src/app/core/nelvi.models.ts');
+for(const t of ['bundleId','appInstanceId','windowId','windowType'])if(!protocol.includes(t))fail(`protocol command identity missing ${t}`);
+ok('shared CommandContext, palette, context menus, shortcut scopes and their use by Nexa apps are present');
+console.log('\nNELVI 1.0 RC2.10 COMMAND SYSTEM CHECK OK');
+
+await import('./test-command-shortcut-guards.mjs');

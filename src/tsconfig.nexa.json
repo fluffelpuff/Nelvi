@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "files": [
+    "frontend/src/app/apps/nexa/nelvi-nexa-window.component.ts",
+    "frontend/src/app/apps/nexa/nelvi-nexa-window-host.ts",
+    "frontend/src/app/apps/nexa/nelvi-nexa-components.ts"
+  ]
+}

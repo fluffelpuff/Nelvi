@@ -1,0 +1,30 @@
+{
+  "schema": "nelvi.service-source/v1",
+  "id": "org.nelvi.system-surface-smoke",
+  "name": "Nelvi System Surface Smoke Fixture",
+  "version": "0.1.0",
+  "publisher": "Nelvi",
+  "description": "Opt-in diagnostic fixture for the Core-authorized System Surface transport, not a general web server.",
+  "permissions": ["org.nelvi.system-surface-smoke.ping"],
+  "files": [
+    {"resource":"service.main","path":"main.mjs","source":"main.mjs"}
+  ],
+  "service": {
+    "execution":"container",
+    "runtime":"node",
+    "entry":"service.main",
+    "container": {
+      "protocol":"nelvi.service/1",
+      "networkPolicy":"core-only",
+      "apiPort":7070,
+      "healthcheck":{"kind":"process","intervalMs":5000,"timeoutMs":1000,"retries":3}
+    },
+    "apiMethods":[{"id":"ping","permission":"org.nelvi.system-surface-smoke.ping"}],
+    "scope":"organization",
+    "start":"automatic",
+    "restart":"always",
+    "memoryMb":128,
+    "cpuMillis":500,
+    "pidsLimit":64
+  }
+}

@@ -1,0 +1,551 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+
+/** Organization branding and domains. **/
+
+async fn appearanceTexts() map[string, string] {
+	return await adminLabels(string[]{"Organisation", "Anpassung", "Logo vorhanden", "Akzentfarbe", "Hintergrund", "Ja", "Nein", "Bearbeiten …", "Branding bearbeiten", "Branding speichern", "Abbrechen", "Hintergrundfarbe", "Optional. Leer lassen, um die Akzentfarbe der Distribution zu verwenden.", "Optional. Persönliche Benutzer-Einstellungen haben weiterhin Vorrang.", "Kleines Organisationslogo", "Datei auswählen …", "Optional, maximal 128 KiB. PNG, JPEG oder WebP. Es ergänzt das Distributionslogo und ersetzt es nicht.", "Vorhandenes Organisationslogo entfernen", "Gespeichert.", "Registrierte Domains", "DNS-TXT: _nelvi-workspace.HOST für Workspace-Zugänge oder _nelvi-compose.HOST für Compose-Domains. Eine Domain anklicken, um Freigaben zu bearbeiten.", "Noch keine Domains", "Registriere einen Zugang oder eine Compose-Domain über den Dialog.", "Domainverwaltungs-Delegationen", "Delegationen folgen der vorhandenen Organisationshierarchie und können von Unterorganisationen nicht erweitert werden.", "Noch keine Delegationen", "Domain registrieren", "Verwaltung delegieren", "Domainname", "Verwaltende Organisation", "Verwendung", "Workspace-Anmeldung", "Compose-Website", "Organisationszugriff", "Nur freigegebene Organisationen", "Alle Organisationen", "Freigegebene Organisationen", "Unterorganisationen ebenfalls freigeben", "Compose-Zugriff", "Gilt nur für Compose-Domains.", "Nur freigegebene Benutzer und Gruppen", "Alle Benutzer mit Organisationszugriff", "Freigegebene Benutzer", "Freigegebene Gruppen", "Branding-Organisation (nur Workspace, optional)", "Keine eigene Branding-Organisation", "Organisationsauswahl bei mehreren Organisationen anzeigen (nur Workspace)", "DNS-Verifizierung: Nach dem Registrieren den angezeigten TXT-Prüfwert beim Domainanbieter hinterlegen und anschließend „DNS prüfen“ verwenden. Compose-Domains können erst nach erfolgreicher Prüfung zugeordnet werden.", "Domainfreigaben bearbeiten", "Domain", "Freigaben speichern", "Zugriff: Für Compose muss die Domain sowohl der Organisation als auch dem ausgewählten Benutzer oder mindestens einer seiner Gruppen freigegeben sein – außer es ist ausdrücklich der organisationsweite Zugriff gewählt.", "DNS prüfen", "TXT-Prüfwert", "Status", "Entfernen", "Schließen", "Domain entfernen", "Die Domain wird entfernt. Zugeordnete Compose-Websites verlieren diese Domainbindung.", "Domainverwaltung delegieren", "Berechtigung speichern", "Domainverwaltung erlauben", "Freigaben außerhalb des eigenen Organisationszweigs erlauben", "Domain-Delegation", "Domainverwaltung", "Externe Organisationen", "Domains"}, string[]{"section.branding"});
+}
+
+component BrandingPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state bool open = false;
+	state string problem = "";
+	state string logo = "";
+	state string accent = "";
+	state string background = "";
+	state string nextAccent = "";
+	state string nextBackground = "";
+	state string logoId = "";
+	state string logoName = "";
+	state bool clearLogo = false;
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["section.branding"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<Btn label={unwrap(t["Bearbeiten …"])} icon="settings" tone="default" busy={false} disabled={false} on:click={openEdit} />
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<propertyList variant="rows">
+							<property label={unwrap(t["Logo vorhanden"])} value={logo} tone="default" />
+							<property label={unwrap(t["Akzentfarbe"])} value={accent} tone="default" />
+							<property label={unwrap(t["Hintergrund"])} value={background} tone="default" />
+						</propertyList>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["section.branding"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<FormDialog open={open} title={unwrap(t["Branding bearbeiten"])} submitLabel={unwrap(t["Branding speichern"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={save} on:cancel={closeDialog}>
+					<TextInput label={unwrap(t["Akzentfarbe"])} value={nextAccent} placeholder="#6673ee" kind="text" on:change={setAccent} />
+					<text value={unwrap(t["Optional. Leer lassen, um die Akzentfarbe der Distribution zu verwenden."])} tone="muted" />
+					<TextInput label={unwrap(t["Hintergrundfarbe"])} value={nextBackground} placeholder="#3157c8" kind="text" on:change={setBackground} />
+					<text value={unwrap(t["Optional. Persönliche Benutzer-Einstellungen haben weiterhin Vorrang."])} tone="muted" />
+					<toolbar align="between" variant="">
+						<text value={unwrap(t["Kleines Organisationslogo"])} tone="default" />
+						<Btn label={unwrap(t["Datei auswählen …"])} icon="upload" tone="default" busy={false} disabled={busy} on:click={chooseLogo} />
+					</toolbar>
+					<if when={logoName != ""}>
+						<text value={logoName} tone="default" />
+					</if>
+					<text value={unwrap(t["Optional, maximal 128 KiB. PNG, JPEG oder WebP. Es ergänzt das Distributionslogo und ersetzt es nicht."])} tone="muted" />
+					<Toggle label={unwrap(t["Vorhandenes Organisationslogo entfernen"])} checked={clearLogo} on:change={setClear} />
+				</FormDialog>
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn closeDialog() {
+		open = false;
+	}
+
+	fn setAccent(string value) {
+		nextAccent = value;
+	}
+
+	fn setBackground(string value) {
+		nextBackground = value;
+	}
+
+	fn setClear(bool value) {
+		clearLogo = value;
+	}
+
+	fn openEdit() {
+		nextAccent = accent;
+		nextBackground = background;
+		logoId = "";
+		logoName = "";
+		clearLogo = false;
+		problem = "";
+		open = true;
+	}
+
+	async fn chooseLogo() {
+		string picked = await nelvi::UploadFile("image/png,image/jpeg,image/webp", "temp", "/{name}", true, "");
+		if picked != "" {
+			string[] parts = strings::Split(picked, "\n");
+			logoId = parts[0];
+			logoName = parts[1];
+		}
+	}
+
+	async fn load() {
+		OrganizationBrandingView found, error failure = await nelvi::TryOrganizationBranding("");
+		if failure != nil {
+			return;
+		}
+		logo = unwrap(t["Nein"]);
+		if found.logoPresent {
+			logo = unwrap(t["Ja"]);
+		}
+		accent = found.accentColor;
+		background = found.backgroundColor;
+	}
+
+	async fn save() {
+		busy = true;
+		problem = "";
+		OrganizationBrandingView done, error failure = await nelvi::TryUpdateOrganizationBranding(UpdateOrganizationBrandingRequest{accentColor: nextAccent, backgroundColor: nextBackground, logoFileId: logoId, clearLogo: clearLogo});
+		busy = false;
+		if failure != nil {
+			problem = errorMessage(failure);
+			await nelvi::Notify(problem, "error");
+			return;
+		}
+		open = false;
+		await load();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	timer after 1 {
+		t = await appearanceTexts();
+		await load();
+		ready = true;
+	}
+}
+
+component DomainsPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state bool manages = false;
+	state string dialog = "";
+	state string problem = "";
+	state WorkspaceDomainView[] domains = WorkspaceDomainView[]{};
+	state WorkspaceDomainDelegation[] delegations = WorkspaceDomainDelegation[]{};
+	state PickOption[] organizationOptions = PickOption[]{};
+	state PickOption[] userOptions = PickOption[]{};
+	state PickOption[] groupOptions = PickOption[]{};
+	state string domainId = "";
+	state string hostname = "";
+	state string purpose = "workspace";
+	state string domainStatus = "";
+	state string token = "";
+	state string owner = "";
+	state string ownerIds = "";
+	state string ownerLabels = "";
+	state string accessMode = "selected";
+	state bool descendants = false;
+	state string composeMode = "selected";
+	state string branding = "";
+	state string brandingIds = "";
+	state string brandingLabels = "";
+	state bool selector = false;
+	state PickOption[] allowedOrganizations = PickOption[]{};
+	state PickOption[] allowedUsers = PickOption[]{};
+	state PickOption[] allowedGroups = PickOption[]{};
+	state string delegate = "";
+	state bool delegateManage = false;
+	state bool delegateExternal = false;
+	state string detailOrganization = "";
+	state string detailManage = "";
+	state string detailExternal = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Domains"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<Btn label={unwrap(t["Domain registrieren"])} icon="add" tone="primary" busy={false} disabled={!manages} on:click={openCreate} />
+						<Btn label={unwrap(t["Verwaltung delegieren"])} icon="shield" tone="default" busy={false} disabled={!manages} on:click={openDelegate} />
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<heading value={unwrap(t["Registrierte Domains"])} level={3} />
+						<text value={unwrap(t["DNS-TXT: _nelvi-workspace.HOST für Workspace-Zugänge oder _nelvi-compose.HOST für Compose-Domains. Eine Domain anklicken, um Freigaben zu bearbeiten."])} tone="muted" />
+						<list variant="grouped">
+							<for each={domains} as="d" key={d.id}>
+								<AdminRow id={d.id} primary={d.hostname} secondary={d.purpose} status={d.status} icon="globe" on:choose={openEdit} />
+							</for>
+						</list>
+						<if when={len(domains) == 0}>
+							<empty title={unwrap(t["Noch keine Domains"])} description={unwrap(t["Registriere einen Zugang oder eine Compose-Domain über den Dialog."])} icon="globe" />
+						</if>
+						<heading value={unwrap(t["Domainverwaltungs-Delegationen"])} level={3} />
+						<text value={unwrap(t["Delegationen folgen der vorhandenen Organisationshierarchie und können von Unterorganisationen nicht erweitert werden."])} tone="muted" />
+						<list variant="grouped">
+							<for each={delegations} as="g" key={g.organizationId}>
+								<AdminRow id={g.organizationId} primary={g.organizationId} secondary="" status="" icon="building" on:choose={showDelegation} />
+							</for>
+						</list>
+						<if when={len(delegations) == 0}>
+							<empty title={unwrap(t["Noch keine Delegationen"])} description="" icon="building" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Domains"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<FormDialog open={dialog == "create"} title={unwrap(t["Domain registrieren"])} submitLabel={unwrap(t["Domain registrieren"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={create} on:cancel={closeDialog}>
+					<TextInput label={unwrap(t["Domainname"])} value={hostname} placeholder="www.example.de" kind="text" on:change={setHostname} />
+					<if when={dialog == "create"}>
+						<SelectInput label={unwrap(t["Verwaltende Organisation"])} value={owner} options={ownerIds} optionLabels={ownerLabels} on:change={setOwner} />
+						<SelectInput label={unwrap(t["Verwendung"])} value={purpose} options={"workspace\ncompose"} optionLabels={strings::Join(string[]{unwrap(t["Workspace-Anmeldung"]), unwrap(t["Compose-Website"])}, "\n")} on:change={setPurpose} />
+						<SelectInput label={unwrap(t["Organisationszugriff"])} value={accessMode} options={"selected\nall"} optionLabels={strings::Join(string[]{unwrap(t["Nur freigegebene Organisationen"]), unwrap(t["Alle Organisationen"])}, "\n")} on:change={setAccess} />
+						<MultiSelect label={unwrap(t["Freigegebene Organisationen"])} options={allowedOrganizations} emptyText="" on:toggle={flipOrganization} />
+						<Toggle label={unwrap(t["Unterorganisationen ebenfalls freigeben"])} checked={descendants} on:change={setDescendants} />
+						<SelectInput label={unwrap(t["Compose-Zugriff"])} value={composeMode} options={"selected\nall"} optionLabels={strings::Join(string[]{unwrap(t["Nur freigegebene Benutzer und Gruppen"]), unwrap(t["Alle Benutzer mit Organisationszugriff"])}, "\n")} on:change={setCompose} />
+						<text value={unwrap(t["Gilt nur für Compose-Domains."])} tone="muted" />
+						<MultiSelect label={unwrap(t["Freigegebene Benutzer"])} options={allowedUsers} emptyText="" on:toggle={flipUser} />
+						<MultiSelect label={unwrap(t["Freigegebene Gruppen"])} options={allowedGroups} emptyText="" on:toggle={flipGroup} />
+						<SelectInput label={unwrap(t["Branding-Organisation (nur Workspace, optional)"])} value={branding} options={brandingIds} optionLabels={brandingLabels} on:change={setBranding} />
+						<Toggle label={unwrap(t["Organisationsauswahl bei mehreren Organisationen anzeigen (nur Workspace)"])} checked={selector} on:change={setSelector} />
+						<text value={unwrap(t["DNS-Verifizierung: Nach dem Registrieren den angezeigten TXT-Prüfwert beim Domainanbieter hinterlegen und anschließend „DNS prüfen“ verwenden. Compose-Domains können erst nach erfolgreicher Prüfung zugeordnet werden."])} tone="muted" />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "edit"} title={unwrap(t["Domainfreigaben bearbeiten"])} submitLabel={unwrap(t["Freigaben speichern"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={save} on:cancel={closeDialog}>
+					<propertyList variant="rows">
+						<property label={unwrap(t["Domain"])} value={hostname} tone="default" />
+						<property label={unwrap(t["Verwendung"])} value={purpose} tone="default" />
+						<property label={unwrap(t["Status"])} value={domainStatus} tone="default" />
+						<property label={unwrap(t["TXT-Prüfwert"])} value={token} tone="default" />
+					</propertyList>
+					<toolbar align="between" variant="">
+						<Btn label={unwrap(t["DNS prüfen"])} icon="refresh" tone="default" busy={false} disabled={busy} on:click={verify} />
+						<Btn label={unwrap(t["Entfernen"])} icon="delete" tone="danger" busy={false} disabled={busy} on:click={askRemove} />
+					</toolbar>
+					<if when={dialog == "edit"}>
+						<SelectInput label={unwrap(t["Organisationszugriff"])} value={accessMode} options={"selected\nall"} optionLabels={strings::Join(string[]{unwrap(t["Nur freigegebene Organisationen"]), unwrap(t["Alle Organisationen"])}, "\n")} on:change={setAccess} />
+						<MultiSelect label={unwrap(t["Freigegebene Organisationen"])} options={allowedOrganizations} emptyText="" on:toggle={flipOrganization} />
+						<Toggle label={unwrap(t["Unterorganisationen ebenfalls freigeben"])} checked={descendants} on:change={setDescendants} />
+						<SelectInput label={unwrap(t["Compose-Zugriff"])} value={composeMode} options={"selected\nall"} optionLabels={strings::Join(string[]{unwrap(t["Nur freigegebene Benutzer und Gruppen"]), unwrap(t["Alle Benutzer mit Organisationszugriff"])}, "\n")} on:change={setCompose} />
+						<MultiSelect label={unwrap(t["Freigegebene Benutzer"])} options={allowedUsers} emptyText="" on:toggle={flipUser} />
+						<MultiSelect label={unwrap(t["Freigegebene Gruppen"])} options={allowedGroups} emptyText="" on:toggle={flipGroup} />
+						<SelectInput label={unwrap(t["Branding-Organisation (nur Workspace, optional)"])} value={branding} options={brandingIds} optionLabels={brandingLabels} on:change={setBranding} />
+						<Toggle label={unwrap(t["Organisationsauswahl bei mehreren Organisationen anzeigen (nur Workspace)"])} checked={selector} on:change={setSelector} />
+						<text value={unwrap(t["Zugriff: Für Compose muss die Domain sowohl der Organisation als auch dem ausgewählten Benutzer oder mindestens einer seiner Gruppen freigegeben sein – außer es ist ausdrücklich der organisationsweite Zugriff gewählt."])} tone="muted" />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "delegate"} title={unwrap(t["Domainverwaltung delegieren"])} submitLabel={unwrap(t["Berechtigung speichern"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={saveDelegation} on:cancel={closeDialog}>
+					<if when={dialog == "delegate"}>
+						<SelectInput label={unwrap(t["Organisation"])} value={delegate} options={ownerIds} optionLabels={ownerLabels} on:change={setDelegate} />
+					</if>
+					<Toggle label={unwrap(t["Domainverwaltung erlauben"])} checked={delegateManage} on:change={setDelegateManage} />
+					<Toggle label={unwrap(t["Freigaben außerhalb des eigenen Organisationszweigs erlauben"])} checked={delegateExternal} on:change={setDelegateExternal} />
+				</FormDialog>
+				<if when={dialog == "delegation"}>
+					<dialog open={true} title={unwrap(t["Domain-Delegation"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<propertyList variant="rows">
+							<property label={unwrap(t["Organisation"])} value={detailOrganization} tone="default" />
+							<property label={unwrap(t["Domainverwaltung"])} value={detailManage} tone="default" />
+							<property label={unwrap(t["Externe Organisationen"])} value={detailExternal} tone="default" />
+						</propertyList>
+					</dialog>
+				</if>
+				<ConfirmDialog open={dialog == "remove"} title={unwrap(t["Domain entfernen"])} message={strings::Join(string[]{hostname, unwrap(t["Die Domain wird entfernt. Zugeordnete Compose-Websites verlieren diese Domainbindung."])}, ": ")} confirmLabel={unwrap(t["Entfernen"])} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={removeDomain} on:cancel={closeDialog} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn closeDialog() {
+		dialog = "";
+	}
+
+	fn askRemove() {
+		dialog = "remove";
+	}
+
+	fn setHostname(string value) {
+		hostname = value;
+	}
+
+	fn setOwner(string value) {
+		owner = value;
+	}
+
+	fn setPurpose(string value) {
+		purpose = value;
+	}
+
+	fn setAccess(string value) {
+		accessMode = value;
+	}
+
+	fn setCompose(string value) {
+		composeMode = value;
+	}
+
+	fn setDescendants(bool value) {
+		descendants = value;
+	}
+
+	fn setBranding(string value) {
+		branding = value;
+	}
+
+	fn setSelector(bool value) {
+		selector = value;
+	}
+
+	fn setDelegate(string value) {
+		delegate = value;
+	}
+
+	fn setDelegateManage(bool value) {
+		delegateManage = value;
+	}
+
+	fn setDelegateExternal(bool value) {
+		delegateExternal = value;
+	}
+
+	fn flipOrganization(string id, bool checked) {
+		allowedOrganizations = pickToggle(allowedOrganizations, id, checked);
+	}
+
+	fn flipUser(string id, bool checked) {
+		allowedUsers = pickToggle(allowedUsers, id, checked);
+	}
+
+	fn flipGroup(string id, bool checked) {
+		allowedGroups = pickToggle(allowedGroups, id, checked);
+	}
+
+	fn checked(PickOption[] options, string[] ids) PickOption[] {
+		PickOption[] next = PickOption[]{};
+		for int i = range options {
+			bool marked = false;
+			for int j = range ids {
+				if ids[j] == options[i].id {
+					marked = true;
+				}
+			}
+			next = append(next, PickOption{id: options[i].id, label: options[i].label, checked: marked});
+		}
+		return next;
+	}
+
+	/** Organizations, people and groups that a domain can be shared with. **/
+	async fn loadOptions() {
+		DomainAudienceOptionsView found, error failure = await nelvi::TryDomainAudienceOptions("");
+		PickOption[] organizations = PickOption[]{};
+		PickOption[] users = PickOption[]{};
+		PickOption[] groups = PickOption[]{};
+		if failure == nil {
+			Organization[] orgs = found.organizations;
+			for int i = range orgs {
+				organizations = append(organizations, PickOption{id: orgs[i].id, label: orgs[i].name, checked: false});
+			}
+			DomainAudienceUserView[] people = found.users;
+			for int i = range people {
+				string label = people[i].displayName;
+				if label == "" {
+					label = people[i].username;
+				}
+				users = append(users, PickOption{id: people[i].id, label: label, checked: false});
+			}
+			Group[] teams = found.groups;
+			for int i = range teams {
+				groups = append(groups, PickOption{id: teams[i].id, label: teams[i].name, checked: false});
+			}
+		}
+		organizationOptions = organizations;
+		userOptions = users;
+		groupOptions = groups;
+		ownerIds = pickIds(organizations);
+		ownerLabels = pickLabels(organizations);
+		PickOption[] brands = PickOption[]{PickOption{id: "", label: unwrap(t["Keine eigene Branding-Organisation"]), checked: false}};
+		for int i = range organizations {
+			brands = append(brands, organizations[i]);
+		}
+		brandingIds = pickIds(brands);
+		brandingLabels = pickLabels(brands);
+	}
+
+	async fn openCreate() {
+		await loadOptions();
+		hostname = "";
+		purpose = "workspace";
+		accessMode = "selected";
+		descendants = false;
+		composeMode = "selected";
+		branding = "";
+		selector = false;
+		owner = "";
+		if len(organizationOptions) > 0 {
+			owner = organizationOptions[0].id;
+		}
+		allowedOrganizations = organizationOptions;
+		allowedUsers = userOptions;
+		allowedGroups = groupOptions;
+		problem = "";
+		dialog = "create";
+	}
+
+	async fn openDelegate() {
+		await loadOptions();
+		delegate = "";
+		if len(organizationOptions) > 0 {
+			delegate = organizationOptions[0].id;
+		}
+		delegateManage = false;
+		delegateExternal = false;
+		problem = "";
+		dialog = "delegate";
+	}
+
+	async fn openEdit(string id) {
+		for int i = range domains {
+			if domains[i].id == id && domains[i].canManage {
+				WorkspaceDomainView d = domains[i];
+				await loadOptions();
+				domainId = d.id;
+				hostname = d.hostname;
+				purpose = d.purpose;
+				domainStatus = d.status;
+				token = d.verificationToken;
+				accessMode = d.accessMode;
+				descendants = d.includeDescendants;
+				composeMode = d.composeAudienceMode;
+				branding = d.brandingOrganizationId;
+				selector = d.showOrganizationSelector;
+				allowedOrganizations = checked(organizationOptions, d.allowedOrganizationIds);
+				allowedUsers = checked(userOptions, d.allowedUserIds);
+				allowedGroups = checked(groupOptions, d.allowedGroupIds);
+				problem = "";
+				dialog = "edit";
+			}
+		}
+	}
+
+	fn showDelegation(string id) {
+		for int i = range delegations {
+			if delegations[i].organizationId == id {
+				detailOrganization = id;
+				detailManage = unwrap(t["Nein"]);
+				if delegations[i].manage {
+					detailManage = unwrap(t["Ja"]);
+				}
+				detailExternal = unwrap(t["Nein"]);
+				if delegations[i].allowExternalOrganizations {
+					detailExternal = unwrap(t["Ja"]);
+				}
+				dialog = "delegation";
+			}
+		}
+	}
+
+	async fn load() {
+		WorkspaceDomainListView found, error failure = await nelvi::TryListDomains("");
+		if failure == nil {
+			domains = found.items;
+			manages = found.canManage;
+		}
+		ListDomainDelegationsResult given, error givenProblem = await nelvi::TryListDomainDelegations("");
+		if givenProblem == nil {
+			delegations = given.items;
+		}
+	}
+
+	async fn finish(string failure) {
+		busy = false;
+		if failure != "" {
+			problem = failure;
+			await nelvi::Notify(failure, "error");
+			return;
+		}
+		dialog = "";
+		await load();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn create() {
+		busy = true;
+		problem = "";
+		WorkspaceDomain made, error failure = await nelvi::TrySaveDomain(SaveDomainRequest{id: "", hostname: hostname, ownerOrganizationId: owner, purpose: purpose, accessMode: accessMode, allowedOrganizationIds: pickedIds(allowedOrganizations), allowedOrganizationIdsText: "", includeDescendants: descendants, composeAudienceMode: composeMode, allowedUserIds: pickedIds(allowedUsers), allowedUserIdsText: "", allowedGroupIds: pickedIds(allowedGroups), allowedGroupIdsText: "", brandingOrganizationId: branding, showOrganizationSelector: selector});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn save() {
+		busy = true;
+		problem = "";
+		WorkspaceDomain made, error failure = await nelvi::TryUpdateDomainAccess(UpdateDomainAccessRequest{id: domainId, accessMode: accessMode, allowedOrganizationIds: pickedIds(allowedOrganizations), includeDescendants: descendants, composeAudienceMode: composeMode, allowedUserIds: pickedIds(allowedUsers), allowedUserIdsText: "", allowedGroupIds: pickedIds(allowedGroups), allowedGroupIdsText: "", brandingOrganizationId: branding, showOrganizationSelector: selector});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn verify() {
+		busy = true;
+		problem = "";
+		WorkspaceDomain made, error failure = await nelvi::TryVerifyDomain(VerifyDomainRequest{id: domainId});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		domainStatus = made.status;
+		busy = false;
+		await load();
+		await nelvi::Notify(made.status, "info");
+	}
+
+	async fn removeDomain() {
+		busy = true;
+		DeleteDomainResult done, error failure = await nelvi::TryDeleteDomain(DeleteDomainRequest{id: domainId});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn saveDelegation() {
+		if delegate == "" {
+			return;
+		}
+		busy = true;
+		problem = "";
+		WorkspaceDomainDelegation made, error failure = await nelvi::TrySetDomainDelegations(SetDomainDelegationsRequest{organizationId: delegate, manage: delegateManage, allowExternalOrganizations: delegateExternal});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	timer after 1 {
+		t = await appearanceTexts();
+		await load();
+		ready = true;
+	}
+}

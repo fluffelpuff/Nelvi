@@ -1,0 +1,12 @@
+{
+  "data-root": "/var/lib/docker",
+  "storage-driver": "overlay2",
+  "iptables": true,
+  "ip-forward": true,
+  "userland-proxy": false,
+  "live-restore": true,
+  "log-driver": "local",
+  "default-address-pools": [
+    { "base": "10.240.0.0/16", "size": 24 }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "app.name": "Terminal",
+  "window.main.title": "Terminal",
+  "app.description": "Interaktives Bash-Terminal mit autorisierten Nelvi-Befehlen",
+  "terminal.banner": "Nelvi Terminal",
+  "terminal.help": "ls · cd · pwd · cat · mkdir · rm · cp · mv · whoami · apps · ps · kill · org · help",
+  "terminal.error": "Fehler"
+}

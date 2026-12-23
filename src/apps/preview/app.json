@@ -1,0 +1,57 @@
+{
+  "schema": "nelvi.app-source/v1",
+  "id": "nelvi.preview",
+  "name": "Preview",
+  "version": "26.12.0.26122316",
+  "publisher": "Nelvi",
+  "description": "View images, PDF documents and Markdown files.",
+  "icon": "fileImage",
+  "entry": "ui/preview.nxsh",
+  "launchPermission": "nelvi.files.use",
+  "permissions": [
+    "nelvi.files.use",
+    "nelvi.files.manage"
+  ],
+  "singleInstance": false,
+  "windows": [
+    {
+      "id": "main",
+      "title": "Preview",
+      "initial": true,
+      "singleton": true,
+      "width": 1180,
+      "height": 780,
+      "minWidth": 620,
+      "minHeight": 440
+    }
+  ],
+  "delivery": "prebuilt",
+  "defaultLocale": "en-US",
+  "locales": {
+    "de-DE": "locales/de-DE.json",
+    "en-US": "locales/en-US.json"
+  },
+  "fileAssociations": [
+    {
+      "mimeTypes": [
+        "image/*",
+        "application/pdf",
+        "text/markdown"
+      ],
+      "extensions": [
+        "jpg",
+        "jpeg",
+        "png",
+        "webp",
+        "gif",
+        "svg",
+        "bmp",
+        "avif",
+        "pdf",
+        "md",
+        "markdown"
+      ]
+    }
+  ],
+  "pickFileOnLaunch": true
+}

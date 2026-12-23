@@ -1,0 +1,78 @@
+/* RC8.9 typography readability */
+:root{
+  --nelvi-topbar-height:58px;--topbar-height:var(--nelvi-topbar-height);--nelvi-wallpaper-color:#3157c8;--nelvi-wallpaper-accent:#7568f8;--nelvi-wallpaper-angle:135deg;--nelvi-wallpaper-image:radial-gradient(ellipse at 18% 16%,color-mix(in srgb,var(--nelvi-wallpaper-color) 66%,#fff) 0,transparent 38%),radial-gradient(ellipse at 82% 78%,color-mix(in srgb,var(--nelvi-wallpaper-accent) 58%,transparent) 0,transparent 42%),linear-gradient(var(--nelvi-wallpaper-angle),color-mix(in srgb,var(--nelvi-wallpaper-color) 78%,#07101c),color-mix(in srgb,var(--nelvi-wallpaper-accent) 72%,#07101c));
+  --nelvi-accent:#4f64d9;--nelvi-accent-strong:#3448bd;--nelvi-accent-soft:#e8ebff;--nelvi-focus-ring:rgba(79,100,217,.18);
+  --nelvi-desktop:#edf1f6;--nelvi-surface:#fff;--nelvi-surface-content:#fff;--nelvi-surface-raised:#f5f7fa;--nelvi-surface-overlay:rgba(255,255,255,.98);--nelvi-surface-hover:#eef2f7;
+  --nelvi-surface-chrome:#f7f9fc;--nelvi-surface-sidebar:#eef2f8;--nelvi-surface-sidebar-hover:#e7edf6;--nelvi-surface-sidebar-active:#dfe7ff;
+  --nelvi-window-title:var(--nelvi-surface-chrome);--nelvi-text:#20242b;--nelvi-text-secondary:#596270;--nelvi-text-tertiary:#6c7583;
+  --nelvi-border:#d5dbe4;--nelvi-border-strong:#c7d0dc;--nelvi-border-subtle:#e5e9ef;--nelvi-success:#24865c;--nelvi-success-strong:#176742;--nelvi-danger:#c94351;--nelvi-danger-strong:#a62e3a;--nelvi-warning:#b17800;
+  --nelvi-radius-sm:7px;--nelvi-radius-md:10px;--nelvi-radius-lg:14px;--nelvi-radius-xl:18px;--nelvi-radius-window:20px;
+  --nelvi-shadow-window:0 20px 64px rgba(24,31,43,.18);--nelvi-shadow-menu:0 18px 48px rgba(24,31,43,.18);
+  --nelvi-font-xs:12px;--nelvi-font-sm:13px;--nelvi-font-md:14px;
+  color-scheme:light;
+}
+html[data-nelvi-theme="dark"]{
+  --nelvi-accent:#7890ff;--nelvi-accent-strong:#a3b2ff;--nelvi-accent-soft:#20294e;--nelvi-focus-ring:rgba(120,144,255,.22);
+  --nelvi-desktop:#10141b;--nelvi-surface:#191f28;--nelvi-surface-content:#161d27;--nelvi-surface-raised:#212936;--nelvi-surface-overlay:rgba(26,32,42,.98);--nelvi-surface-hover:#293342;
+  --nelvi-surface-chrome:#1c2430;--nelvi-surface-sidebar:#131a24;--nelvi-surface-sidebar-hover:#1b2330;--nelvi-surface-sidebar-active:#263250;
+  --nelvi-window-title:var(--nelvi-surface-chrome);--nelvi-text:#edf1f6;--nelvi-text-secondary:#bac3d0;--nelvi-text-tertiary:#98a3b2;
+  --nelvi-border:#394454;--nelvi-border-strong:#4b5668;--nelvi-border-subtle:#2c3542;--nelvi-success:#4bbf87;--nelvi-success-strong:#79d8aa;--nelvi-danger:#ec6672;--nelvi-danger-strong:#ff9ba4;--nelvi-warning:#e3b64f;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}html,body,app-root{width:100%;height:100%;overflow:hidden}body{margin:0;background:var(--nelvi-desktop);color:var(--nelvi-text);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI",sans-serif;line-height:1.4;font-kerning:normal}button,input,select,textarea{font:inherit}button{color:inherit}:host{display:block;width:100%;height:100%}
+.nelvi-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 12px;border:1px solid var(--nelvi-border);border-radius:var(--nelvi-radius-sm);background:var(--nelvi-surface);color:var(--nelvi-text);font-size:12px;font-weight:650;cursor:default}.nelvi-button:hover:not(:disabled){background:var(--nelvi-surface-hover)}.nelvi-button:disabled{opacity:.48;cursor:default}.nelvi-button.is-primary{border-color:var(--nelvi-accent);background:var(--nelvi-accent);color:#fff}.nelvi-button.is-outline{border-color:color-mix(in srgb,var(--nelvi-accent) 55%,var(--nelvi-border));color:var(--nelvi-accent-strong)}.nelvi-button.is-full{width:100%}.nelvi-button.is-start{justify-content:flex-start;text-align:left}.nelvi-button.is-start span{display:grid;gap:2px}.nelvi-button small{color:var(--nelvi-text-secondary)}
+.nelvi-input,.nelvi-select{width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--nelvi-border);border-radius:var(--nelvi-radius-sm);outline:none;background:var(--nelvi-surface);color:var(--nelvi-text)}.nelvi-input:focus,.nelvi-select:focus{border-color:var(--nelvi-accent);box-shadow:0 0 0 3px var(--nelvi-focus-ring)}.nelvi-alert{padding:9px 11px;border:1px solid var(--nelvi-border);border-radius:var(--nelvi-radius-md);font-size:12px}.nelvi-alert.is-warning{border-color:color-mix(in srgb,var(--nelvi-warning) 45%,var(--nelvi-border));background:color-mix(in srgb,var(--nelvi-warning) 9%,transparent);color:var(--nelvi-text)}.nelvi-alert.is-danger{border-color:color-mix(in srgb,var(--nelvi-danger) 45%,var(--nelvi-border));background:color-mix(in srgb,var(--nelvi-danger) 9%,transparent);color:var(--nelvi-danger-strong)}.nelvi-spinner{display:inline-block;width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:nelvi-spin .75s linear infinite}.nelvi-spinner.is-small{width:13px;height:13px;border-width:1.5px}@keyframes nelvi-spin{to{transform:rotate(360deg)}}
+.nelvi-shell{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;background-color:var(--nelvi-wallpaper-color);background-image:var(--nelvi-wallpaper-image);background-size:cover;background-position:center;background-repeat:no-repeat}
+.desktop{position:absolute;inset:var(--nelvi-topbar-height) 0 0;isolation:isolate;overflow:hidden;background-color:transparent;background-image:none;box-shadow:inset 0 18px 22px -22px rgba(7,12,22,.34);transition:background-color .28s ease,background-image .28s ease}
+.desktop::before{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,12,22,.035),rgba(7,12,22,.12)),radial-gradient(ellipse at 45% 25%,rgba(255,255,255,.07),transparent 48%);opacity:.7}
+/* Static ambience: idle desktop must not continuously submit fullscreen GPU frames. */
+.desktop::after{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 0 36%,rgba(255,255,255,.028) 48%,transparent 61%);opacity:.30}
+html:not([data-nelvi-theme="dark"]) .desktop{box-shadow:inset 0 18px 22px -22px rgba(34,48,72,.25)}
+html:not([data-nelvi-theme="dark"]) .desktop::before{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(38,50,74,.065)),radial-gradient(ellipse at 45% 22%,rgba(255,255,255,.18),transparent 52%);opacity:.56}
+@media(prefers-reduced-motion:reduce){.desktop::before,.desktop::after{animation:none}}
+.app-window{position:absolute;display:block;min-width:0;min-height:0;overflow:hidden;border:1px solid rgba(12,20,36,.12);border-radius:var(--nelvi-radius-window);background:var(--nelvi-window-frame-current,var(--nelvi-window-frame));background-clip:border-box;box-shadow:0 13px 36px rgba(12,20,36,.16),0 3px 10px rgba(12,20,36,.09);opacity:1;transition:border-color .14s ease,box-shadow .14s ease,background .14s ease}.app-window.active,.app-window.is-active{border-color:rgba(12,20,36,.18);box-shadow:0 24px 66px rgba(12,20,36,.25),0 6px 18px rgba(12,20,36,.13);}.app-window.is-minimized,.app-window[hidden]{display:none!important}.app-window.is-resizing{transition:none;user-select:none}
+/* Deliberate window UX: dragging keeps the standard arrow pointer. */
+.app-window.is-moving,.app-window.is-moving *{cursor:default!important;user-select:none}
+.nelvi-toast-stack{position:absolute;right:18px;bottom:18px;z-index:90000;display:grid;gap:8px;width:min(380px,calc(100% - 36px));pointer-events:none}.nelvi-toast{padding:11px 14px;border-radius:10px;background:#202733;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.2);font-size:12px}.nelvi-toast.is-error{background:#8f2f38}.nelvi-toast.is-success{background:#2e724f}
+
+@media(max-width:760px){.app-window{min-width:0;min-height:0}}
+
+/* RC4.5 workspace transitions */
+.nelvi-transition-overlay{position:absolute;inset:0;z-index:190000;display:grid;place-items:center;background:color-mix(in srgb,var(--nelvi-desktop) 36%,transparent);backdrop-filter:blur(5px)}.nelvi-transition-overlay>div{min-width:230px;display:grid;justify-items:center;gap:7px;padding:20px 24px;border:1px solid var(--nelvi-border);border-radius:17px;background:var(--nelvi-surface-overlay);box-shadow:var(--nelvi-shadow-menu);text-align:center}.nelvi-transition-overlay strong{font-size:12px}.nelvi-transition-overlay small{color:var(--nelvi-text-secondary);font-size:12px}
+
+/* RC4.6 UX consistency / beta-candidate pass */
+:root{
+  --nelvi-control-height:42px;
+  --nelvi-control-height-sm:36px;
+  --nelvi-hit-target:40px;
+  --nelvi-transition-fast:.14s cubic-bezier(.2,.72,.25,1);
+  --nelvi-shadow-control:0 1px 2px rgba(14,20,31,.05);
+  /* Shared Apple-oriented control semantics. Never change the user palette or window material here. */
+  --nelvi-action-height:32px;
+  --nelvi-action-height-compact:28px;
+  --nelvi-action-radius:9px;
+  --nelvi-action-gap:6px;
+  --nelvi-action-inline-padding:10px;
+  --nelvi-control-neutral-background:color-mix(in srgb,var(--nelvi-surface) 86%,var(--nelvi-surface-raised));
+  --nelvi-control-neutral-hover:color-mix(in srgb,var(--nelvi-text) 5%,var(--nelvi-control-neutral-background));
+  --nelvi-control-neutral-border:color-mix(in srgb,var(--nelvi-border-strong) 54%,var(--nelvi-border-subtle));
+  --nelvi-control-focus-shadow:0 0 0 3px var(--nelvi-focus-ring);
+}
+:where(button,[role="button"],input,select,textarea):focus-visible{outline:none;box-shadow:0 0 0 3px var(--nelvi-focus-ring)}
+:where(button,[role="button"]){-webkit-tap-highlight-color:transparent}
+.nelvi-button{min-height:var(--nelvi-control-height);padding:8px 14px;border-radius:11px;box-shadow:var(--nelvi-shadow-control);transition:background var(--nelvi-transition-fast),border-color var(--nelvi-transition-fast),box-shadow var(--nelvi-transition-fast),transform var(--nelvi-transition-fast)}
+.nelvi-button:active:not(:disabled){transform:scale(.985)}
+.nelvi-input,.nelvi-select{min-height:var(--nelvi-control-height);padding:9px 12px;border-radius:11px;transition:border-color var(--nelvi-transition-fast),box-shadow var(--nelvi-transition-fast),background var(--nelvi-transition-fast)}
+.nelvi-toast-stack{gap:10px;width:min(400px,calc(100% - 28px));right:14px;bottom:14px}
+.nelvi-toast{min-height:48px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;padding:10px 13px;border:1px solid rgba(255,255,255,.11);border-radius:14px;background:color-mix(in srgb,#202733 94%,transparent);box-shadow:0 16px 42px rgba(0,0,0,.24);font-size:12px;line-height:1.4;backdrop-filter:blur(16px);animation:nelvi-toast-in .18s cubic-bezier(.2,.75,.25,1)}
+.nelvi-toast>nelvi-icon{font-size:15px;opacity:.9}.nelvi-toast.is-error{background:color-mix(in srgb,var(--nelvi-danger-strong) 88%,#202733)}.nelvi-toast.is-success{background:color-mix(in srgb,var(--nelvi-success-strong) 86%,#202733)}
+@keyframes nelvi-toast-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:620px){.nelvi-toast-stack{left:10px;right:10px;bottom:10px;width:auto}.nelvi-toast{min-height:52px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+
+
+/* UI build 2: compact standard actions, preserve sidebar/toolbars and all palette tokens. */
+.nelvi-button:not(.is-icon):not(.is-toolbar):not(.is-full){min-height:var(--nelvi-action-height);width:max-content;max-width:100%;padding:5px var(--nelvi-action-inline-padding);border-radius:var(--nelvi-action-radius);font-weight:600}
+@media(max-width:560px){.nelvi-button:not(.is-icon):not(.is-toolbar):not(.is-full){width:auto}}
+
+

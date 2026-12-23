@@ -1,0 +1,10 @@
+# syntax=docker/dockerfile:1.7
+# Linux-hosted, unsigned macOS Electron .app builder. The running Workspace PWA
+# remains on the origin baked in by build-app.sh; no second UI is compiled.
+FROM node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates zip \
+  && rm -rf /var/lib/apt/lists/*
+COPY docker/desktop/build-macos.sh /usr/local/bin/nelvi-build-macos
+COPY docker/desktop/package-macos.cjs /usr/local/bin/nelvi-package-macos
+RUN chmod 755 /usr/local/bin/nelvi-build-macos
+ENTRYPOINT ["/usr/local/bin/nelvi-build-macos"]

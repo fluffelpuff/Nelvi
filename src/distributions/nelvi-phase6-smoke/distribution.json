@@ -1,0 +1,127 @@
+{
+  "schema": "nelvi.distribution/v1",
+  "id": "nelvi.phase6-smoke",
+  "name": "Nelvi Phase 6 System-Surface Smoke (staging only)",
+  "version": "26.12.0.26122316",
+  "branding": {
+    "productName": "Nelvi Workspace",
+    "logo": "branding/logo.png",
+    "icon": "branding/icon.png",
+    "accentColor": "#6673ee"
+  },
+  "defaults": {
+    "theme": "system",
+    "backgroundColor": "#dfe6ee",
+    "wallpaper": "silk",
+    "minimumLoadingMs": 1500
+  },
+  "artifacts": [
+    {
+      "path": "artifacts/nelvi.admin-center.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.files.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.preview.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.secrets.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.settings.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.compose.napp",
+      "policy": {
+        "required": false,
+        "removable": true,
+        "disableable": true,
+        "replaceable": true,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.music.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.video.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/org.nelvi.system-surface-smoke.nservice",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    }
+  ],
+  "systemUiSurfaces": [
+    {
+      "surfaceId": "smoke",
+      "serviceId": "org.nelvi.system-surface-smoke",
+      "serviceArtifactPath": "artifacts/org.nelvi.system-surface-smoke.nservice",
+      "serviceSha256": "b04f4bab55ebe83079c04f80d44c2498fc9bea1e7f43ebe3a2624d949fac921e",
+      "appId": "nelvi.admin-center",
+      "appArtifactPath": "artifacts/nelvi.admin-center.napp",
+      "appSha256": "a248f2477344ba76461a5d74584dd166adbbd76c7fddd7b3eaebe971cb88af38",
+      "route": "/ui/",
+      "permission": "nelvi.system.read",
+      "methods": [
+        "GET",
+        "HEAD"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+const fail = message => { throw new Error(`RC7.24 contract failed: ${message}`); };
+const expect = (condition, message) => { if (!condition) fail(message); };
+const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+expect(/^(?:1\.0\.0-rc\.\d+\.\d+|\d+\.\d+\.\d+\+\d{6}[1-9]\d*)$/.test(pkg.version), `package version must be RC7.24 or newer, got ${pkg.version}`);
+const service = fs.readFileSync(new URL('../frontend/src/app/core/nelvi-pwa-update.service.ts', import.meta.url), 'utf8');
+expect(service.includes("import { NELVI_UI_VERSION } from '../nelvi-version';"), 'PWA update service does not use the running Nelvi version');
+expect(service.includes('if (this.isCurrentVersion(metadata.version))'), 'VERSION_READY does not suppress same-version updates');
+expect(service.includes('candidate === NELVI_UI_VERSION'), 'same-version comparison is not exact');
+expect(service.includes("if (!this.preparedUpdate()) this.phase.set('idle');"), 'same-version update does not return to idle state');
+console.log('RC7.24 same-version update suppression contract OK');

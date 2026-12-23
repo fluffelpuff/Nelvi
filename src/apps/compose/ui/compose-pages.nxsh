@@ -1,0 +1,209 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** One line of the page list. **/
+struct PageLine {
+	string id;
+	string title;
+	string path;
+	string note;
+}
+
+/** The pages of a website: the list and the dialogs for a new page. **/
+component PagesPage(map[string, string] t, ComposeSite site, ComposePage[] pages, PickOption[] apps) {
+	event open(string pageId);
+	event created(ComposePage page);
+	state string query = "";
+	state string dialog_ = "";
+	state string problem = "";
+	state bool busy = false;
+	state string title = "";
+	state string path = "";
+	state string content = "text";
+	state string appId = "";
+	state string entry = "login";
+	state bool guests = false;
+	state bool registration = true;
+	state string appIds = "";
+	state string appNames = "";
+	state PageLine[] rows = PageLine[]{};
+
+	on mount {
+		setQuery("");
+	}
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<stack direction="row" gap="8" variant="">
+				<Btn label={unwrap(t["New page"])} icon="add" tone="primary" busy={false} disabled={false} on:click={startPage} />
+				<Btn label={unwrap(t["New app page"])} icon="apps" tone="default" busy={false} disabled={len(apps) == 0} on:click={startApp} />
+				<searchField value={query} placeholder={unwrap(t["Search pages"])} variant="" on:change={setQuery} />
+			</stack>
+			<if when={len(pages) == 0}>
+				<empty title={unwrap(t["No pages yet"])} description={unwrap(t["Create the home page first. It gets the path /."])} icon="fileDocument" />
+				<else>
+					<list variant="grouped">
+						<for each={rows} as="p" key={p.id}>
+							<NamedRow name={p.id} primary={p.title} secondary={p.path} status={p.note} icon="fileDocument" on:press={forward} />
+						</for>
+					</list>
+				</else>
+			</if>
+			<FormDialog open={dialog_ == "page"} title={unwrap(t["New page"])} submitLabel={unwrap(t["Create"])} cancelLabel={unwrap(t["Cancel"])} busy={busy} problem={problem} on:submit={createPage} on:cancel={close}>
+				<stack slot="content" direction="column" gap="10" variant="">
+					<TextInput label={unwrap(t["Title"])} value={title} placeholder="" kind="text" on:change={setTitle} />
+					<TextInput label={unwrap(t["Path"])} value={path} placeholder="/contact" kind="text" on:change={setPath} />
+					<SelectInput label={unwrap(t["Start with"])} value={content} options={"text\nempty\ncontact"} optionLabels={strings::Join(string[]{unwrap(t["Heading and text"]), unwrap(t["Heading only"]), unwrap(t["Contact form"])}, "\n")} on:change={setContent} />
+				</stack>
+			</FormDialog>
+			<FormDialog open={dialog_ == "app"} title={unwrap(t["New app page"])} submitLabel={unwrap(t["Create"])} cancelLabel={unwrap(t["Cancel"])} busy={busy} problem={problem} on:submit={createApp} on:cancel={close}>
+				<stack slot="content" direction="column" gap="10" variant="">
+					<text value={unwrap(t["The app fills the whole page. The Nelvi Core decides which visitors may use it."])} tone="muted" />
+					<SelectInput label={unwrap(t["App"])} value={appId} options={appIds} optionLabels={appNames} on:change={setApp} />
+					<TextInput label={unwrap(t["Title"])} value={title} placeholder="" kind="text" on:change={setTitle} />
+					<TextInput label={unwrap(t["Path"])} value={path} placeholder="/portal" kind="text" on:change={setPath} />
+					<SelectInput label={unwrap(t["First screen"])} value={entry} options={"login\nregister"} optionLabels={strings::Join(string[]{unwrap(t["Sign in"]), unwrap(t["Create account"])}, "\n")} on:change={setEntry} />
+					<Toggle label={unwrap(t["Visitors can create an account"])} checked={registration} on:change={setRegistration} />
+					<Toggle label={unwrap(t["Visitors can use the app without signing in"])} checked={guests} on:change={setGuests} />
+				</stack>
+			</FormDialog>
+		</stack>
+	}
+
+	fn setQuery(string value) {
+		query = value;
+		string wanted = strings::ToLower(value);
+		PageLine[] found = PageLine[]{};
+		for int i = range pages {
+			if wanted == "" || strings::Contains(strings::ToLower(pages[i].title), wanted) || strings::Contains(pages[i].path, wanted) {
+				string note = "";
+				if pages[i].seo.noIndex {
+					note = say(t, "Hidden from search engines");
+				}
+				found = append(found, PageLine{id: pages[i].id, title: pages[i].title, path: pages[i].path, note: note});
+			}
+		}
+		rows = found;
+	}
+
+	fn forward(string id) {
+		emit open(id);
+	}
+
+	fn startPage() {
+		problem = "";
+		title = "";
+		path = quickPath("", pages);
+		content = "text";
+		dialog_ = "page";
+	}
+
+	fn startApp() {
+		appIds = pickIds(apps);
+		appNames = pickLabels(apps);
+		problem = "";
+		title = "";
+		path = "/portal";
+		appId = "";
+		entry = "login";
+		guests = false;
+		registration = true;
+		dialog_ = "app";
+	}
+
+	/** The path follows the title until someone writes one. **/
+	fn setTitle(string value) {
+		if dialog_ == "page" && (path == quickPath(title, pages) || path == "") {
+			path = quickPath(value, pages);
+		}
+		title = value;
+	}
+
+	fn setPath(string value) {
+		path = value;
+	}
+
+	fn setContent(string value) {
+		if value != "" {
+			content = value;
+		}
+	}
+
+	fn setApp(string value) {
+		appId = value;
+		if title == "" {
+			for int i = range apps {
+				if apps[i].id == value {
+					title = apps[i].label;
+				}
+			}
+		}
+	}
+
+	fn setEntry(string value) {
+		if value != "" {
+			entry = value;
+		}
+	}
+
+	fn setRegistration(bool value) {
+		registration = value;
+	}
+
+	fn setGuests(bool value) {
+		guests = value;
+	}
+
+	fn close() {
+		dialog_ = "";
+	}
+
+	async fn createPage() {
+		await create(quickPage(t, title, content));
+	}
+
+	async fn createApp() {
+		if !validTypeId(appId) {
+			problem = say(t, "Choose an app.");
+			return;
+		}
+		ComposeNode node = appNode(appId, true);
+		node.guestAllowed = guests;
+		node.visitorEntry = entry;
+		node.visitorRegistrationAllowed = some(registration);
+		ComposeDocument document = emptyDocument();
+		document.nodes = ComposeNode[]{node};
+		await create(document);
+	}
+
+	async fn create(ComposeDocument document) {
+		if busy {
+			return;
+		}
+		if !plainText(title, 160) {
+			problem = say(t, "Enter a page title.");
+			return;
+		}
+		if !validPagePath(path) {
+			problem = say(t, "Paths start with / and hold small letters, digits and -.");
+			return;
+		}
+		for int i = range pages {
+			if pages[i].path == path {
+				problem = say(t, "A page with this path already exists.");
+				return;
+			}
+		}
+		busy = true;
+		problem = "";
+		ComposePage page, error refused = await nelvi::TryCreateComposePage(CreateComposePageRequest{siteId: site.id, path: path, title: title, document: document});
+		busy = false;
+		if refused != nil {
+			problem = failure(t, refused);
+			return;
+		}
+		dialog_ = "";
+		emit created(page);
+	}
+}

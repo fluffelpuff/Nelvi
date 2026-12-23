@@ -1,0 +1,21 @@
+services:
+  nelvi-backend-gateway:
+    image: nginx:1.27-alpine
+    depends_on:
+      nelvi-core:
+        condition: service_healthy
+    ports:
+      - "${NELVI_HTTP_PORT:-8080}:8080"
+    environment:
+      NELVI_INGRESS_PROXY_SECRET: "${NELVI_INGRESS_PROXY_SECRET:?set NELVI_INGRESS_PROXY_SECRET}"
+    volumes:
+      - ./docker/gateway/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./docker/frontend/security-headers.conf:/etc/nginx/nelvi/security-headers.conf:ro
+    read_only: true
+    tmpfs:
+      - /etc/nginx/conf.d:size=1m,mode=755
+      - /var/cache/nginx:size=32m
+      - /var/run:size=4m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]

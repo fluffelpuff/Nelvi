@@ -1,0 +1,40 @@
+.nx-split-view.variant-desktop > .role-content > .nx-pane-body > .nx-stack.variant-content-readable,.nx-split-view.variant-desktop > nexa-slot > nexa-node > * > .role-content > .nx-pane-body > nexa-slot > nexa-node > * > .nx-stack.variant-content-readable,.nx-split-view.variant-desktop > .role-content > .nx-pane-body > .nx-stack.variant-content-browse,.nx-split-view.variant-desktop > nexa-slot > nexa-node > * > .role-content > .nx-pane-body > nexa-slot > nexa-node > * > .nx-stack.variant-content-browse{display:grid;
+  grid-auto-rows:max-content;
+  align-content:start;
+  min-width:0;}
+.nx-stack.variant-content-readable{--nx-column-limit:820px}
+.nx-stack.variant-content-browse{--nx-column-limit:1160px}
+.nx-split-view.variant-desktop > .role-content > .nx-pane-body > .nx-stack:is(.variant-content-readable,.variant-content-browse) > *,.nx-split-view.variant-desktop > nexa-slot > nexa-node > * > .role-content > .nx-pane-body > nexa-slot > nexa-node > * > .nx-stack:is(.variant-content-readable,.variant-content-browse) > nexa-slot > nexa-node > * > *{width:min(100%,var(--nx-column-limit));
+  min-width:0;
+  margin-inline:auto;
+  box-sizing:border-box;}
+.nx-stack.variant-content-column{width:min(100%,960px);
+  min-width:0;
+  margin-inline:auto;
+  box-sizing:border-box;}
+.nx-stack.variant-editor-workspace{width:100%;min-width:0;gap:10px}
+.nx-stack.variant-editor-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.nx-stack.variant-editor-actions .nx-text{flex:1;min-width:90px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nx-stack.variant-editor-workspace .nx-section:has(.variant-editor-triple-pane){min-width:0;padding:8px;gap:8px}
+.nx-stack.variant-editor-workspace .nx-split-view.variant-editor-triple-pane{height:clamp(370px,calc(100dvh - 260px),820px);min-height:0;overflow:hidden}
+.nx-stack.variant-editor-workspace .nx-split-view.variant-editor-triple-pane > .nx-pane,.nx-stack.variant-editor-workspace .nx-split-view.variant-editor-triple-pane > nexa-slot > nexa-node > * > .nx-pane{min-height:0;overflow:hidden}
+.nx-stack.variant-editor-workspace .nx-split-view.variant-editor-triple-pane > .nx-pane > .nx-pane-body,.nx-stack.variant-editor-workspace .nx-split-view.variant-editor-triple-pane > nexa-slot > nexa-node > * > .nx-pane > .nx-pane-body{height:100%;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;box-sizing:border-box}
+@media(max-width:800px){
+.nx-stack.variant-editor-workspace .nx-split-view.variant-editor-triple-pane{height:auto;overflow:visible}
+.nx-stack.variant-editor-workspace .nx-split-view.variant-editor-triple-pane > .nx-pane > .nx-pane-body,.nx-stack.variant-editor-workspace .nx-split-view.variant-editor-triple-pane > nexa-slot > nexa-node > * > .nx-pane > .nx-pane-body{height:auto;max-height:50dvh}
+}
+.nx-list.variant-records{display:grid;container-type:inline-size}
+.nx-list.variant-records > .nx-record-row,.nx-list.variant-records > nexa-slot > nexa-node > * > .nx-record-row{display:grid;gap:8px;padding:12px 14px;min-width:0;border-top:1px solid var(--nelvi-border-subtle);font-size:.76rem;outline-offset:-2px}
+.nx-list.variant-records > .nx-record-row:first-child:not(:where(nexa-node > * > *)),.nx-list.variant-records > nexa-slot > nexa-node:first-child > * > .nx-record-row{border-top:0}
+.nx-list.variant-records > .nx-record-row[tabindex]:hover,.nx-list.variant-records > nexa-slot > nexa-node > * > .nx-record-row[tabindex]:hover{background:color-mix(in srgb,var(--nelvi-text) 3%,transparent)}
+.nx-list.variant-records > .nx-record-row:focus-visible,.nx-list.variant-records > nexa-slot > nexa-node > * > .nx-record-row:focus-visible{outline:2px solid var(--nelvi-accent)}
+.nx-record-title{display:flex;align-items:center;gap:9px;min-width:0}
+.nx-record-title strong{flex:1;min-width:0;font-size:.8rem;overflow-wrap:anywhere}
+.nx-record-title nelvi-icon{color:var(--nelvi-text-secondary)}
+.nx-record-properties{display:grid;gap:5px;margin:0 0 0 25px;min-width:0}
+.nx-record-properties > div,.nx-record-properties > nexa-slot > nexa-node > * > div{display:grid;grid-template-columns:minmax(110px,30%) minmax(0,1fr);gap:12px}
+.nx-record-properties dt{font-weight:500;color:var(--nelvi-text-secondary);overflow-wrap:anywhere}
+.nx-record-properties dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@container (max-width:440px){
+.nx-record-properties > div,.nx-record-properties > nexa-slot > nexa-node > * > div{grid-template-columns:minmax(0,1fr);gap:2px}
+}

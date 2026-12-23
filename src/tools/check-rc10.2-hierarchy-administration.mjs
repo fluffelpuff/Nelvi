@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+const read = file => fs.readFileSync(file,'utf8');
+const expect = (value,message)=>{if(!value)throw new Error(`RC10.2 contract failed: ${message}`);};
+const version=read('../VERSION').trim();
+const store=read('backend/internal/store/organizations.go');
+const server=read('backend/internal/server/organizations.go');
+const registry=read('backend/internal/server/method_registry.go');
+const ui=read('apps/admin-center/ui/organizations.nxsh');
+const tests=read('backend/internal/store/organizations_test.go')+read('backend/internal/server/organization_hierarchy_test.go');
+const plan=read('../.internal/documentation/archive/src/docs/NELVI-RC10-ORGANIZATION-MODEL-PLAN.md');
+for(const token of ['OrganizationPath','MoveOrganization','ArchiveOrganization','RestoreOrganization','DeleteOrganization','Ziel liegt innerhalb des zu verschiebenden Teilbaums']) expect(store.includes(token),`store missing ${token}`);
+for(const method of ['organizations.hierarchy','organizations.path','organizations.move','organizations.archive','organizations.restore','organizations.delete']) expect(registry.includes(`Name: "${method}"`) && server.includes(`case "${method}"`),`API missing ${method}`);
+expect(server.includes('ORGANIZATION_LIFECYCLE_REQUIRED'),'legacy enabled toggle must be blocked');
+expect(store.includes('Rehome only sessions that no longer lie below the user\'s home org'),'subtree moves must rehome invalid sessions');
+expect(ui.includes('nelvi::TryOrganizationHierarchy('),'Admin Center must load the organization tree');
+expect(ui.includes('nelvi::TryOrganizationPath('),'organization detail must show its path');
+for(const call of ['TryMoveOrganization','TryArchiveOrganization','TryRestoreOrganization','TryDeleteOrganization']) expect(ui.includes(`nelvi::${call}(`),`hierarchy lifecycle UI missing ${call}`);
+expect(tests.includes('TestMoveOrganizationRejectsCyclesAndRehomesAncestorSessions') && tests.includes('TestOrganizationArchiveRestoreAndDeleteRules') && tests.includes('TestOrganizationHierarchyMoveAndLifecycleAPI'),'hierarchy/lifecycle tests missing');
+expect(plan.includes('## RC10.2 – Hierarchy Administration ✅'),'RC10 plan must mark RC10.2 complete');
+for(const dir of fs.readdirSync('apps')){const file=`apps/${dir}/app.json`;if(!fs.existsSync(file))continue;expect(JSON.parse(read(file)).version===version,`${dir} manifest version must match ${version}`);}
+console.log('RC10.2 hierarchy administration contract OK');

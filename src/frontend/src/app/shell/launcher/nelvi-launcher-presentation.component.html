@@ -1,0 +1,37 @@
+  @if (modes.showMobileHome()) {
+    <section class="nelvi-mobile-launcher" [attr.aria-label]="locale.t('workspace.launcher')">
+      <header><strong>{{locale.t('start.workspace')}}</strong><span>{{locale.t('start.allApps')}}</span></header>
+      <div class="nelvi-mobile-app-grid">
+        @for (app of appRuntime.apps(); track app.id) {
+          <button type="button" (click)="launchApp(app)"><span class="nelvi-mobile-app-icon"><nelvi-icon [name]="app.icon||'app'" variant="app" size="lg"></nelvi-icon></span><span>{{app.name}}</span></button>
+        } @empty { <p>{{locale.t('start.noApps')}}</p> }
+      </div>
+    </section>
+  }
+
+    @if (!modes.showMobileHome() && !modes.mobileSwitcher()) {
+      @if (modes.visibleWindow(); as active) {
+        <header class="nelvi-mobile-appbar" [attr.aria-label]="active.title">
+          <button type="button" class="nelvi-mobile-back" (click)="modes.openMobileHome()" [attr.aria-label]="locale.t('workspace.home')"><nelvi-icon name="chevronLeft"></nelvi-icon><span>{{locale.t('workspace.home')}}</span></button>
+          <strong><nelvi-icon [name]="active.icon||'app'" variant="app"></nelvi-icon><span>{{active.title}}</span></strong>
+          <button type="button" class="nelvi-mobile-app-switch" (click)="modes.toggleMobileSwitcher()" [attr.aria-label]="locale.t('workspace.switcher')"><nelvi-icon name="window"></nelvi-icon></button>
+        </header>
+      }
+    }
+    @if (modes.mobileSwitcher()) {
+      <div class="nelvi-mobile-switcher-backdrop" (click)="modes.mobileSwitcher.set(false)" aria-hidden="true"></div>
+      <nav class="nelvi-mobile-switcher" [attr.aria-label]="locale.t('workspace.switcher')">
+        <header><strong>{{locale.t('workspace.switcher')}}</strong><button type="button" (click)="modes.mobileSwitcher.set(false)" [attr.aria-label]="locale.t('common.close')"><nelvi-icon name="close"></nelvi-icon></button></header>
+        @for (entry of manager.windows(); track entry.id) {
+          <div class="nelvi-mobile-switcher-entry" [class.is-selected]="entry.active && !entry.minimized">
+            <button type="button" class="nelvi-mobile-switcher-open" (click)="modes.activateWindow(entry.id)"><nelvi-icon [name]="entry.icon||'window'" variant="app"></nelvi-icon><span>{{entry.title}}</span></button>
+            <button type="button" class="nelvi-mobile-switcher-close" (click)="closeMobileWindow(entry.id)" [attr.aria-label]="locale.t('common.close') + ': ' + entry.title"><nelvi-icon name="close"></nelvi-icon></button>
+          </div>
+        } @empty {<span class="nelvi-mobile-no-windows">{{locale.t('workspace.noWindows')}}</span>}
+      </nav>
+    }
+    <nav class="nelvi-mobile-dock" [attr.aria-label]="locale.t('workspace.mobileNavigation')">
+      <button type="button" [class.is-selected]="modes.showMobileHome()" (click)="modes.openMobileHome()"><nelvi-icon name="start"></nelvi-icon><span>{{locale.t('workspace.home')}}</span></button>
+      <button type="button" (click)="shell.closeStartMenu(); openMobileSearch()"><nelvi-icon name="search"></nelvi-icon><span>{{locale.t('topbar.search')}}</span></button>
+      <button type="button" [class.is-selected]="modes.mobileSwitcher()" [attr.aria-expanded]="modes.mobileSwitcher()" (click)="modes.toggleMobileSwitcher()"><nelvi-icon name="window"></nelvi-icon><span>{{locale.t('workspace.switcher')}}</span></button>
+    </nav>

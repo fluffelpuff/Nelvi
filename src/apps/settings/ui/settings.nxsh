@@ -1,0 +1,709 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+struct ConnectionRow {
+	string id;
+	string provider;
+	string name;
+	string appId;
+	string statusLabel;
+	string updated;
+}
+
+struct PhotoRow {
+	string id;
+	string description;
+	string thumbUrl;
+	string photographer;
+	string photographerUrl;
+	string sourceUrl;
+}
+
+/** Whether a sidebar entry stays visible for the search text. **/
+fn matches(string label, string keywords, string needle) bool {
+	return needle == "" || strings::Contains(strings::ToLower(strings::Join(string[]{label, keywords}, " ")), needle);
+}
+
+/** A text as a JSON string literal, for translation parameters. **/
+fn quoted(string value) string {
+	string escaped = strings::ReplaceAll(strings::ReplaceAll(value, "\\", "\\\\"), "\"", "\\\"");
+	return strings::Join(string[]{"\"", escaped, "\""}, "");
+}
+
+component Main() {
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool saving = false;
+	state string section = "general";
+	state string sectionTitle = "";
+	state string[] history = string[]{"general"};
+	state int position = 0;
+	state string query = "";
+	/** Which sidebar entries the search text leaves visible. **/
+	state bool hasGeneral = true;
+	state bool hasAppearance = true;
+	state bool hasAccount = true;
+	state bool hasConnections = true;
+	state bool hasSystem = true;
+
+	state string localeChoice = "auto";
+	state string localeName = "";
+	state string fallbackName = "";
+	state string workspaceMode = "";
+	state bool canSwitchWorkspace = false;
+	state string theme = "system";
+	state string glassClarity = "60";
+	state bool glassContrast = false;
+	state string accentColor = "";
+	state string backgroundColor = "";
+	state string library = "nelvi";
+	state string wallpaperId = "";
+	/** What the catalogue marks: nothing while an online photo is the wallpaper. **/
+	state string activeWallpaper = "";
+	state string crumb = "";
+
+	state bool unsplashEnabled = false;
+	state bool unsplashBusy = false;
+	state bool unsplashLoaded = false;
+	state string unsplashQuery = "";
+	state PhotoRow[] photos = PhotoRow[]{};
+	state string photoNotice = "";
+
+	state string version = "";
+	state string instance = "";
+	state string coreType = "";
+
+	state ConnectionRow[] connections = ConnectionRow[]{};
+	state ConnectionRow selected = ConnectionRow{id: "", provider: "", name: "", appId: "", statusLabel: "", updated: ""};
+	state bool confirmDisconnect = false;
+	state string question = "";
+
+	timer after 1 {
+		HostSubscription commandSub = subscribeHost(nelvi::CommandInvoked, onCommand);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		await loadTexts();
+		await nelvi::SetChrome("seamless", "244px", true);
+		ready = true;
+		await loadSettings();
+		await loadSystem();
+		await loadConnections();
+		await loadUnsplash();
+	}
+
+	fn tr(string key) string {
+		return unwrap(t[key]);
+	}
+
+	async fn loadTexts() {
+		t = await nelviLabels(string[]{"settings.appName", "settings.general", "settings.appearance", "settings.account", "settings.system", "settings.personal", "common.search", "common.back", "common.forward", "common.saveChanges", "settings.language.title", "settings.language.description", "settings.language.label", "settings.language.apply", "settings.language.auto", "settings.language.german", "settings.language.english", "settings.language.detailsTitle", "settings.language.effective", "settings.language.fallback", "settings.language.storage", "settings.language.userProfile", "settings.language.autoHelp", "settings.workspace.personalTitle", "settings.workspace.personalDescription", "settings.workspace.mode", "settings.workspace.desktop", "settings.workspace.single", "settings.workspace.tabs", "settings.workspace.sidebar", "settings.workspace.dashboard", "settings.appearance.displayGroup", "settings.theme.label", "settings.theme.system", "settings.theme.light", "settings.theme.dark", "settings.glassClarity.label", "settings.glassClarity.help", "settings.glassContrast.label", "settings.colors.title", "settings.colors.description", "settings.colors.accent", "settings.colors.accentHelp", "settings.colors.background", "settings.colors.backgroundHelp", "settings.color.violet", "settings.color.blue", "settings.color.turquoise", "settings.color.orange", "settings.color.pink", "settings.color.gray", "settings.color.slate", "settings.color.night", "settings.color.steel", "settings.color.sage", "settings.color.mauve", "settings.color.sand", "settings.wallpaper.label", "settings.wallpaper.help", "settings.account.description", "settings.scope", "settings.user", "settings.appIsolation", "settings.permissionBased", "settings.persistence", "settings.persistenceStore", "settings.permissionsNotice", "settings.system.description", "settings.version", "settings.instance", "settings.coreType", "settings.oauth.disconnected", "settings.oauth.invalidSelection", "settings.oauth.connections", "settings.oauth.description", "settings.oauth.empty", "settings.oauth.emptyDescription", "settings.oauth.hint", "settings.oauth.details", "settings.oauth.detailsDescription", "settings.oauth.provider", "settings.oauth.appId", "settings.oauth.status", "settings.oauth.updated", "settings.oauth.disconnectAction", "settings.oauth.disconnectTitle", "settings.oauth.disconnectConfirm", "settings.oauth.cancel", "settings.oauth.questionStart", "settings.unsplash.selected", "nexa.unsplashUnavailable", "nexa.unsplashSearchPlaceholder", "nexa.unsplashSearch", "nexa.unsplashLoading", "nexa.unsplashEmpty", "nexa.save"});
+		show(section);
+		filterSidebar();
+		await register("settings.general", "settings.general", "settings", "allgemein,general,info,konfiguration,configuration,sprache,language");
+		await register("settings.appearance", "settings.appearance", "theme", "darstellung,appearance,theme,dunkel,dark,hell,light,hintergrund,background");
+		await register("settings.account", "settings.account", "user", "account,datenschutz,privacy,berechtigungen,permissions,persistenz,persistence");
+		await register("settings.system", "settings.system", "info", "system,version,instanz,instance,modus,mode");
+		await nelvi::SetCommand("settings.oauth.connections", tr("settings.oauth.connections"), "", "globe", tr("settings.appName"), "", false);
+	}
+
+	async fn register(string id, string labelKey, string icon, string keywords) {
+		await nelvi::SetCommand(id, tr(labelKey), "", icon, tr("settings.appName"), "", true);
+		await nelvi::SetCommandKind(id, "action", keywords);
+	}
+
+	/** The Shell changed its language: the app's texts and what the Core localizes. **/
+	async fn onLocale() {
+		await loadTexts();
+		await loadSettings();
+		await loadConnections();
+	}
+
+	async fn onCommand(string id) {
+		if id == "settings.general" {
+			open("general");
+		}
+		if id == "settings.appearance" {
+			open("appearance");
+		}
+		if id == "settings.account" {
+			open("account");
+		}
+		if id == "settings.system" {
+			open("system");
+		}
+		if id == "settings.oauth.connections" {
+			open("oauth-connections");
+		}
+	}
+
+	fn titleOf(string name) string {
+		if name == "appearance" {
+			return tr("settings.appearance");
+		}
+		if name == "account" {
+			return tr("settings.account");
+		}
+		if name == "system" {
+			return tr("settings.system");
+		}
+		if name == "oauth-connections" {
+			return tr("settings.oauth.connections");
+		}
+		if name == "oauth-detail" {
+			if selected.name != "" {
+				return selected.name;
+			}
+			return tr("settings.oauth.details");
+		}
+		return tr("settings.general");
+	}
+
+	fn show(string name) {
+		section = name;
+		sectionTitle = titleOf(name);
+		crumb = strings::Join(string[]{tr("settings.appName"), sectionTitle}, "  ›  ");
+	}
+
+	fn open(string name) {
+		if history[position] != name {
+			string[] next = string[]{};
+			for int i = range history {
+				if i <= position {
+					next = append(next, history[i]);
+				}
+			}
+			history = append(next, name);
+			position = len(history) - 1;
+		}
+		show(name);
+	}
+
+	fn goBack() {
+		if position > 0 {
+			position = position - 1;
+			show(history[position]);
+		}
+	}
+
+	fn goForward() {
+		if position < len(history) - 1 {
+			position = position + 1;
+			show(history[position]);
+		}
+	}
+
+	fn goGeneral() {
+		open("general");
+	}
+
+	fn goAppearance() {
+		open("appearance");
+	}
+
+	fn goAccount() {
+		open("account");
+	}
+
+	fn goConnections() {
+		open("oauth-connections");
+	}
+
+	fn goSystem() {
+		open("system");
+	}
+
+	fn setQuery(string value) {
+		query = value;
+		filterSidebar();
+	}
+
+	fn filterSidebar() {
+		string needle = strings::ToLower(strings::Trim(query));
+		hasGeneral = matches(tr("settings.general"), "allgemein general info konfiguration configuration sprache language", needle);
+		hasAppearance = matches(tr("settings.appearance"), "erscheinungsbild appearance darstellung theme dunkel dark hell light hintergrund background", needle);
+		hasAccount = matches(tr("settings.account"), "account datenschutz privacy berechtigungen permissions persistenz persistence", needle);
+		hasConnections = matches(tr("settings.oauth.connections"), "oauth", needle);
+		hasSystem = matches(tr("settings.system"), "system version instanz instance modus mode", needle);
+	}
+
+	async fn report(error problem) {
+		await nelvi::Notify(errorMessage(problem), "error");
+	}
+
+	async fn loadSettings() {
+		SettingsResult found, error problem = await nelvi::TrySettings(SettingsRequest{scope: "", ownerId: "", namespace: "", key: "", organizationLocale: "", instanceLocale: "", organizationWorkspaceDefault: "", organizationWorkspaceAllowed: "", organizationSingleAppId: none(string)});
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		localeChoice = found.locale;
+		localeName = found.resolvedLocaleName;
+		fallbackName = found.fallbackLocaleName;
+		workspaceMode = found.workspaceMode;
+		canSwitchWorkspace = len(found.workspaceAllowedModes) > 1;
+		theme = found.theme;
+		glassClarity = convert::IntToString(found.glassClarity);
+		glassContrast = found.glassContrast;
+		accentColor = found.accentColor;
+		backgroundColor = found.backgroundColor;
+		wallpaperId = found.wallpaperId;
+		activeWallpaper = found.wallpaperId;
+		library = "nelvi";
+		if found.wallpaperSource == "unsplash" {
+			library = "unsplash";
+			activeWallpaper = "";
+		}
+	}
+
+	async fn loadSystem() {
+		SystemInfoView info, error problem = await nelvi::TrySystemInfo();
+		if problem == nil {
+			version = info.installedVersion;
+			instance = info.runtime.nodeId;
+			coreType = info.runtime.nodeKind;
+		}
+	}
+
+	async fn loadConnections() {
+		OAuthConnectionListView found, error problem = await nelvi::TryMyConnections();
+		if problem != nil {
+			return;
+		}
+		ConnectionRow[] next = ConnectionRow[]{};
+		for int i = range found.connections {
+			OAuthConnectionView c = found.connections[i];
+			next = append(next, ConnectionRow{id: strings::Join(string[]{c.provider, c.appId}, "\n"), provider: c.provider, name: c.name, appId: c.appId, statusLabel: c.statusLabel, updated: c.updated});
+		}
+		connections = next;
+	}
+
+	async fn loadUnsplash() {
+		UnsplashStatusView status, error problem = await nelvi::TryUnsplashStatus();
+		unsplashEnabled = problem == nil && status.enabled;
+		if library == "unsplash" && unsplashEnabled {
+			await search("", true);
+		}
+		if library == "unsplash" && !unsplashEnabled {
+			photoNotice = tr("nexa.unsplashUnavailable");
+		}
+	}
+
+	/** An empty request; each form sets only its own fields. **/
+	fn request() UpdateSettingsRequest {
+		return UpdateSettingsRequest{scope: "", ownerId: "", namespace: "", key: "", value: "", theme: "", backgroundColor: "", accentColor: "", wallpaperAccentColor: "", wallpaperAngle: none(int), glassClarity: none(int), glassContrast: none(bool), wallpaperId: "", wallpaperSource: "", locale: "", organizationLocale: "", instanceLocale: "", workspaceMode: "", workspaceDashboardWidgets: none(string[]), organizationWorkspaceDefault: "", organizationWorkspaceAllowed: "", organizationSingleAppId: none(string)};
+	}
+
+	/** The Shell takes a saved answer over itself (theme, wallpaper, language). **/
+	async fn save(UpdateSettingsRequest changes, string label) {
+		if saving {
+			return;
+		}
+		saving = true;
+		UpdateSettingsResult result, error problem = await nelvi::TryUpdateSettings(changes);
+		saving = false;
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		await loadSettings();
+		string params = strings::Join(string[]{"{\"label\":", quoted(label), "}"}, "");
+		await nelvi::Notify(await nelvi::Translate("nexa.saved", params), "success");
+	}
+
+	async fn saveLanguage() {
+		UpdateSettingsRequest changes = request();
+		changes.locale = localeChoice;
+		await save(changes, tr("settings.language.apply"));
+	}
+
+	async fn saveWorkspace() {
+		UpdateSettingsRequest changes = request();
+		changes.workspaceMode = workspaceMode;
+		await save(changes, tr("common.saveChanges"));
+	}
+
+	async fn saveAppearance() {
+		UpdateSettingsRequest changes = request();
+		changes.theme = theme;
+		int clarity, error parseError = convert::ParseInt(glassClarity);
+		if parseError == nil {
+			changes.glassClarity = some(clarity);
+		}
+		changes.glassContrast = some(glassContrast);
+		await save(changes, tr("common.saveChanges"));
+	}
+
+	async fn saveColors() {
+		UpdateSettingsRequest changes = request();
+		changes.accentColor = accentColor;
+		changes.backgroundColor = backgroundColor;
+		await save(changes, tr("common.saveChanges"));
+	}
+
+	async fn saveWallpaper() {
+		UpdateSettingsRequest changes = request();
+		changes.wallpaperSource = library;
+		changes.wallpaperId = wallpaperId;
+		await save(changes, tr("common.saveChanges"));
+	}
+
+	fn chooseLocale(string value) {
+		localeChoice = value;
+	}
+
+	fn chooseWorkspace(string value) {
+		workspaceMode = value;
+	}
+
+	fn chooseTheme(string value) {
+		theme = value;
+	}
+
+	async fn chooseClarity(string value) {
+		glassClarity = value;
+		await nelvi::PreviewAppearance("glassClarity", value);
+	}
+
+	async fn chooseContrast(bool value) {
+		glassContrast = value;
+		string text = "false";
+		if value {
+			text = "true";
+		}
+		await nelvi::PreviewAppearance("glassContrast", text);
+	}
+
+	async fn chooseAccent(string value) {
+		accentColor = value;
+		await nelvi::PreviewAppearance("accentColor", value);
+	}
+
+	async fn chooseBackground(string value) {
+		backgroundColor = value;
+		await nelvi::PreviewAppearance("backgroundColor", value);
+	}
+
+	async fn chooseWallpaper(string id) {
+		wallpaperId = id;
+		activeWallpaper = id;
+		library = "nelvi";
+		await nelvi::PreviewAppearance("wallpaperId", id);
+	}
+
+	async fn chooseLibrary(string value) {
+		library = value;
+		if value == "unsplash" && unsplashEnabled && !unsplashLoaded {
+			await search("", true);
+		}
+	}
+
+	fn typeSearch(string value) {
+		unsplashQuery = value;
+	}
+
+	async fn searchPhotos() {
+		await search(unsplashQuery, false);
+	}
+
+	/** The first search fills the library silently; later ones report failures. **/
+	async fn search(string words, bool initial) {
+		if !unsplashEnabled || unsplashBusy {
+			return;
+		}
+		unsplashBusy = true;
+		photoNotice = "";
+		if len(photos) == 0 {
+			photoNotice = tr("nexa.unsplashLoading");
+		}
+		UnsplashSearchView found, error problem = await nelvi::TrySearchUnsplash(SearchUnsplashRequest{query: words, page: 1, perPage: 18});
+		unsplashBusy = false;
+		if problem != nil {
+			photoNotice = "";
+			if len(photos) == 0 {
+				photoNotice = tr("nexa.unsplashEmpty");
+			}
+			if !initial {
+				await report(problem);
+			}
+			return;
+		}
+		PhotoRow[] next = PhotoRow[]{};
+		for int i = range found.items {
+			UnsplashPhoto p = found.items[i];
+			next = append(next, PhotoRow{id: p.id, description: p.description, thumbUrl: p.thumbUrl, photographer: p.photographerName, photographerUrl: p.photographerUrl, sourceUrl: p.sourceUrl});
+		}
+		photos = next;
+		unsplashLoaded = true;
+		photoNotice = "";
+		if len(next) == 0 {
+			photoNotice = tr("nexa.unsplashEmpty");
+		}
+	}
+
+	async fn selectPhoto(string id) {
+		if unsplashBusy {
+			return;
+		}
+		string photographer = "";
+		for int i = range photos {
+			if photos[i].id == id {
+				photographer = photos[i].photographer;
+			}
+		}
+		unsplashBusy = true;
+		UpdateSettingsResult result, error problem = await nelvi::TrySelectUnsplash(id);
+		unsplashBusy = false;
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		await loadSettings();
+		await nelvi::Notify(strings::Join(string[]{tr("settings.unsplash.selected"), photographer}, " "), "success");
+	}
+
+	fn openConnection(string id) {
+		for int i = range connections {
+			if connections[i].id == id {
+				selected = connections[i];
+				open("oauth-detail");
+			}
+		}
+	}
+
+	fn askDisconnect() {
+		question = strings::Join(string[]{tr("settings.oauth.questionStart"), " ", selected.name, " – ", selected.appId}, "");
+		confirmDisconnect = true;
+	}
+
+	fn cancelDisconnect() {
+		confirmDisconnect = false;
+	}
+
+	async fn disconnect() {
+		confirmDisconnect = false;
+		if section != "oauth-detail" || selected.provider == "" {
+			await nelvi::Notify(tr("settings.oauth.invalidSelection"), "error");
+			return;
+		}
+		DisconnectMyConnectionResult result, error problem = await nelvi::TryDisconnectMyConnection(DisconnectMyConnectionRequest{provider: selected.provider, appId: selected.appId});
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		removeDetail();
+		selected = ConnectionRow{id: "", provider: "", name: "", appId: "", statusLabel: "", updated: ""};
+		show("oauth-connections");
+		await loadConnections();
+		await nelvi::Notify(tr("settings.oauth.disconnected"), "success");
+	}
+
+	/** Takes the deleted detail out of the history, so Back cannot reopen it. **/
+	fn removeDetail() {
+		string[] next = string[]{};
+		for int i = range history {
+			if i != position {
+				next = append(next, history[i]);
+			}
+		}
+		if len(next) == 0 {
+			next = string[]{"oauth-connections"};
+		}
+		history = next;
+		position = position - 1;
+		if position < 0 {
+			position = 0;
+		}
+	}
+
+	viewnml {
+		<page layout="desktop" chrome="seamless" title="" description="" icon="">
+			<if when={ready}>
+				<splitView variant="desktop" sidebarWidth="244px">
+					<pane role="sidebar" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<searchField value={query} placeholder={unwrap(t["common.search"])} variant="sidebar" on:change={setQuery} />
+						<section title={unwrap(t["settings.appName"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<if when={hasGeneral}>
+									<SideItem label={unwrap(t["settings.general"])} icon="settings" active={section == "general"} on:click={goGeneral} />
+								</if>
+								<if when={hasAppearance}>
+									<SideItem label={unwrap(t["settings.appearance"])} icon="theme" active={section == "appearance"} on:click={goAppearance} />
+								</if>
+							</stack>
+						</section>
+						<section title={unwrap(t["settings.personal"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<if when={hasAccount}>
+									<SideItem label={unwrap(t["settings.account"])} icon="user" active={section == "account"} on:click={goAccount} />
+								</if>
+								<if when={hasConnections}>
+									<SideItem label={unwrap(t["settings.oauth.connections"])} icon="globe" active={section == "oauth-connections" || section == "oauth-detail"} on:click={goConnections} />
+								</if>
+							</stack>
+						</section>
+						<section title={unwrap(t["settings.system"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<if when={hasSystem}>
+									<SideItem label={unwrap(t["settings.system"])} icon="info" active={section == "system"} on:click={goSystem} />
+								</if>
+							</stack>
+						</section>
+					</pane>
+					<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<toolbar align="between" variant="desktop">
+							<stack direction="row" gap="10" variant="">
+								<stack direction="row" gap="1" variant="navigation">
+									<IconBtn label={unwrap(t["common.back"])} icon="chevronLeft" disabled={position == 0} on:click={goBack} />
+									<IconBtn label={unwrap(t["common.forward"])} icon="chevronRight" disabled={position >= len(history) - 1} on:click={goForward} />
+								</stack>
+								<text value={sectionTitle} tone="default" />
+							</stack>
+							<stack direction="row" gap="8" variant="">
+								<if when={section == "oauth-detail"}>
+									<Btn label={unwrap(t["settings.oauth.disconnectAction"])} icon="delete" tone="danger" busy={false} disabled={false} on:click={askDisconnect} />
+								</if>
+							</stack>
+						</toolbar>
+						<stack direction="column" gap="12" variant="content-readable">
+							<if when={section == "general"}>
+								<section title={unwrap(t["settings.language.title"])} description={unwrap(t["settings.language.description"])} icon="" variant="group">
+									<section title="" description="" icon="" variant="standard">
+										<form variant="rows">
+											<field label={unwrap(t["settings.language.label"])} value={localeChoice} kind="select" placeholder="" required={true} disabled={false} layout="row" rows={0} min="" max="" step="" options="auto\nde-DE\nen-US" optionLabels={strings::Join(string[]{unwrap(t["settings.language.auto"]), unwrap(t["settings.language.german"]), unwrap(t["settings.language.english"])}, "\n")} help="" on:change={chooseLocale} />
+											<Btn slot="actions" label={unwrap(t["settings.language.apply"])} icon="" tone="primary" busy={saving} disabled={saving} on:click={saveLanguage} />
+										</form>
+									</section>
+								</section>
+								<section title={unwrap(t["settings.language.detailsTitle"])} description="" icon="" variant="group">
+									<propertyList variant="rows">
+										<property label={unwrap(t["settings.language.effective"])} value={localeName} tone="default" />
+										<property label={unwrap(t["settings.language.fallback"])} value={fallbackName} tone="default" />
+										<property label={unwrap(t["settings.language.storage"])} value={unwrap(t["settings.language.userProfile"])} tone="default" />
+									</propertyList>
+									<text value={unwrap(t["settings.language.autoHelp"])} tone="muted" />
+								</section>
+							</if>
+							<if when={section == "general" && canSwitchWorkspace}>
+								<section title={unwrap(t["settings.workspace.personalTitle"])} description={unwrap(t["settings.workspace.personalDescription"])} icon="" variant="group">
+									<section title="" description="" icon="" variant="standard">
+										<form variant="rows">
+											<field label={unwrap(t["settings.workspace.mode"])} value={workspaceMode} kind="select" placeholder="" required={true} disabled={false} layout="row" rows={0} min="" max="" step="" options="desktop\nsingle\ntabs\nsidebar\ndashboard" optionLabels={strings::Join(string[]{unwrap(t["settings.workspace.desktop"]), unwrap(t["settings.workspace.single"]), unwrap(t["settings.workspace.tabs"]), unwrap(t["settings.workspace.sidebar"]), unwrap(t["settings.workspace.dashboard"])}, "\n")} help="" on:change={chooseWorkspace} />
+											<Btn slot="actions" label={unwrap(t["common.saveChanges"])} icon="" tone="primary" busy={saving} disabled={saving} on:click={saveWorkspace} />
+										</form>
+									</section>
+								</section>
+							</if>
+							<if when={section == "appearance"}>
+								<section title={unwrap(t["settings.appearance.displayGroup"])} description="" icon="" variant="group">
+									<section title="" description="" icon="" variant="standard">
+										<form variant="rows">
+											<field label={unwrap(t["settings.theme.label"])} value={theme} kind="select" placeholder="" required={true} disabled={false} layout="row" rows={0} min="" max="" step="" options="system\nlight\ndark" optionLabels={strings::Join(string[]{unwrap(t["settings.theme.system"]), unwrap(t["settings.theme.light"]), unwrap(t["settings.theme.dark"])}, "\n")} help="" on:change={chooseTheme} />
+											<field label={unwrap(t["settings.glassClarity.label"])} value={glassClarity} kind="range" placeholder="" required={false} disabled={false} layout="row" rows={0} min="0" max="100" step="5" options="" optionLabels="" help={unwrap(t["settings.glassClarity.help"])} on:change={chooseClarity} />
+											<checkbox label={unwrap(t["settings.glassContrast.label"])} checked={glassContrast} required={false} disabled={false} on:change={chooseContrast} />
+											<Btn slot="actions" label={unwrap(t["common.saveChanges"])} icon="" tone="primary" busy={saving} disabled={saving} on:click={saveAppearance} />
+										</form>
+									</section>
+								</section>
+								<section title={unwrap(t["settings.colors.title"])} description={unwrap(t["settings.colors.description"])} icon="" variant="group">
+									<section title="" description="" icon="" variant="standard">
+										<form variant="rows">
+											<field label={unwrap(t["settings.colors.accent"])} value={accentColor} kind="color" placeholder="" required={true} disabled={false} layout="row" rows={0} min="" max="" step="" options="#645ec1\n#267bca\n#269e89\n#cd813f\n#c34f7e\n#7d8491" optionLabels={strings::Join(string[]{unwrap(t["settings.color.violet"]), unwrap(t["settings.color.blue"]), unwrap(t["settings.color.turquoise"]), unwrap(t["settings.color.orange"]), unwrap(t["settings.color.pink"]), unwrap(t["settings.color.gray"])}, "\n")} help={unwrap(t["settings.colors.accentHelp"])} on:change={chooseAccent} />
+											<field label={unwrap(t["settings.colors.background"])} value={backgroundColor} kind="color" placeholder="" required={true} disabled={false} layout="row" rows={0} min="" max="" step="" options="#344b70\n#26394f\n#566b85\n#63705e\n#84667b\n#93765e" optionLabels={strings::Join(string[]{unwrap(t["settings.color.slate"]), unwrap(t["settings.color.night"]), unwrap(t["settings.color.steel"]), unwrap(t["settings.color.sage"]), unwrap(t["settings.color.mauve"]), unwrap(t["settings.color.sand"])}, "\n")} help={unwrap(t["settings.colors.backgroundHelp"])} on:change={chooseBackground} />
+											<Btn slot="actions" label={unwrap(t["common.saveChanges"])} icon="" tone="primary" busy={saving} disabled={saving} on:click={saveColors} />
+										</form>
+									</section>
+								</section>
+								<section title={unwrap(t["settings.wallpaper.label"])} description={unwrap(t["settings.wallpaper.help"])} icon="" variant="group">
+									<section title="" description="" icon="" variant="standard">
+										<form variant="rows">
+											<wallpaperPicker library={library} selected={activeWallpaper} unsplashEnabled={unsplashEnabled} disabled={saving} on:libraryChange={chooseLibrary} on:select={chooseWallpaper}>
+												<if when={library == "unsplash" && unsplashEnabled}>
+													<photoSearch query={unsplashQuery} placeholder={unwrap(t["nexa.unsplashSearchPlaceholder"])} searchLabel={unwrap(t["nexa.unsplashSearch"])} busy={unsplashBusy} emptyText={photoNotice} on:queryChange={typeSearch} on:search={searchPhotos}>
+														<for each={photos} as="photo" key={photo.id}>
+															<Photo id={photo.id} thumbUrl={photo.thumbUrl} description={photo.description} photographer={photo.photographer} photographerUrl={photo.photographerUrl} sourceUrl={photo.sourceUrl} busy={unsplashBusy} on:pick={selectPhoto} />
+														</for>
+													</photoSearch>
+												</if>
+												<if when={library == "unsplash" && !unsplashEnabled}>
+													<text value={unwrap(t["nexa.unsplashUnavailable"])} tone="muted" />
+												</if>
+											</wallpaperPicker>
+											<Btn slot="actions" label={unwrap(t["common.saveChanges"])} icon="" tone="primary" busy={saving} disabled={saving} on:click={saveWallpaper} />
+										</form>
+									</section>
+								</section>
+							</if>
+							<if when={section == "account"}>
+								<section title={unwrap(t["settings.account"])} description={unwrap(t["settings.account.description"])} icon="" variant="group">
+									<propertyList variant="rows">
+										<property label={unwrap(t["settings.scope"])} value={unwrap(t["settings.user"])} tone="default" />
+										<property label={unwrap(t["settings.appIsolation"])} value={unwrap(t["settings.permissionBased"])} tone="default" />
+										<property label={unwrap(t["settings.persistence"])} value={unwrap(t["settings.persistenceStore"])} tone="default" />
+									</propertyList>
+									<text value={unwrap(t["settings.permissionsNotice"])} tone="muted" />
+								</section>
+							</if>
+							<if when={section == "oauth-connections"}>
+								<section title={unwrap(t["settings.oauth.connections"])} description={unwrap(t["settings.oauth.description"])} icon="" variant="group">
+									<if when={len(connections) == 0}>
+										<empty title={unwrap(t["settings.oauth.empty"])} description={unwrap(t["settings.oauth.emptyDescription"])} icon="globe" />
+									</if>
+									<list variant="grouped">
+										<for each={connections} as="row" key={row.id}>
+											<Connection id={row.id} name={row.name} appId={row.appId} statusLabel={row.statusLabel} on:pick={openConnection} />
+										</for>
+									</list>
+									<text value={unwrap(t["settings.oauth.hint"])} tone="muted" />
+								</section>
+							</if>
+							<if when={section == "oauth-detail"}>
+								<section title={unwrap(t["settings.oauth.details"])} description={unwrap(t["settings.oauth.detailsDescription"])} icon="" variant="group">
+									<propertyList variant="rows">
+										<property label={unwrap(t["settings.oauth.provider"])} value={selected.name} tone="default" />
+										<property label={unwrap(t["settings.oauth.appId"])} value={selected.appId} tone="default" />
+										<property label={unwrap(t["settings.oauth.status"])} value={selected.statusLabel} tone="default" />
+										<property label={unwrap(t["settings.oauth.updated"])} value={selected.updated} tone="default" />
+									</propertyList>
+								</section>
+							</if>
+							<if when={section == "system"}>
+								<section title={unwrap(t["settings.system"])} description={unwrap(t["settings.system.description"])} icon="" variant="group">
+									<propertyList variant="rows">
+										<property label={unwrap(t["settings.version"])} value={version} tone="default" />
+										<property label={unwrap(t["settings.instance"])} value={instance} tone="default" />
+										<property label={unwrap(t["settings.coreType"])} value={coreType} tone="default" />
+									</propertyList>
+								</section>
+							</if>
+						</stack>
+						<section title="" description="" icon="" variant="statusbar">
+							<text value={crumb} tone="muted" />
+							<text value="Nelvi Workspace" tone="muted" />
+						</section>
+					</pane>
+				</splitView>
+				<ConfirmDialog open={confirmDisconnect} title={unwrap(t["settings.oauth.disconnectTitle"])} message={question} confirmLabel={unwrap(t["settings.oauth.disconnectConfirm"])} cancelLabel={unwrap(t["settings.oauth.cancel"])} confirmTone="danger" on:confirm={disconnect} on:cancel={cancelDisconnect} />
+			</if>
+		</page>
+	}
+}
+
+component Connection(string id, string name, string appId, string statusLabel) {
+	event pick(string id);
+	viewnml {
+		<listRow primary={name} secondary={appId} status={statusLabel} icon="globe" variant="grouped" clickable={true} on:click={press} />
+	}
+	fn press() {
+		emit pick(id);
+	}
+}
+
+component Photo(string id, string thumbUrl, string description, string photographer, string photographerUrl, string sourceUrl, bool busy) {
+	event pick(string id);
+	viewnml {
+		<photoCard thumbUrl={thumbUrl} label={description} author={photographer} authorUrl={photographerUrl} sourceUrl={sourceUrl} disabled={busy} on:select={press} />
+	}
+	fn press() {
+		emit pick(id);
+	}
+}

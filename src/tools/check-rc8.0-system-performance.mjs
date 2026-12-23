@@ -1,0 +1,33 @@
+import { readFileSync, existsSync } from 'node:fs';
+const fail = message => { throw new Error(`RC8.0 contract failed: ${message}`); };
+const need = (source, token, message) => { if (!source.includes(token)) fail(message); };
+const version = readFileSync(new URL('../../VERSION', import.meta.url), 'utf8').trim();
+if (!/^\d{2}\.\d{2}\.\d+\.\d{6}[1-9]\d*$/.test(version)) fail('invalid Nelvi build version');
+for (const file of ['../apps/performance/app.json','../apps/performance/ui/performance.nxsh','../../docker/metrics-agent/Dockerfile']) {
+  if (!existsSync(new URL(file, import.meta.url))) fail(`missing ${file}`);
+}
+const methods=readFileSync(new URL('../backend/internal/server/method_registry.go',import.meta.url),'utf8');
+for(const token of ['system.performance.snapshot','system.performance.subscribe','system.performance.unsubscribe']) need(methods,token,`missing core method ${token}`);
+const performance=readFileSync(new URL('../backend/internal/server/system_performance.go',import.meta.url),'utf8');
+for(const token of ['newPerformanceHub','currentSnapshot()', 'h.collect(collectCtx)', 'nelvi.performance.updated', 'System performance snapshots collected']) need(performance,token,`Core-owned performance hub missing ${token}`);
+const coreServer=readFileSync(new URL('../backend/internal/server/server.go',import.meta.url),'utf8');
+need(coreServer,'s.performance.loop(performanceCtx)','Core must collect metrics independently of open windows');
+if(performance.includes('len(h.subscribers) == 1')) fail('legacy app-triggered metrics lifecycle remains');
+if(performance.includes('eventBus.Publish')||performance.includes('publishEvent(')) fail('live performance samples must not use Redis/EventBus');
+const collector=readFileSync(new URL('../backend/internal/systemmetrics/docker.go',import.meta.url),'utf8');
+for(const token of ['org.nelvi.managed=true','org.nelvi.instance=','CPUPercent','CPUCoresPercent','MemoryPercent']) need(collector,token,`Docker metrics collector missing ${token}`);
+const compose=readFileSync(new URL('../../compose.yml',import.meta.url),'utf8');
+for(const token of ['nelvi-metrics-agent:','docker/metrics-agent/Dockerfile','nelvi-docker-read-proxy:','docker/docker-read-proxy/Dockerfile','/var/run/docker.sock:/var/run/docker.sock:ro','NELVI_SYSTEM_METRICS_AGENT_URL','org.nelvi.component: core','org.nelvi.component: redis']) need(compose,token,`compose performance integration missing ${token}`);
+const coreDocker=readFileSync(new URL('../../docker/core/Dockerfile',import.meta.url),'utf8');
+if(coreDocker.includes('/var/run/docker.sock')) fail('nelvi-core must not receive the Docker socket');
+const app=JSON.parse(readFileSync(new URL('../apps/performance/app.json',import.meta.url),'utf8'));
+if(app.id!=='nelvi.performance'||app.name!=='Performance'||app.launchPermission!=='nelvi.system.read') fail('performance app identity/permission mismatch');
+const program=readFileSync(new URL('../apps/performance/ui/performance.nxsh',import.meta.url),'utf8');
+for(const token of ['nelvi::TrySubscribePerformance','nelvi::PerformanceUpdated','nelvi::TryPerformanceSnapshot']) need(program,token,`performance app live lifecycle missing ${token}`);
+const windowHost=readFileSync(new URL('../frontend/src/app/apps/nexa/nelvi-nexa-window-host.ts',import.meta.url),'utf8');
+need(windowHost,'system.performance.unsubscribe','a closed Performance window must give its subscription back');
+const distro=JSON.parse(readFileSync(new URL('../distributions/nelvi/distribution.json',import.meta.url),'utf8'));
+if(distro.artifacts.some(x=>x.path==='artifacts/nelvi.performance.napp')) fail('retired standalone performance app must not ship in the main distribution');
+const admin=readFileSync(new URL('../apps/admin-center/ui/services.nxsh',import.meta.url),'utf8');
+for (const token of ['metrics.cpuPercent','metrics.memoryUsage']) need(admin,token,'Admin Center must retain service resource metrics: '+token);
+console.log('RC8.0 system performance contract OK');

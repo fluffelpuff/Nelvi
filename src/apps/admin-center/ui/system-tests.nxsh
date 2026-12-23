@@ -1,0 +1,204 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Self tests of the running Core and the optional system surface probe. **/
+
+component SystemTestsPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool running = false;
+	state string problem = "";
+	state string passed = "–";
+	state string failed = "–";
+	state string warnings = "–";
+	state string profile = "–";
+	state string status = "";
+	state string lastRun = "–";
+	state string duration = "–";
+	state TestCenterResult[] results = TestCenterResult[]{};
+	state Fact[] rows = Fact[]{};
+	state bool open = false;
+	state Fact[] facts = Fact[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Systemtests"])} on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<toolbar align="between" variant="desktop">
+							<text value={unwrap(t["Systemdiagnose"])} tone="default" />
+							<stack direction="row" gap="8" variant="">
+								<Btn label={unwrap(t["Schnelltest"])} icon="check" tone="default" busy={false} disabled={running} on:click={quick} />
+								<Btn label={unwrap(t["Funktionstests"])} icon="check" tone="default" busy={false} disabled={running} on:click={functional} />
+								<IconBtn label={unwrap(t["Zurücksetzen"])} icon="refresh" disabled={running} on:click={reset} />
+							</stack>
+						</toolbar>
+						<if when={problem != ""}>
+							<propertyList variant="rows">
+								<property label={unwrap(t["Diagnosefehler"])} value={problem} tone="warning" />
+							</propertyList>
+						</if>
+						<heading value={unwrap(t["Testergebnis"])} level={3} />
+						<propertyList variant="rows">
+							<property label={unwrap(t["Bestanden"])} value={passed} tone="default" />
+							<property label={unwrap(t["Fehler"])} value={failed} tone="default" />
+							<property label={unwrap(t["Warnungen"])} value={warnings} tone="default" />
+						</propertyList>
+						<propertyList variant="rows">
+							<property label={unwrap(t["Testprofil"])} value={profile} tone="default" />
+							<property label={unwrap(t["Status"])} value={status} tone="default" />
+							<property label={unwrap(t["Letzter Testlauf"])} value={lastRun} tone="default" />
+							<property label={unwrap(t["Dauer"])} value={duration} tone="default" />
+						</propertyList>
+						<heading value={unwrap(t["Einzelprüfungen"])} level={3} />
+						<text value={unwrap(t["Schnelltests prüfen lesend; isolierte Funktionstests prüfen echte Zustandsänderungen ohne produktive Daten."])} tone="muted" />
+						<list variant="grouped">
+							<for each={results} as="r" key={r.id}>
+								<AdminRow id={r.id} primary={r.name} secondary={r.detail} status={r.status} icon="check" on:choose={show} />
+							</for>
+						</list>
+						<if when={len(results) == 0}>
+							<empty title={unwrap(t["Noch keine Ergebnisse"])} description={unwrap(t["Starte einen Schnelltest oder isolierten Funktionstest."])} icon="check" />
+						</if>
+						<section title={unwrap(t["System-Surface-Smoke (optional)"])} description={unwrap(t["Nur für eine ausdrücklich freigegebene, unveränderliche Testdistribution mit laufendem org.nelvi.system-surface-smoke. Ohne Registrierungs-Pin wird der Aufruf abgelehnt."])} icon="" variant="group">
+							<stack direction="column" gap="8" variant="">
+								<text value={unwrap(t["Öffnet die HTML-/WebSocket-Testoberfläche in einem regulären Nelvi-Fenster. Für den vollständigen Browser-Test ist NELVI_SYSTEM_UI_HOST mit eigenem HTTPS-Origin erforderlich."])} tone="default" />
+								<toolbar align="end" variant="">
+									<Btn label={unwrap(t["System-Surface-Smoke öffnen"])} icon="app-window" tone="default" busy={false} disabled={false} on:click={smoke} />
+								</toolbar>
+							</stack>
+						</section>
+						<heading value={unwrap(t["Umfang und Grenzen"])} level={3} />
+						<text value={unwrap(t["Funktionstests: Domainfreigabe und DNS-Verifikation mit simuliertem TXT, Delegation, Workspace-Übernahme und Schließen, Speicherquoten und Reservierungen. Die Core-Tests laufen gegen kurzlebige lokale Stores und werden anschließend entfernt. Keine externen DNS-Anfragen, echten HTTP-Uploads, Browser-E2E oder Docker-/PostgreSQL-Integrationstests."])} tone="default" />
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Systemtests"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<FactsDialog open={open} title={unwrap(t["Einzelprüfung"])} closeLabel={unwrap(t["Schließen"])} facts={facts} on:close={close} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn close() {
+		open = false;
+	}
+
+	fn reset() {
+		problem = "";
+		status = unwrap(t["Noch kein Testlauf"]);
+		lastRun = "–";
+		passed = "–";
+		failed = "–";
+		warnings = "–";
+		duration = "–";
+		profile = "–";
+		results = TestCenterResult[]{};
+	}
+
+	fn resultLabel(string code) string {
+		if code == "passed" {
+			return unwrap(t["Bestanden"]);
+		}
+		if code == "failed" {
+			return unwrap(t["Fehler"]);
+		}
+		if code == "warning" {
+			return unwrap(t["Warnung"]);
+		}
+		return unwrap(t["Unbekannt"]);
+	}
+
+	fn milliseconds(int value) string {
+		return strings::Join(string[]{convert::IntToString(value), "ms"}, " ");
+	}
+
+	fn show(string id) {
+		for int i = range results {
+			if results[i].id == id {
+				TestCenterResult r = results[i];
+				facts = Fact[]{fact(unwrap(t["Bereich"]), r.area), fact(unwrap(t["Prüfung"]), r.name), fact(unwrap(t["Ergebnis"]), r.status), fact(unwrap(t["Details"]), r.detail), fact(unwrap(t["Dauer"]), milliseconds(r.durationMs))};
+				open = true;
+			}
+		}
+	}
+
+	async fn run(string wanted, string label) {
+		if running {
+			return;
+		}
+		running = true;
+		problem = "";
+		status = unwrap(t["Prüfung läuft …"]);
+		profile = label;
+		RunTestResult found, error failure = await nelvi::TryRunTest(wanted);
+		running = false;
+		if failure != nil {
+			status = unwrap(t["Prüfung fehlgeschlagen"]);
+			problem = errorMessage(failure);
+			return;
+		}
+		TestCenterResult[] items = found.results;
+		TestCenterResult[] next = TestCenterResult[]{};
+		for int i = range items {
+			TestCenterResult r = items[i];
+			next = append(next, TestCenterResult{id: r.id, name: r.name, area: r.area, status: resultLabel(r.status), detail: r.detail, durationMs: r.durationMs});
+		}
+		results = next;
+		passed = convert::IntToString(countOf(found.counts, "passed"));
+		failed = convert::IntToString(countOf(found.counts, "failed"));
+		warnings = convert::IntToString(countOf(found.counts, "warning"));
+		duration = milliseconds(found.durationMs);
+		lastRun = found.completedAt;
+		status = unwrap(t["Alle Prüfungen bestanden"]);
+		if countOf(found.counts, "warning") > 0 {
+			status = unwrap(t["Mit Warnungen"]);
+		}
+		if countOf(found.counts, "failed") > 0 {
+			status = unwrap(t["Fehler gefunden"]);
+		}
+	}
+
+	async fn quick() {
+		await run("quick", unwrap(t["Schnelltest"]));
+	}
+
+	async fn functional() {
+		await run("functional", unwrap(t["Isolierter Funktionstest"]));
+	}
+
+	/** Opens the test page of the pinned test service; the Core still checks caller and service. **/
+	async fn smoke() {
+		ListServicesResult found, error failure = await nelvi::TryListServices();
+		if failure != nil {
+			problem = errorMessage(failure);
+			return;
+		}
+		Instance[] instances = found.runtime.instances;
+		string service = "";
+		for int i = range instances {
+			if instances[i].serviceId == "org.nelvi.system-surface-smoke" && instances[i].state_ == "running" && instances[i].desiredState == "running" {
+				service = instances[i].id;
+			}
+		}
+		if service == "" {
+			problem = unwrap(t["Kein laufender System-Surface-Testdienst gefunden. Opt-in-Distribution und Admin Center prüfen."]);
+			return;
+		}
+		string opened = await nelvi::OpenSystemSurface("org.nelvi.system-surface-smoke", "smoke", service);
+		if opened == "" {
+			problem = unwrap(t["System-Surface-Fenster konnte nicht geöffnet werden."]);
+		}
+	}
+
+	timer after 1 {
+		t = await systemWords(string[]{"Systemtests", "Systemdiagnose", "Schnelltest", "Funktionstests", "Zurücksetzen", "Diagnosefehler", "Testergebnis", "Bestanden", "Fehler", "Warnung", "Warnungen", "Unbekannt", "Testprofil", "Status", "Letzter Testlauf", "Dauer", "Einzelprüfungen", "Schnelltests prüfen lesend; isolierte Funktionstests prüfen echte Zustandsänderungen ohne produktive Daten.", "Noch keine Ergebnisse", "Starte einen Schnelltest oder isolierten Funktionstest.", "System-Surface-Smoke (optional)", "Nur für eine ausdrücklich freigegebene, unveränderliche Testdistribution mit laufendem org.nelvi.system-surface-smoke. Ohne Registrierungs-Pin wird der Aufruf abgelehnt.", "Öffnet die HTML-/WebSocket-Testoberfläche in einem regulären Nelvi-Fenster. Für den vollständigen Browser-Test ist NELVI_SYSTEM_UI_HOST mit eigenem HTTPS-Origin erforderlich.", "System-Surface-Smoke öffnen", "Umfang und Grenzen", "Funktionstests: Domainfreigabe und DNS-Verifikation mit simuliertem TXT, Delegation, Workspace-Übernahme und Schließen, Speicherquoten und Reservierungen. Die Core-Tests laufen gegen kurzlebige lokale Stores und werden anschließend entfernt. Keine externen DNS-Anfragen, echten HTTP-Uploads, Browser-E2E oder Docker-/PostgreSQL-Integrationstests.", "Einzelprüfung", "Bereich", "Prüfung", "Ergebnis", "Details", "Noch kein Testlauf", "Prüfung läuft …", "Prüfung fehlgeschlagen", "Alle Prüfungen bestanden", "Mit Warnungen", "Fehler gefunden", "Isolierter Funktionstest", "Kein laufender System-Surface-Testdienst gefunden. Opt-in-Distribution und Admin Center prüfen.", "System-Surface-Fenster konnte nicht geöffnet werden."}, string[]{});
+		reset();
+		ready = true;
+	}
+}

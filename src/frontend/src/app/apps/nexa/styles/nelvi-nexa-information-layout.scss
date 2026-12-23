@@ -1,0 +1,95 @@
+nelvi-nexa-app{--nx-info-label-width: 220px;
+  --nx-info-inline-space: 18px;}
+.nx-section.variant-group,.nx-section.variant-hero{width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin-inline: 0;
+  box-sizing: border-box;}
+.nx-section.variant-group{container-type: inline-size;
+  gap: 0;}
+.nx-section.variant-group > header{padding: 4px 2px 6px;
+  gap: 4px;}
+.nx-section.variant-group > header h2{font-size: .84rem;
+  font-weight: 700;
+  line-height: 1.35;}
+.nx-section.variant-group > header p{line-height: 1.55;}
+.nx-section.variant-group > .nx-heading,.nx-section.variant-group > nexa-slot > nexa-node > * > .nx-heading{margin: 0;
+  padding: 16px var(--nx-info-inline-space) 3px;
+  font-size: .88rem;
+  font-weight: 700;
+  line-height: 1.4;}
+.nx-section.variant-group > .nx-text,.nx-section.variant-group > nexa-slot > nexa-node > * > .nx-text{margin: 0;
+  padding: 0 var(--nx-info-inline-space) 13px;
+  line-height: 1.5;}
+.nx-section.variant-group > .nx-toolbar,.nx-section.variant-group > nexa-slot > nexa-node > * > .nx-toolbar,.nx-section.variant-group > .nx-form,.nx-section.variant-group > nexa-slot > nexa-node > * > .nx-form,.nx-section.variant-group > .nx-stack:not(.is-row),.nx-section.variant-group > nexa-slot > nexa-node > * > .nx-stack:not(.is-row){margin: 2px 0 6px;
+  min-width: 0;}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property,.nx-section.variant-group .nx-property-list.variant-rows .nx-property:has(> nelvi-icon){position: relative;
+  min-width: 0;
+  min-height: 46px;
+  grid-template-columns: minmax(130px, var(--nx-info-label-width)) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 18px;
+  padding: 10px var(--nx-info-inline-space);}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property > nelvi-icon{position: absolute;
+  inset-inline-start: var(--nx-info-inline-space);
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  color: var(--nelvi-text-tertiary);}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property:has(> nelvi-icon) > dt{padding-inline-start: 26px;}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property > dt{min-width: 0;
+  line-height: 1.5;
+  font-weight: 570;}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property > dd{min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  text-align: start;
+  line-height: 1.55;
+  color: var(--nelvi-text-secondary);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property > dd.tone-success{color: var(--nelvi-success-strong)}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property > dd.tone-danger{color: var(--nelvi-danger)}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property > dd.tone-warning{color: var(--nelvi-warning)}
+.nx-property-code{display: inline;
+  font-size: .75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  line-height: 1.65;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  user-select: text;}
+.nx-section.variant-group > .nx-table-wrap:not(.variant-file){min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--nelvi-border-subtle);
+  border-radius: 11px;}
+.nx-section.variant-group > .nx-table-wrap:not(.variant-file) > .nx-table{width: 100%;
+  min-width: 620px;
+  table-layout: fixed;}
+.nx-section.variant-group > .nx-table-wrap:not(.variant-file) > .nx-table th,.nx-section.variant-group > .nx-table-wrap:not(.variant-file) > .nx-table td{min-width: 0;
+  padding: 12px 15px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;}
+.nx-section.variant-group > .nx-table-wrap:not(.variant-file) > .nx-table td{font-variant-numeric: tabular-nums;}
+.nx-pane.variant-detail > .nx-pane-body > .nx-stack > :is(.nx-heading,.nx-text),.nx-pane.variant-detail > .nx-pane-body > nexa-slot > nexa-node > * > .nx-stack > :is(.nx-heading,.nx-text){width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  box-sizing: border-box;}
+@container (max-width: 560px){
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property,.nx-section.variant-group .nx-property-list.variant-rows .nx-property:has(> nelvi-icon){grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    align-items: start;
+    padding-block: 11px;}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property:has(> nelvi-icon) > dt{padding-inline-start: 25px;}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property > nelvi-icon{top: 12px;
+    transform: none;}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property > dd{padding-inline-start: 0;}
+}
+@container (max-width: 400px){
+.nx-section.variant-group > header,.nx-section.variant-group > .nx-heading,.nx-section.variant-group > nexa-slot > nexa-node > * > .nx-heading{padding-inline: 14px}
+.nx-section.variant-group > .nx-text,.nx-section.variant-group > nexa-slot > nexa-node > * > .nx-text{padding-inline: 14px}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property,.nx-section.variant-group .nx-property-list.variant-rows .nx-property:has(> nelvi-icon){padding-inline: 14px}
+.nx-section.variant-group .nx-property-list.variant-rows .nx-property > nelvi-icon{inset-inline-start: 14px}
+}
+.nx-section.variant-group > .nx-property-list,.nx-section.variant-group > nexa-slot > nexa-node > * > .nx-property-list{background:var(--nelvi-surface-raised)}

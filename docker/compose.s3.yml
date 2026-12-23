@@ -1,0 +1,60 @@
+# Optional object-storage override for Nelvi development/testing.
+# The default root compose.yml already enables the same S3-compatible service.
+# This file is useful when composing from another base file.
+services:
+  nelvi-core:
+    environment:
+      NELVI_BLOB_BACKEND: s3
+      NELVI_S3_ENDPOINT: http://object-store:9000
+      NELVI_S3_REGION: "${NELVI_S3_REGION:-us-east-1}"
+      NELVI_S3_BUCKET: "${NELVI_S3_BUCKET:-nelvi}"
+      NELVI_S3_PREFIX: "${NELVI_S3_PREFIX:-blobs}"
+      NELVI_S3_ACCESS_KEY: "${NELVI_S3_ACCESS_KEY:-nelvi-local-s3}"
+      NELVI_S3_SECRET_KEY: "${NELVI_S3_SECRET_KEY:-nelvi-dev-object-store-password}"
+      NELVI_S3_PATH_STYLE: "true"
+
+  nelvi-file-service:
+    environment:
+      NELVI_BLOB_BACKEND: s3
+      NELVI_S3_ENDPOINT: http://object-store:9000
+      NELVI_S3_REGION: "${NELVI_S3_REGION:-us-east-1}"
+      NELVI_S3_BUCKET: "${NELVI_S3_BUCKET:-nelvi}"
+      NELVI_S3_PREFIX: "${NELVI_S3_PREFIX:-blobs}"
+      NELVI_S3_ACCESS_KEY: "${NELVI_S3_ACCESS_KEY:-nelvi-local-s3}"
+      NELVI_S3_SECRET_KEY: "${NELVI_S3_SECRET_KEY:-nelvi-dev-object-store-password}"
+      NELVI_S3_PATH_STYLE: "true"
+    depends_on:
+      object-store-init:
+        condition: service_completed_successfully
+
+  object-store:
+    image: "${NELVI_OBJECT_STORE_IMAGE:-rustfs/rustfs:1.0.0-rc.6}"
+    restart: unless-stopped
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_ACCESS_KEY: "${NELVI_S3_ACCESS_KEY:-nelvi-local-s3}"
+      RUSTFS_SECRET_KEY: "${NELVI_S3_SECRET_KEY:-nelvi-dev-object-store-password}"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    volumes:
+      - nelvi-object-data:/data
+    ports:
+      - "${NELVI_OBJECT_STORE_API_PORT:-9000}:9000"
+  object-store-init:
+    image: "${NELVI_OBJECT_STORE_CLIENT_IMAGE:-rustfs/rc:v0.1.36}"
+    restart: "no"
+    depends_on:
+      object-store:
+        condition: service_started
+    environment:
+      RUSTFS_ACCESS_KEY: "${NELVI_S3_ACCESS_KEY:-nelvi-local-s3}"
+      RUSTFS_SECRET_KEY: "${NELVI_S3_SECRET_KEY:-nelvi-dev-object-store-password}"
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - 'until /usr/bin/rc alias set local http://object-store:9000 "$${RUSTFS_ACCESS_KEY}" "$${RUSTFS_SECRET_KEY}"; do sleep 2; done; /usr/bin/rc ls local/nelvi >/dev/null 2>&1 || /usr/bin/rc mb local/nelvi'
+
+volumes:
+  nelvi-object-data:

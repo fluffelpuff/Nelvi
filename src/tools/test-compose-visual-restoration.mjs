@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {createRequire} from 'node:module';
+const require = createRequire(import.meta.url);
+const ts = require('typescript');
+const root=path.resolve(import.meta.dirname,'..');
+const nexa=path.join(root,'frontend/src/app/apps/nexa');
+const read = name=>fs.readFileSync(path.join(nexa,name),'utf8');
+const policySource=read('nelvi-compose-visual-policy.ts');
+const visualSource=read('nelvi-compose-visual.component.ts');
+const module={exports:{}};
+vm.runInNewContext(ts.transpileModule(policySource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,URL},{timeout:2500});
+const {composeSafeImage,composeTokens,composeMetrics}=module.exports;
+assert.equal(composeSafeImage('https://assets.example.com/picture.png'),'https://assets.example.com/picture.png');
+for(const unsafe of ['javascript:alert(1)','http://assets.example.com/a.png','https://user:pw@example.com/a.png','https://127.0.0.1/a.png','https://localhost/a.png','https://example.com/a b.png',7])
+  assert.equal(composeSafeImage(unsafe),'',String(unsafe));
+assert.equal(composeTokens({contentWidth:'url(evil)'}).contentWidth,'standard');
+assert.equal(composeTokens({contentWidth:'wide'}).contentWidth,'wide');
+assert.equal(composeMetrics({cornerStyle:'square'}).corner,0);
+assert.match(visualSource,/const MAX_NODES = 384, MAX_DEPTH = 8/,'the editor draws a bounded page');
+assert.ok(visualSource.includes('composeSafeImage('),'the editor checks image addresses');
+const visualHTML=read('nelvi-compose-visual.component.html');
+for(const source of [visualSource,visualHTML])assert.doesNotMatch(source,/innerHTML|bypassSecurityTrust/);
+assert.doesNotMatch(visualHTML,/\(click\)\s*=\s*['"]\s*location\./);
+assert.ok(visualHTML.includes('referrerpolicy="no-referrer"'));
+console.log('PASS: Compose editor surface: bounded, checked image addresses and design values, no markup from page content');

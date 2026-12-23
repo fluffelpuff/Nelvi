@@ -1,0 +1,78 @@
+name: Nelvi versioned Docker build
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: Build source (Stable is never automatic)
+        required: true
+        default: manual
+        type: choice
+        options: [manual, nightly, daily, weekly]
+      build_mode:
+        description: Compilation mode (Stable requires MAIN)
+        required: true
+        default: MAIN
+        type: choice
+        options: [MAIN, DEV]
+      include_compose:
+        description: Also build the optional Compose website image
+        required: false
+        default: false
+        type: boolean
+# Started by hand only, never on a timer: every run reserves a build number
+# and publishes images.
+permissions:
+  contents: write # permanent annotated build-reservation tags
+  packages: write # immutable digest-addressable Docker images
+concurrency:
+  group: nelvi-versioned-build-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  versioned-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - name: Validate build allocation and source version contracts
+        run: |
+          node src/tools/test-rc12120-build-versioning.mjs
+          node src/tools/test-rc12121-release-management.mjs
+          node src/tools/check-release-version-contract.mjs
+          go test -C src/backend ./internal/buildinfo
+      - name: Determine Build-Typ
+        id: mode
+        env:
+          MANUAL_TYPE: ${{ inputs.build_type }}
+          INCLUDE_COMPOSE: ${{ inputs.include_compose }}
+        run: |
+          echo "kind=$MANUAL_TYPE" >> "$GITHUB_OUTPUT"
+          if [ "$INCLUDE_COMPOSE" = 'true' ]; then echo 'compose=--include-compose' >> "$GITHUB_OUTPUT";
+          else echo 'compose=' >> "$GITHUB_OUTPUT"; fi
+      - name: Build and publish explicitly numbered images
+        env:
+          TYPE: ${{ steps.mode.outputs.kind }}
+          COMPOSE_FLAG: ${{ steps.mode.outputs.compose }}
+          OWNER: ${{ github.repository_owner }}
+          BUILD_MODE: ${{ inputs.build_mode }}
+          NELVI_REGISTRY_USERNAME: ${{ github.actor }}
+          NELVI_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          prefix="ghcr.io/$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          # Bash intentional word-splitting only for the optional boolean flag.
+          node src/tools/nelvi-build.mjs build --git-remote origin --source "$TYPE" --build-mode "$BUILD_MODE" --commit "$GITHUB_SHA" --output nelvi-build-output --publish-prefix "$prefix" ${COMPOSE_FLAG}
+      - name: Save build attestations and pinned deployment files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nelvi-versioned-build-${{ github.run_id }}
+          path: nelvi-build-output/
+          if-no-files-found: warn
+      # NOTE: neither Stable nor the running deployment is changed here.

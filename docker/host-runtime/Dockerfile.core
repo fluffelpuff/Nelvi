@@ -1,0 +1,22 @@
+# The trusted Core binary and distribution are mounted read-only from
+# independently verified host releases and per-instance artifacts.
+# This runtime image contains NO application release or database state.
+FROM debian:bookworm-slim
+LABEL org.nelvi.artifact-reference="v1"
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates libpq5 libcurl4 php-cli \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /app/distribution /data /bundles /tmp/nelvi-addons /tmp/nelvi-services /tmp/nelvi-workers \
+    && chown -R 65532:65532 /app /data /bundles /tmp/nelvi-*
+COPY docker/host-runtime/nelvi-supervisor.sh /usr/local/bin/nelvi-supervisor
+RUN chmod 755 /usr/local/bin/nelvi-supervisor
+USER 65532:65532
+ENV NELVI_NODE_KIND=core NELVI_ADDR=:8080 \
+    NELVI_DISTRIBUTION_DIR=/app/distribution \
+    NELVI_DATA_DIR=/data NELVI_NAR_STORE_DIR=/data/nar-store \
+    NELVI_BUNDLE_DIR=/bundles NELVI_ADDON_PHP_BINARY=/usr/bin/php \
+    NELVI_SERVICE_PHP_BINARY=/usr/bin/php NELVI_SERVICE_TEMP_DIR=/tmp/nelvi-services \
+    NELVI_WORKER_PHP_BINARY=/usr/bin/php NELVI_WORKER_TEMP_DIR=/tmp/nelvi-workers \
+    NELVI_HEALTHCHECK_URL=http://127.0.0.1:8080/health/ready
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/nelvi-supervisor"]

@@ -1,0 +1,11 @@
+/* RC11.10: presentation-specific styles; does not mutate native desktop geometry. */
+/* Tabs is a separate Workspace presentation, not a variant of the Desktop chrome.
+   Keep every live app/window mounted; only its visual presentation changes. */
+.nelvi-tabs-surface { position:absolute; inset:var(--nelvi-topbar-height) 0 0; isolation:isolate; overflow:hidden; background:var(--nelvi-surface-content); }
+.nelvi-tabs-surface .app-window:not(.is-active) { visibility:hidden!important; pointer-events:none!important; }
+.nelvi-tabs-surface .app-window.is-active:not(.is-minimized) { inset:0!important; width:100%!important; height:100%!important; border:0!important; border-radius:0!important; box-shadow:none!important; transform:none!important; transition:none!important; }
+.nelvi-tabs-surface .window-titlebar, .nelvi-tabs-surface .window-controls, .nelvi-tabs-surface .window-resize-zone { display:none!important; }
+.nelvi-tabs-surface .window-content { flex:1; }
+.nelvi-tabs-empty { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; padding:24px; color:var(--nelvi-text); text-align:center; }
+.nelvi-tabs-empty strong {font-size:18px;} .nelvi-tabs-empty p {max-width:360px;margin:0;font-size:13px;color:var(--nelvi-text-secondary);}
+

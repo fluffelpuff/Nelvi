@@ -1,0 +1,52 @@
+nelvi-nexa-app:has(.nx-page.is-desktop){overflow:hidden}
+.nx-root:has(.nx-page.is-desktop){flex:1 1 auto;width:100%;height:100%;min-width:0;min-height:0;padding:0;overflow:hidden;background:var(--nelvi-window-frame-current,var(--nelvi-window-frame))}
+.nx-page.is-desktop{width:100%;height:100%;min-height:0;max-width:none;margin:0;gap:0;overflow:hidden}
+.nx-page.is-desktop > .nx-split-view,.nx-page.is-desktop > nexa-slot > nexa-node > * > .nx-split-view{height:100%;min-height:0;overflow:hidden}
+.nx-split-view.variant-desktop{grid-template-rows:minmax(0,1fr);grid-template-columns:var(--nx-sidebar-width,var(--nelvi-files-sidebar-width,244px)) minmax(0,1fr);min-height:0;border:0;border-radius:0;background:var(--nelvi-window-frame-current,var(--nelvi-window-frame))}
+.nx-split-view.variant-desktop > .nx-pane,.nx-split-view.variant-desktop > nexa-slot > nexa-node > * > .nx-pane{height:auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+nelvi-nexa-app.nelvi-nexa-standard-host .nx-split-view.variant-desktop > .role-sidebar,nelvi-nexa-app.nelvi-nexa-standard-host .nx-split-view.variant-desktop > nexa-slot > nexa-node > * > .role-sidebar{position:relative;isolation:isolate;background:var(--nelvi-window-frame-current,var(--nelvi-window-frame));border-right:0}
+nelvi-nexa-app.nelvi-nexa-standard-host .nx-split-view.variant-desktop > .role-sidebar > .nx-pane-body,nelvi-nexa-app.nelvi-nexa-standard-host .nx-split-view.variant-desktop > nexa-slot > nexa-node > * > .role-sidebar > .nx-pane-body{position:relative;z-index:1;flex:1 1 auto;height:auto;min-height:0;align-content:start;grid-template-columns:minmax(0,1fr);gap:18px;padding:82px 18px 22px 18px;overflow:hidden auto;scrollbar-width:thin}
+.nx-split-view.variant-desktop > .role-content > .nx-pane-body,.nx-split-view.variant-desktop > nexa-slot > nexa-node > * > .role-content > .nx-pane-body{flex:1 1 auto;height:auto;min-height:0;display:grid;grid-template-rows:54px minmax(0,1fr) 27px;align-content:stretch;gap:0;padding:0;overflow:hidden}
+.nx-section.variant-sidebar,.nx-section.variant-sidebar-meta{gap:4px;padding:0 2px;border:0;border-radius:0;background:transparent;box-shadow:none}
+.nx-section.variant-sidebar > header,.nx-section.variant-sidebar-meta > header{padding:0 10px 4px}
+.nx-section.variant-sidebar > header h2,.nx-section.variant-sidebar-meta > header h2{font-size:.75rem;text-transform:none;letter-spacing:.01em;color:color-mix(in srgb,var(--nelvi-text-secondary) 82%,var(--nelvi-window-frame-current,var(--nelvi-window-frame)));font-weight:650}
+.nx-section.variant-sidebar-meta{margin-top:auto}
+.nx-button.presentation-sidebar{width:100%;min-height:32px;justify-content:flex-start;gap:10px;padding:6px 12px;border:0;border-radius:10px;background:transparent;color:var(--nelvi-text);font-size:.76rem;font-weight:560;transform:none}
+.nx-button.presentation-sidebar:hover:not(:disabled){border:0;background:color-mix(in srgb,var(--nelvi-text) 4%,transparent);transform:none}
+.nx-button.presentation-sidebar.is-active{background:color-mix(in srgb,var(--nelvi-accent) 16%,transparent);color:var(--nelvi-text);font-weight:650;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nelvi-accent) 16%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent)}
+.nx-button.presentation-sidebar nelvi-icon{color:color-mix(in srgb,var(--nelvi-accent) 72%,var(--nelvi-text-secondary));opacity:.96}
+.nx-button.presentation-sidebar.is-active nelvi-icon{color:var(--nelvi-accent-strong)}
+.nx-toolbar.variant-desktop{height:54px;min-height:54px;padding:8px 12px;gap:10px;flex-wrap:nowrap;border:0;background:transparent;user-select:none;touch-action:none}
+.nx-toolbar.variant-desktop > .nx-stack.is-row:not(.variant-navigation),.nx-toolbar.variant-desktop > nexa-slot > nexa-node > * > .nx-stack.is-row:not(.variant-navigation){align-items:center;flex-wrap:nowrap}
+.nx-toolbar.variant-desktop > .nx-stack.is-row:not(.variant-navigation):first-child:not(:where(nexa-node > * > *)),.nx-toolbar.variant-desktop > nexa-slot > nexa-node:first-child > * > .nx-stack.is-row:not(.variant-navigation){min-width:0;flex:1}
+.nx-toolbar.variant-desktop .nx-text{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--nelvi-text);font-size:.78rem;font-weight:650}
+.nx-button.presentation-icon{width:var(--nelvi-toolbar-control-size);min-width:var(--nelvi-toolbar-control-size);height:var(--nelvi-toolbar-control-height);min-height:var(--nelvi-toolbar-control-height);padding:0;border:0;border-radius:8px;background:transparent;color:var(--nelvi-text-secondary);box-shadow:none}
+.nx-button.presentation-icon:hover:not(:disabled){background:color-mix(in srgb,var(--nelvi-text) 6%,transparent);color:var(--nelvi-text);transform:none}
+.nx-button.presentation-icon.is-active{background:color-mix(in srgb,var(--nelvi-text) 11%,var(--nelvi-surface-hover));color:var(--nelvi-text);box-shadow:inset 0 1px 2px color-mix(in srgb,#000 12%,transparent),0 1px 0 color-mix(in srgb,#fff 12%,transparent)}
+.nx-button.presentation-icon:disabled{opacity:.32}
+.nx-toolbar.variant-desktop > .nx-stack.is-row:not(.variant-navigation) > .nx-button.presentation-icon,.nx-toolbar.variant-desktop > nexa-slot > nexa-node > * > .nx-stack.is-row:not(.variant-navigation) > nexa-slot > nexa-node > * > .nx-button.presentation-icon{border:1px solid transparent;background:transparent;box-shadow:none}
+.nx-toolbar.variant-desktop > .nx-stack.is-row:not(.variant-navigation) > .nx-button.presentation-icon:hover:not(:disabled),.nx-toolbar.variant-desktop > nexa-slot > nexa-node > * > .nx-stack.is-row:not(.variant-navigation) > nexa-slot > nexa-node > * > .nx-button.presentation-icon:hover:not(:disabled){background:color-mix(in srgb,var(--nelvi-text) 7%,transparent)}
+.nx-page.is-desktop .nx-search-field{width:202px;height:var(--nelvi-toolbar-search-height);gap:9px;padding:0 11px;border-color:color-mix(in srgb,var(--nelvi-border-strong) 55%,var(--nelvi-border-subtle));border-radius:11px;box-shadow:inset 0 1px 1px rgba(0,0,0,.025)}
+.nx-page.is-desktop .nx-search-field.variant-wide{width:clamp(190px,24vw,310px);flex:0 1 310px;min-width:168px}
+.nx-page.is-desktop .nx-search-field input{font-size:.75rem}
+.nx-page.is-desktop .nx-button.presentation-sidebar{min-height:32px;gap:9px;padding:5px 9px;border-radius:8px;font-size:.75rem}
+.nx-page.is-desktop .nx-table-wrap.variant-file .nx-row-icon{width:34px;height:34px;flex:0 0 34px}
+.nx-page.is-desktop .nx-table-wrap.variant-file .nx-row-icon nelvi-icon{--nelvi-icon-size:30px}
+.nx-page.is-desktop .nx-tile-grid.variant-file .nx-tile-icon{width:50px;height:48px}
+.nx-page.is-desktop .nx-tile-grid.variant-file .nx-tile-icon nelvi-icon{--nelvi-icon-size:39px}
+.nx-search-field{display:flex;align-items:center;gap:7px;width:190px;height:31px;padding:0 10px;border:1px solid var(--nelvi-border-subtle);border-radius:10px;background:color-mix(in srgb,var(--nelvi-surface) 68%,transparent);color:var(--nelvi-text-secondary)}
+.nx-search-field input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--nelvi-text);font:inherit;font-size:.75rem;user-select:text;touch-action:auto}
+.nx-search-field input::placeholder{color:var(--nelvi-text-tertiary)}
+.nx-table-wrap.variant-file{height:100%;min-height:160px;overflow:auto;border:0;border-radius:0;background:var(--nelvi-surface)}
+.nx-table-wrap.variant-file .nx-table{font-size:.75rem;border-spacing:0}
+.nx-table-wrap.variant-file .nx-table th{height:28px;padding:5px 10px;background:color-mix(in srgb,var(--nelvi-window-title) 72%,var(--nelvi-surface));color:var(--nelvi-text-secondary);font-size:.75rem;font-weight:580;border-bottom:1px solid var(--nelvi-border-subtle);border-right:1px solid color-mix(in srgb,var(--nelvi-border-subtle) 55%,transparent)}
+.nx-table-wrap.variant-file .nx-table th:last-child{border-right:0}
+.nx-table-wrap.variant-file .nx-table td{height:40px;padding:3px 10px;border:0;white-space:nowrap;color:var(--nelvi-text-secondary)}
+.nx-table-wrap.variant-file .nx-table td:first-child{color:var(--nelvi-text);font-weight:540}
+.nx-table-wrap.variant-file .nx-table tbody tr{cursor:default}
+.nx-table-wrap.variant-file .nx-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--nelvi-text) 3.8%,transparent)}
+.nx-table-wrap.variant-file .nx-table tbody tr:hover{background:color-mix(in srgb,var(--nelvi-text) 7%,transparent)}
+.nx-table-wrap.variant-file .nx-table tbody tr.is-selected{background:color-mix(in srgb,var(--nelvi-accent) 34%,var(--nelvi-surface));color:var(--nelvi-text)}
+.nx-file-cell{display:flex;align-items:center;gap:7px;min-width:0}
+.nx-file-cell > span:last-child{overflow:hidden;text-overflow:ellipsis}
+.nx-row-icon{display:grid;place-items:center;width:18px;height:18px;color:var(--nelvi-text-secondary);font-size:14px}

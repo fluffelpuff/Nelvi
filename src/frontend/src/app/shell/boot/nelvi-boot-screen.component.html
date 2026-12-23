@@ -1,0 +1,111 @@
+<div class="boot-screen">
+  <div class="boot-panel">
+    <header class="boot-brand">
+      <div class="boot-brand-main">
+        @if(runtime.branding().logoUrl){<img class="boot-logo" [src]="runtime.branding().logoUrl" [alt]="runtime.branding().productName">}
+        @else{<strong class="boot-product-name">{{runtime.branding().productName}}</strong>}
+      </div>
+      @if(runtime.branding().organizationName){
+        <div class="boot-organization">@if(runtime.branding().organizationLogoUrl){<img class="boot-organization-logo" [src]="runtime.branding().organizationLogoUrl" [alt]="runtime.branding().organizationName">}<span>{{runtime.branding().organizationName}}</span></div>
+      }
+    </header>
+
+    @if(!runtime.ready()){
+      <section class="boot-flow-state" aria-live="polite">
+        <span class="boot-flow-icon"><span class="nelvi-spinner"></span></span>
+        <div><h1>{{runtime.locale.t('boot.preparing',{product:runtime.branding().productName})}}</h1><p>{{runtime.startupMessage()}}</p></div>
+      </section>
+      <div class="boot-progress"><span></span></div>
+    }
+    @else if(runtime.bootTransitionLoading()){
+      <section class="boot-flow-state" aria-live="polite">
+        <span class="boot-flow-icon"><span class="nelvi-spinner"></span></span>
+        <div><h1>{{runtime.locale.t('boot.opening',{product:runtime.branding().productName})}}</h1><p>{{runtime.startupMessage()}}</p></div>
+      </section>
+      <div class="boot-progress"><span></span></div>
+    }
+    @else if(runtime.error()&&(runtime.websocket.state()!=='connected'||runtime.hasReconnectableSession())&&!runtime.workspaceRestoreSelectionRequired()){
+      <section class="boot-flow-state is-error">
+        <span class="boot-flow-icon"><nelvi-icon name="warning"></nelvi-icon></span>
+        <div><h1>{{runtime.locale.t('boot.connectionFailed')}}</h1><p>{{runtime.locale.t('boot.coreUnavailable',{product:runtime.branding().productName})}}</p></div>
+      </section>
+      <div class="boot-error-detail">{{runtime.error()}}</div>
+      @if(formError){<div class="nelvi-alert is-danger">{{formError}}</div>}
+      <button class="nelvi-button is-primary is-full boot-primary" type="button" [disabled]="reconnecting" (click)="reconnect()">@if(reconnecting){<span class="nelvi-spinner is-small"></span>}{{runtime.locale.t('boot.reconnect')}}</button>
+    }
+    @else if(runtime.organizationSelectionRequired()){
+      <section class="boot-copy"><span class="boot-step">{{runtime.locale.t('boot.workspace')}}</span><h1>{{runtime.locale.t('boot.chooseOrganization')}}</h1><p>{{runtime.locale.t('boot.chooseOrganizationDescription')}}</p></section>
+      @if(formError){<div class="nelvi-alert is-danger">{{formError}}</div>}
+      <div class="organization-list">
+        @for(org of runtime.organizations();track org.id){
+          <button class="organization-choice" type="button" [disabled]="submitting" (click)="selectOrganization(org.id)">
+            <span class="organization-choice-icon"><nelvi-icon name="building"></nelvi-icon></span>
+            <span><strong>{{org.name}}</strong><small>{{org.slug}}</small></span>
+            @if(submitting){<span class="nelvi-spinner is-small"></span>}@else{<nelvi-icon name="forward"></nelvi-icon>}
+          </button>
+        }
+      </div>
+    }
+    @else if(runtime.workspaceRestoreSelectionRequired()){
+      <section class="boot-copy"><span class="boot-step">{{runtime.locale.t('boot.restoreStep')}}</span><h1>{{runtime.locale.t('boot.restoreTitle')}}</h1><p>{{runtime.locale.t('boot.restoreDescription')}}</p></section>
+      @if(formError){<div class="nelvi-alert is-danger">{{formError}}</div>}
+      <button class="nelvi-button is-secondary boot-restore-refresh" type="button" [disabled]="submitting||refreshingSessions" (click)="refreshWorkspaceSessions()">@if(refreshingSessions){<span class="nelvi-spinner is-small"></span>}{{runtime.locale.t('boot.refreshSessions')}}</button>
+      <div class="workspace-session-list">
+        @for(session of runtime.workspaceRestoreOptions();track session.id){
+          <div class="workspace-session-choice" [class.is-locked]="session.locked">
+            <span class="workspace-session-icon"><nelvi-icon [name]="session.locked?'lock':'window'"></nelvi-icon></span>
+            <span class="workspace-session-copy">
+              <strong>{{session.locked?runtime.locale.t('boot.sessionLocked'):runtime.locale.t('boot.sessionRecoverable')}}</strong>
+              <small>{{runtime.locale.t('boot.lastActive',{time:workspaceUpdatedLabel(session.updatedAt),revision:session.revision})}}</small>
+              @if(session.locked&&session.leaseExpiresAt){<small>{{runtime.locale.t('boot.lockedUntil',{time:workspaceUpdatedLabel(session.leaseExpiresAt)})}}</small>}
+            </span>
+            <button class="nelvi-button is-secondary session-resume" type="button" [disabled]="submitting" (click)="session.locked?takeoverWorkspace(session.id):continueWorkspace(session.id)">{{runtime.locale.t(session.locked?'boot.takeover':'boot.continue')}}</button>
+          </div>
+        }
+      </div>
+      <button class="nelvi-button is-primary is-full boot-primary" type="button" [disabled]="submitting" (click)="startNewWorkspace()">@if(submitting){<span class="nelvi-spinner is-small"></span>}{{runtime.locale.t('boot.closeAndStart')}}</button>
+    }
+    @else if(runtime.setupRequired()){
+      <form (ngSubmit)="completeSetup()" class="login-form">
+        @if(unencryptedConnection){<p role="alert" class="nelvi-alert is-warning">{{runtime.locale.t('boot.unencryptedConnection')}}</p>}
+        <section class="boot-copy"><span class="boot-step">{{runtime.locale.t('boot.setupStep')}}</span><h1>{{runtime.locale.t('boot.setupTitle',{product:runtime.branding().productName})}}</h1><p>{{runtime.locale.t('boot.setupDescription')}}</p></section>
+        @if(formError){<div class="nelvi-alert is-danger">{{formError}}</div>}
+        <div class="boot-form-grid">
+          <label><span>{{runtime.locale.t('boot.username')}}</span><input class="nelvi-input" name="setupUsername" [(ngModel)]="setupUsername" autocomplete="username" autofocus></label>
+          <label><span>{{runtime.locale.t('boot.displayName')}}</span><input class="nelvi-input" name="setupDisplayName" [(ngModel)]="setupDisplayName" autocomplete="name"></label>
+          @if(runtime.setupOrganizationRequired()){
+            <label class="is-wide"><span>{{runtime.locale.t('boot.primaryOrganization')}}</span><input class="nelvi-input" name="setupOrganizationName" [(ngModel)]="setupOrganizationName" autocomplete="organization" required></label>
+          }
+          @if(runtime.setupTokenRequired()){
+            <label class="is-wide"><span>{{runtime.locale.t('boot.setupToken')}}</span><input class="nelvi-input" type="password" name="setupToken" [(ngModel)]="setupToken" autocomplete="off" required></label>
+          }
+          <label class="is-wide"><span>{{runtime.locale.t('boot.password')}}</span><input class="nelvi-input" type="password" name="setupPassword" [(ngModel)]="setupPassword" autocomplete="new-password"></label>
+          <label class="is-wide"><span>{{runtime.locale.t('boot.passwordRepeat')}}</span><input class="nelvi-input" type="password" name="setupPasswordConfirm" [(ngModel)]="setupPasswordConfirm" autocomplete="new-password"></label>
+        </div>
+        <div class="setup-checks"><span [class.is-valid]="passwordLongEnough()"><nelvi-icon name="check"></nelvi-icon>{{runtime.locale.t('boot.passwordMin')}}</span><span [class.is-valid]="passwordsMatch()"><nelvi-icon name="check"></nelvi-icon>{{runtime.locale.t('boot.passwordMatch')}}</span></div>
+        <button class="nelvi-button is-primary is-full boot-primary" type="submit" [disabled]="submitting||!setupUsername.trim()||setupPassword.length<10||setupPassword!==setupPasswordConfirm||(runtime.setupOrganizationRequired()&&!setupOrganizationName.trim())||(runtime.setupTokenRequired()&&!setupToken.trim())">@if(submitting){<span class="nelvi-spinner is-small"></span>}{{runtime.locale.t('boot.finishSetup')}}</button>
+      </form>
+    }
+    @else{
+      <form (ngSubmit)="login()" class="login-form">
+        @if(unencryptedConnection){<p role="alert" class="nelvi-alert is-warning">{{runtime.locale.t('boot.unencryptedConnection')}}</p>}
+        <section class="boot-copy"><span class="boot-step">{{runtime.locale.t('boot.welcome')}}</span><h1>{{runtime.locale.t('boot.login')}}</h1>@if(runtime.workspaceDomain()?.accessKind==='admin'){<p>{{runtime.locale.t('boot.adminWorkspace')}}</p>}<p>{{runtime.locale.t('boot.loginDescription',{product:runtime.branding().productName})}}</p>@if(runtime.workspaceDomain()?.configured){<p>{{runtime.workspaceDomain()?.hostname}} · {{runtime.workspaceDomain()?.accessMode==='all'?'Alle Organisationen':'Freigegebene Organisationen'}}</p>}</section>
+        @if(runtime.error()){<div class="nelvi-alert is-danger">{{runtime.error()}}</div>}
+        @if(formError){<div class="nelvi-alert is-danger">{{formError}}</div>}
+        <label><span>{{runtime.locale.t('boot.username')}}</span><input class="nelvi-input" name="username" [(ngModel)]="username" autocomplete="username" autofocus></label>
+        <label><span>{{runtime.locale.t('boot.password')}}</span><input class="nelvi-input" type="password" name="password" [(ngModel)]="password" autocomplete="current-password"></label>
+        <button class="nelvi-button is-primary is-full boot-primary" type="submit" [disabled]="submitting||!username.trim()||!password">@if(submitting){<span class="nelvi-spinner is-small"></span>}{{submitting?runtime.locale.t('boot.loginChecking'):runtime.locale.t('boot.login')}}</button>
+        @if(!unencryptedConnection && runtime.oauthLoginProviders().length){
+          <div class="boot-oidc-providers">
+            <span>Oder mit einem verbundenen Identitätsanbieter anmelden</span>
+            @for(provider of runtime.oauthLoginProviders();track provider.id){
+              <button class="nelvi-button is-secondary is-full" type="button" [disabled]="submitting" (click)="loginWithProvider(provider.id)">{{provider.name || provider.id}}</button>
+            }
+          </div>
+        }
+      </form>
+    }
+
+    <footer class="boot-foot"><span [class.is-online]="runtime.websocket.state()==='connected'"></span><span>{{runtime.websocket.state()==='connected'?runtime.locale.t('boot.connected'):runtime.locale.t('boot.disconnected')}}</span></footer>
+  </div>
+</div>

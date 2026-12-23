@@ -1,0 +1,55 @@
+nelvi-nexa-app:has(.nx-page.is-workspace){overflow:hidden}
+.nx-root:has(.nx-page.is-workspace){flex:1 1 auto;width:100%;height:100%;min-width:0;min-height:0;padding:0;overflow:hidden;background:var(--nelvi-window-frame-current,var(--nelvi-window-frame))}
+.nx-page.is-workspace{width:100%;height:100%;min-height:0;max-width:none;margin:0;gap:0;overflow:hidden}
+.nx-page.is-workspace > .nx-split-view,.nx-page.is-workspace > nexa-slot > nexa-node > * > .nx-split-view{height:100%;min-height:0;overflow:hidden}
+.nx-split-view.variant-workspace{grid-template-rows:minmax(0,1fr);grid-template-columns:var(--nx-sidebar-width,224px) minmax(0,1fr);min-height:0;border:0;border-radius:0;background:var(--nelvi-window-frame-current,var(--nelvi-window-frame))}
+.nx-split-view.variant-workspace > .nx-pane,.nx-split-view.variant-workspace > nexa-slot > nexa-node > * > .nx-pane{height:auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.nx-pane.variant-navigation{position:relative;background:var(--nelvi-window-frame-current,var(--nelvi-window-frame));border:0;backdrop-filter:none}
+.nx-pane.variant-navigation > .nx-pane-body{flex:1 1 auto;height:auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px 18px 22px;overflow:auto;background:transparent}
+nelvi-nexa-app.nelvi-nexa-standard-host .nx-page.is-workspace:is(.is-sidebar-chrome,.is-unified-chrome) .nx-pane.variant-navigation > .nx-pane-body{padding-top:78px}
+.nx-page.is-workspace:is(.is-sidebar-chrome,.is-unified-chrome) .nx-pane.variant-navigation{border-right:0}
+.nx-page.is-workspace:is(.is-sidebar-chrome,.is-unified-chrome) .nx-pane.variant-navigation::after{content:none}
+.nx-page.is-workspace:is(.is-sidebar-chrome,.is-unified-chrome) .nx-pane.variant-detail > .nx-pane-body > .nx-toolbar.variant-desktop,.nx-page.is-workspace:is(.is-sidebar-chrome,.is-unified-chrome) .nx-pane.variant-detail > .nx-pane-body > nexa-slot > nexa-node > * > .nx-toolbar.variant-desktop{position:relative;z-index:2}
+.nx-pane.variant-detail > .nx-pane-body{flex:1 1 auto;height:auto;min-height:0;padding:0;overflow:hidden;background:var(--nelvi-surface-content);display:flex;flex-direction:column}
+.nx-pane.variant-detail > .nx-pane-body > .nx-stack,.nx-pane.variant-detail > .nx-pane-body > nexa-slot > nexa-node > * > .nx-stack{width:100%;margin:0;padding:14px 18px 42px;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;touch-action:pan-y;}
+.nx-pane.variant-detail > .nx-pane-body > .nx-stack.variant-content-wide,.nx-pane.variant-detail > .nx-pane-body > nexa-slot > nexa-node > * > .nx-stack.variant-content-wide{width:100%}
+.nx-search-field.variant-sidebar{width:calc(100% - 4px);height:34px;margin:0 2px;border:0;border-radius:10px;background:color-mix(in srgb,var(--nelvi-window-frame-current) 74%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nelvi-border-strong) 38%,transparent)}
+.nx-search-field.variant-sidebar:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--nelvi-accent) 22%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--nelvi-accent) 48%,var(--nelvi-border-subtle))}
+.nx-section.variant-nav{gap:4px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.nx-section.variant-nav > header{padding:0 8px 3px}
+.nx-section.variant-nav > header h2{font-size:.75rem;font-weight:650;letter-spacing:.02em;color:var(--nelvi-text-tertiary)}
+.nx-button.presentation-nav{width:100%;min-height:32px;justify-content:flex-start;gap:9px;padding:5px 9px;border:0;border-radius:8px;background:transparent;color:var(--nelvi-text);font-size:.75rem;font-weight:560;box-shadow:none;transform:none}
+.nx-button.presentation-nav:hover:not(:disabled){border:0;background:var(--nelvi-window-frame-hover);transform:none}
+.nx-button.presentation-nav.is-active{background:var(--nelvi-window-frame-active);color:var(--nelvi-text);font-weight:650;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nelvi-accent) 18%,var(--nelvi-border-subtle))}
+.nx-button.presentation-nav nelvi-icon{color:var(--nelvi-text-secondary)}
+.nx-button.presentation-nav.is-active nelvi-icon{color:var(--nelvi-accent-strong)}
+.nx-pane.variant-detail > .nx-pane-body > .nx-toolbar.variant-desktop,.nx-pane.variant-detail > .nx-pane-body > nexa-slot > nexa-node > * > .nx-toolbar.variant-desktop{flex:0 0 54px;height:54px;min-height:54px;padding:8px 14px;border:0;background:var(--nelvi-window-frame-current,var(--nelvi-window-frame));box-shadow:none}
+.nx-pane.variant-detail > .nx-pane-body > .nx-toolbar.variant-desktop .nx-stack.is-row,.nx-pane.variant-detail > .nx-pane-body > nexa-slot > nexa-node > * > .nx-toolbar.variant-desktop .nx-stack.is-row{flex:0 0 auto;min-width:auto}
+.nx-pane.variant-detail > .nx-pane-body > .nx-stack,.nx-pane.variant-detail > .nx-pane-body > nexa-slot > nexa-node > * > .nx-stack{flex:1 1 auto;min-height:0}
+.nx-button.presentation-row{position:relative;width:100%;min-height:44px;display:grid;grid-template-columns:24px minmax(0,1fr) 18px;align-items:center;gap:8px;padding:8px 12px;border:0;border-radius:0;background:transparent;color:var(--nelvi-text);box-shadow:none;text-align:left;font-size:.75rem;font-weight:560;transform:none}
+.nx-button.presentation-row + .nx-button.presentation-row,nexa-node:has(> * > .nx-button.presentation-row) + nexa-node > * > .nx-button.presentation-row{border-top:1px solid var(--nelvi-border-subtle)}
+.nx-button.presentation-row:hover:not(:disabled){background:color-mix(in srgb,var(--nelvi-text) 5%,transparent);transform:none}
+.nx-button.presentation-row::after{content:'›';justify-self:end;color:var(--nelvi-text-tertiary);font-size:1rem;font-weight:500}
+.nx-button.presentation-row nelvi-icon{color:var(--nelvi-text-secondary)}
+.nx-section.variant-hero{justify-items:center;gap:4px;padding:14px 16px 16px;border:0;border-radius:14px;background:color-mix(in srgb,var(--nelvi-surface-raised) 72%,var(--nelvi-surface));box-shadow:none;text-align:center}
+.nx-section.variant-hero > header{justify-items:center;gap:5px}
+.nx-section.variant-hero > header h2{display:grid;justify-items:center;gap:8px;font-size:.98rem;font-weight:720}
+.nx-section.variant-hero > header h2 nelvi-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:color-mix(in srgb,var(--nelvi-text) 9%,var(--nelvi-surface));color:var(--nelvi-text-secondary)}
+.nx-section.variant-hero > header p{max-width:500px;font-size:.75rem;line-height:1.45;text-align:center}
+.nx-section.variant-group{gap:8px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.nx-section.variant-group > header{padding:3px 2px 5px;border-bottom:0}
+.nx-section.variant-group > header h2{font-size:.75rem}
+.nx-section.variant-group > header p{font-size:.75rem}
+.nx-property-list.variant-rows{border:1px solid var(--nelvi-border-subtle);border-radius:11px;overflow:hidden;background:var(--nelvi-surface-raised)}
+.nx-property-list.variant-rows .nx-property{min-height:40px;grid-template-columns:auto minmax(130px,1fr) minmax(160px,1.5fr);padding:8px 14px;border-top:1px solid var(--nelvi-border-subtle);font-size:.75rem}
+.nx-property-list.variant-rows .nx-property:first-child:not(:where(nexa-node > * > *)),.nx-property-list.variant-rows nexa-node:first-child > * > .nx-property{border-top:0}
+.nx-property-list.variant-rows .nx-property dt{color:var(--nelvi-text);font-weight:570}
+.nx-property-list.variant-rows .nx-property dd{color:var(--nelvi-text-secondary)}
+.nx-form.variant-rows{max-width:none;gap:0}
+.nx-form.variant-rows > .nx-field,.nx-form.variant-rows > nexa-slot > nexa-node > * > .nx-field{min-height:46px;padding:8px 14px;border-top:1px solid var(--nelvi-border-subtle)}
+.nx-form.variant-rows > .nx-field:first-child:not(:where(nexa-node > * > *)),.nx-form.variant-rows > nexa-slot > nexa-node:first-child > * > .nx-field{border-top:0}
+.nx-form.variant-rows > .nx-form-actions{padding:10px 14px;border-top:1px solid var(--nelvi-border-subtle)}
+.nx-field.layout-row:not(.is-checkbox){grid-template-columns:minmax(150px,.8fr) minmax(180px,1.2fr);align-items:center;gap:14px}
+.nx-field.layout-row:not(.is-checkbox) > small{grid-column:2}
+.nx-field.layout-row input:not([type=checkbox]):not([type=file]),.nx-field.layout-row select{min-height:32px;padding:5px 9px;border-radius:8px}
+.nx-form.variant-rows .nx-wallpaper-grid{grid-column:1/-1;margin-top:6px}

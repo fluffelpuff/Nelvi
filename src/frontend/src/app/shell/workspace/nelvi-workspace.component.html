@@ -1,0 +1,24 @@
+<main #desktop [class.desktop]="modes.mode()==='desktop' && !modes.launcher()" [class.nelvi-single-surface]="modes.mode()==='single'" [class.nelvi-tabs-surface]="modes.mode()==='tabs'" [class.nelvi-sidebar-surface]="modes.mode()==='sidebar'" [class.nelvi-dashboard-surface]="modes.mode()==='dashboard'" [class.nelvi-dashboard-home-active]="modes.showDashboardHome()" [class.nelvi-presentation-single]="modes.singlePresentation()" [class.nelvi-presentation-launcher]="modes.launcher()" [attr.data-nelvi-presentation]="modes.presentation()" [class.nelvi-launcher-home]="modes.showMobileHome()" [attr.aria-label]="locale.t('shell.desktopAria')">
+  @if (modes.showDashboardHome()) { <nelvi-dashboard-canvas></nelvi-dashboard-canvas> }
+  @if (modes.mode() === 'sidebar' && !modes.visibleWindow()) {
+    <section class="nelvi-sidebar-empty" role="status"><nelvi-icon name="app" size="xl"></nelvi-icon><strong>{{locale.t('workspace.sidebar.empty')}}</strong><p>{{locale.t('workspace.sidebar.emptyHint')}}</p></section>
+  }
+  @if (modes.mode() === 'tabs' && manager.windows().length === 0) {
+    <section class="nelvi-tabs-empty" role="status"><nelvi-icon name="window" size="xl"></nelvi-icon><strong>{{locale.t('workspace.tabs.empty')}}</strong><p>{{locale.t('workspace.tabs.emptyHint')}}</p></section>
+  }
+  @if (modes.mode() === 'single' && !singleAppAvailable()) {
+    <section class="nelvi-single-unavailable" role="status"><nelvi-icon name="warning" size="lg"></nelvi-icon><strong>Die zugewiesene Anwendung ist nicht verfügbar.</strong><p>Bitte den Organisationsadministrator kontaktieren. Die App muss für diesen Benutzer freigegeben sein.</p></section>
+  }
+  @if (modes.launcher()) { <nelvi-launcher-presentation></nelvi-launcher-presentation> }
+  <!-- A single persistent window host for every presentation. Never destroy app instances on resize. -->
+  <div class="nelvi-workspace-app-surface" [class.is-launcher]="modes.launcher()">
+    @for (window of appRuntime.windows(); track window.id) {<nelvi-app-window [descriptor]="window" [launcherPresentation]="modes.launcher()" [launcherActive]="launcherWindowActive(window.id)" [attr.data-single-assigned]="modes.mode()==='single' && window.app.id===modes.singleAppId() ? 'true' : null"></nelvi-app-window>}
+  </div>
+  <div class="nelvi-toast-stack" aria-live="polite" aria-relevant="additions">@for (toast of appRuntime.toasts(); track toast.id) {<div class="nelvi-toast" [class.is-error]="toast.tone==='error'" [class.is-success]="toast.tone==='success'" [attr.role]="toast.tone==='error'?'alert':'status'"><nelvi-icon [name]="toast.tone==='error'?'warning':(toast.tone==='success'?'check':'info')"></nelvi-icon><span>{{toast.message}}</span></div>}</div>
+  @if(modes.mode()==='desktop' && !modes.launcher()) { @if(theme.activeExternalWallpaper(); as wallpaper){
+    <div class="nelvi-wallpaper-info-host" (click)="$event.stopPropagation()">
+      @if(wallpaperInfoOpen()){<div class="nelvi-wallpaper-info-popover" role="dialog" [attr.aria-label]="locale.t('shell.wallpaperInfo')"><strong>{{locale.t('shell.wallpaperPhotoBy',{name:wallpaper.photographerName})}}</strong>@if(wallpaper.description){<span>{{wallpaper.description}}</span>}<div><a [href]="wallpaper.photographerUrl" target="_blank" rel="noopener noreferrer">{{locale.t('shell.wallpaperPhotographer')}}</a><a [href]="wallpaper.sourceUrl" target="_blank" rel="noopener noreferrer">{{locale.t('shell.wallpaperUnsplash')}}</a></div></div>}
+      <button type="button" class="nelvi-wallpaper-info-button" (click)="toggleWallpaperInfo($event)" [attr.aria-label]="locale.t('shell.wallpaperInfo')" [attr.aria-expanded]="wallpaperInfoOpen()"><nelvi-icon name="info"></nelvi-icon></button>
+    </div>
+  } }
+</main>

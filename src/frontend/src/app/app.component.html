@@ -1,0 +1,25 @@
+@if (runtime.authenticated() && runtime.workspacePresentationReady() && workspaceModes.policyError()) {
+  <section class="nelvi-workspace-policy-failed" role="alert">
+    <h2>Workspace-Einstellungen nicht verfügbar</h2>
+    <p>Die Organisationsvorgaben konnten nicht sicher geladen werden. Der Workspace bleibt bis zur erfolgreichen Prüfung gesperrt.</p>
+    <button type="button" (click)="workspaceModes.reloadPolicy()">Erneut versuchen</button>
+  </section>
+} @else if (!runtime.ready() || !runtime.authenticated() || !runtime.workspacePresentationReady() || !workspaceModes.policyReady()) {
+  <nelvi-boot-screen></nelvi-boot-screen>
+} @else {
+  <div class="nelvi-shell" [class.nelvi-shell-single]="workspaceModes.mode()=='single'" [class.nelvi-shell-tabs]="workspaceModes.mode()=='tabs'" [class.nelvi-shell-sidebar]="workspaceModes.mode()=='sidebar'" [class.nelvi-shell-dashboard]="workspaceModes.mode()=='dashboard'" [class.nelvi-input-touch]="workspaceModes.inputProfile()==='touch'" [class.nelvi-phone-shell]="workspaceModes.phone()" [class.nelvi-shell-launcher]="workspaceModes.launcher()">
+    @if (workspaceModes.mode() === 'desktop' && !workspaceModes.launcher()) { <nelvi-topbar></nelvi-topbar> } @else if (workspaceModes.mode() === 'tabs') { <nelvi-tabs-chrome></nelvi-tabs-chrome> } @else if (workspaceModes.mode() === 'sidebar') { <nelvi-sidebar-chrome></nelvi-sidebar-chrome> } @else if (workspaceModes.mode() === 'dashboard') { <nelvi-dashboard-chrome></nelvi-dashboard-chrome> } @else { <nelvi-single-app-chrome></nelvi-single-app-chrome> }
+    <nelvi-workspace></nelvi-workspace>
+    @if (workspaceModes.mode() === 'desktop' && !workspaceModes.launcher()) {
+      @defer (when shell.startMenuOpen(); prefetch on idle) {
+        <nelvi-start-menu></nelvi-start-menu>
+      }
+    }
+    @defer (when commandOverlay.paletteOpen() || !!commandOverlay.contextMenu(); prefetch on idle) {
+      <nelvi-command-overlay></nelvi-command-overlay>
+    }
+    <nelvi-dialog-host></nelvi-dialog-host>
+    @if (workspaceReleaseTool; as tool) { <ng-container *ngComponentOutlet="tool"></ng-container> }
+    @if(runtime.transitionMessage()){<div class="nelvi-transition-overlay" aria-live="polite"><div><span class="nelvi-spinner"></span><strong>{{runtime.transitionMessage()}}</strong><small>{{runtime.locale.t('shell.wait')}}</small></div></div>}
+  </div>
+}

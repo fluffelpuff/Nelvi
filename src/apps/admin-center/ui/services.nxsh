@@ -1,0 +1,665 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** NService administration: service packages, definitions, instances, configuration and secrets. **/
+
+async fn serviceTexts() map[string, string] {
+	return await adminLabels(string[]{"Organisation", "Aktualisieren", "Ausgewählte Details aktualisieren", "Zielorganisation für Service-Zuordnungen und neue Instanzen", "Installierte Pakete mit NServices", "Eigenständige NServices und Bundles mit Services. Alle Aktionen betreffen die jeweilige NAR-Installation.", "Keine NServices installiert", "Installiere eine .nservice-Datei oder ein Bundle mit NService über Aus Datei installieren.", "Verfügbare Services", "Installierte und aktivierte Service-Definitionen. Starte eine Instanz für die ausgewählte Organisation.", "Keine Service-Definitionen verfügbar", "Installiere ein NService-Paket und aktiviere es, damit seine Service-Definitionen hier erscheinen.", "Service-Instanzen", "Lifecycle-Steuerung und Auswahl einer Instanz für Konfiguration, Secrets und Diagnose.", "Keine Serviceinstanzen aktiv", "Starte eine Instanz über die Service-Definitionen.", "Stoppen", "Neustarten", "Diagnose", "Logs", "Ausgewählte Serviceinstanz", "Konfiguration und Secret-Zuordnungen werden über die bestehenden Core-APIs verwaltet.", "Service", "Instanz-ID", "Status", "CPU", "RAM", "Prozesse", "Service-Konfiguration (JSON)", "Es muss ein JSON-Objekt mit den im Service-Manifest deklarierten Schlüsseln sein. Die Core-Validierung bleibt maßgeblich.", "Konfiguration speichern", "Deklariertes Konfigurationsschema (JSON)", "Secret-Aliase und Zuordnungen", "Keine Secrets deklariert", "Dieser Service benötigt keine Secret-Zuordnungen.", "Deklarierter Secret-Alias", "Secret", "Keine Zuordnung (entfernen)", "Secret zuordnen / entfernen", "Keine Organisations-Secrets verfügbar", "Lege ein Organisations-Secret im bestehenden Secrets-Bereich an.", "Letzte Logs laden", "Service-Logs", "Konfigurationsstatus: Nicht alle Detaildaten konnten geladen werden. Prüfe Scope und Berechtigungen der ausgewählten Instanz.", "Die Service-Konfiguration enthält kein gültiges JSON.", "Service-Diagnose", "Instanz", "Runtime-Status", "Letzter Fehler", "Health", "Image", "Deployment-Fehler (kein Container-Log)", "Letzte 200 Zeilen", "Schließen", "Servicepaket verwalten", "Paket", "Version", "NServices", "Verwaltung der ausgewählten Serviceinstallation", "Organisation zuordnen", "Zuordnung entfernen", "Aktivieren", "Deaktivieren", "Rollback", "Deinstallieren", "Das Service-Paket wird aus der ausgewählten Organisation entfernt.", "Die vorherige Version wird wiederhergestellt.", "Das NService-Paket wird deinstalliert. Laufende Instanzen werden beendet.", "Die Serviceinstanz wird gestoppt.", "Die Serviceinstanz wird neu gestartet.", "Abbrechen", "Service-Definition verwalten", "Service-ID", "Runtime", "Instanz starten", "Secret-Alias", "Alias", "Beschreibung", "Pflicht", "Zugeordnet", "Secret-ID", "Ja", "Nein", "Gespeichert.", "Organisation auswählen"}, string[]{});
+}
+
+component ServicesPage(AdminNav nav, string organizationId) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state string dialog = "";
+	state string confirm = "";
+	state string confirmTitle = "";
+	state string confirmMessage = "";
+	state string problem = "";
+	state string target = "";
+	state string targetIds = "";
+	state string targetLabels = "";
+	state InstallationData[] packages = InstallationData[]{};
+	state DefinitionData[] definitions = DefinitionData[]{};
+	state Instance[] instances = Instance[]{};
+	state string packageId = "";
+	state string packageName = "";
+	state string packageVersion = "";
+	state string packageStatus_ = "";
+	state string packageServices = "";
+	state bool disableable = false;
+	state bool removable = false;
+	state bool rollback = false;
+	state string definitionId = "";
+	state string definitionName = "";
+	state string definitionVersion = "";
+	state string definitionRuntime = "";
+	state bool supported = false;
+	state string selected = "";
+	state string serviceName = "";
+	state string serviceOrganization = "";
+	state string serviceState = "";
+	state string cpu = "";
+	state string memory = "";
+	state string pids = "";
+	state string config = "{}";
+	state string schema = "[]";
+	state ServiceSecretBindingView[] bindings = ServiceSecretBindingView[]{};
+	state PublicSecret[] secrets = PublicSecret[]{};
+	state string aliasChoice = "";
+	state string aliasIds = "";
+	state string aliasLabels = "";
+	state string secretChoice = "";
+	state string secretIds = "";
+	state string secretLabels = "";
+	state string logs = "";
+	state bool incomplete = false;
+	state string diagnoseInstance = "";
+	state string diagnoseState = "";
+	state string diagnoseError = "";
+	state string diagnoseHealth = "";
+	state string diagnoseImage = "";
+	state string diagnoseCpu = "";
+	state string diagnoseMemory = "";
+	state string diagnosePids = "";
+	state string logsInstance = "";
+	state string logsError = "";
+	state string logsText = "";
+	state string aliasName = "";
+	state string aliasDescription = "";
+	state string aliasRequired = "";
+	state string aliasBound = "";
+	state string aliasSecret = "";
+	state string aliasSecretId = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title="NService" on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<Btn label={unwrap(t["Aktualisieren"])} icon="refresh" tone="default" busy={false} disabled={busy} on:click={reload} />
+						<if when={selected != ""}>
+							<Btn label={unwrap(t["Ausgewählte Details aktualisieren"])} icon="refresh" tone="default" busy={false} disabled={busy} on:click={reloadSelected} />
+						</if>
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<SelectInput label={unwrap(t["Zielorganisation für Service-Zuordnungen und neue Instanzen"])} value={target} options={targetIds} optionLabels={targetLabels} on:change={setTarget} />
+						<heading value={unwrap(t["Installierte Pakete mit NServices"])} level={3} />
+						<text value={unwrap(t["Eigenständige NServices und Bundles mit Services. Alle Aktionen betreffen die jeweilige NAR-Installation."])} tone="muted" />
+						<list variant="grouped">
+							<for each={packages} as="p" key={p.id}>
+								<AdminRow id={p.id} primary={p.name} secondary={p.version} status={p.status} icon="service" on:choose={openPackage} />
+							</for>
+						</list>
+						<if when={len(packages) == 0}>
+							<empty title={unwrap(t["Keine NServices installiert"])} description={unwrap(t["Installiere eine .nservice-Datei oder ein Bundle mit NService über Aus Datei installieren."])} icon="server" />
+						</if>
+						<heading value={unwrap(t["Verfügbare Services"])} level={3} />
+						<text value={unwrap(t["Installierte und aktivierte Service-Definitionen. Starte eine Instanz für die ausgewählte Organisation."])} tone="muted" />
+						<list variant="grouped">
+							<for each={definitions} as="d" key={d.serviceId}>
+								<AdminRow id={d.serviceId} primary={d.name} secondary={d.serviceVersion} status={d.runtime} icon="service" on:choose={openDefinition} />
+							</for>
+						</list>
+						<if when={len(definitions) == 0}>
+							<empty title={unwrap(t["Keine Service-Definitionen verfügbar"])} description={unwrap(t["Installiere ein NService-Paket und aktiviere es, damit seine Service-Definitionen hier erscheinen."])} icon="server" />
+						</if>
+						<section title={unwrap(t["Service-Instanzen"])} description={unwrap(t["Lifecycle-Steuerung und Auswahl einer Instanz für Konfiguration, Secrets und Diagnose."])} icon="activity" variant="group">
+							<stack direction="column" gap="8" variant="">
+								<list variant="grouped">
+									<for each={instances} as="i" key={i.id}>
+										<AdminRow id={i.id} primary={i.name} secondary={i.serviceVersion} status={i.state_} icon="service" on:choose={select} />
+									</for>
+								</list>
+								<if when={len(instances) == 0}>
+									<empty title={unwrap(t["Keine Serviceinstanzen aktiv"])} description={unwrap(t["Starte eine Instanz über die Service-Definitionen."])} icon="server" />
+								</if>
+								<if when={selected != ""}>
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["Stoppen"])} icon="" tone="default" busy={false} disabled={busy} on:click={askStop} />
+										<Btn label={unwrap(t["Neustarten"])} icon="" tone="default" busy={false} disabled={busy} on:click={askRestart} />
+										<Btn label={unwrap(t["Diagnose"])} icon="" tone="default" busy={false} disabled={busy} on:click={diagnose} />
+										<Btn label={unwrap(t["Logs"])} icon="" tone="default" busy={false} disabled={busy} on:click={openLogs} />
+									</toolbar>
+								</if>
+							</stack>
+						</section>
+						<if when={selected != ""}>
+							<section title={unwrap(t["Ausgewählte Serviceinstanz"])} description={unwrap(t["Konfiguration und Secret-Zuordnungen werden über die bestehenden Core-APIs verwaltet."])} icon="settings" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<propertyList variant="rows">
+										<property label={unwrap(t["Service"])} value={serviceName} tone="default" />
+										<property label={unwrap(t["Instanz-ID"])} value={selected} tone="default" />
+										<property label={unwrap(t["Organisation"])} value={serviceOrganization} tone="default" />
+										<property label={unwrap(t["Status"])} value={serviceState} tone="default" />
+										<property label={unwrap(t["CPU"])} value={cpu} tone="default" />
+										<property label={unwrap(t["RAM"])} value={memory} tone="default" />
+										<property label={unwrap(t["Prozesse"])} value={pids} tone="default" />
+									</propertyList>
+									<field label={unwrap(t["Service-Konfiguration (JSON)"])} value={config} kind="textarea" placeholder="" required={true} disabled={false} layout="" rows={9} min="" max="" step="" options="" optionLabels="" help={unwrap(t["Es muss ein JSON-Objekt mit den im Service-Manifest deklarierten Schlüsseln sein. Die Core-Validierung bleibt maßgeblich."])} on:change={setConfig} />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["Konfiguration speichern"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveConfig} />
+									</toolbar>
+									<field label={unwrap(t["Deklariertes Konfigurationsschema (JSON)"])} value={schema} kind="textarea" placeholder="" required={false} disabled={true} layout="" rows={5} min="" max="" step="" options="" optionLabels="" help="" on:change={keep} />
+									<text value={unwrap(t["Secret-Aliase und Zuordnungen"])} tone="default" />
+									<list variant="grouped">
+										<for each={bindings} as="b" key={b.id}>
+											<MemberLine id={b.id} primary={b.id} secondary={b.description} status="" icon="key" on:choose={showAlias} />
+										</for>
+									</list>
+									<if when={len(bindings) == 0}>
+										<empty title={unwrap(t["Keine Secrets deklariert"])} description={unwrap(t["Dieser Service benötigt keine Secret-Zuordnungen."])} icon="key" />
+									</if>
+									<SelectInput label={unwrap(t["Deklarierter Secret-Alias"])} value={aliasChoice} options={aliasIds} optionLabels={aliasLabels} on:change={setAlias} />
+									<SelectInput label={unwrap(t["Secret"])} value={secretChoice} options={secretIds} optionLabels={secretLabels} on:change={setSecret} />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["Secret zuordnen / entfernen"])} icon="" tone="default" busy={busy} disabled={aliasChoice == ""} on:click={bindSecret} />
+									</toolbar>
+									<list variant="grouped">
+										<for each={secrets} as="s" key={s.id}>
+											<listRow primary={s.name} secondary={s.id} status="" icon="key" variant="grouped" clickable={false} />
+										</for>
+									</list>
+									<if when={len(secrets) == 0}>
+										<empty title={unwrap(t["Keine Organisations-Secrets verfügbar"])} description={unwrap(t["Lege ein Organisations-Secret im bestehenden Secrets-Bereich an."])} icon="key" />
+									</if>
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["Letzte Logs laden"])} icon="file-text" tone="default" busy={false} disabled={busy} on:click={loadLogs} />
+									</toolbar>
+									<field label={unwrap(t["Service-Logs"])} value={logs} kind="textarea" placeholder="" required={false} disabled={true} layout="" rows={8} min="" max="" step="" options="" optionLabels="" help="" on:change={keep} />
+									<if when={incomplete}>
+										<text value={unwrap(t["Konfigurationsstatus: Nicht alle Detaildaten konnten geladen werden. Prüfe Scope und Berechtigungen der ausgewählten Instanz."])} tone="warning" />
+									</if>
+								</stack>
+							</section>
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title="NService" workspaceLabel={unwrap(t["Organisation"])} />
+				<if when={dialog == "package"}>
+					<dialog open={true} title={unwrap(t["Servicepaket verwalten"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<stack direction="column" gap="8" variant="">
+							<propertyList variant="rows">
+								<property label={unwrap(t["Paket"])} value={packageName} tone="default" />
+								<property label={unwrap(t["Version"])} value={packageVersion} tone="default" />
+								<property label={unwrap(t["Status"])} value={packageStatus_} tone="default" />
+								<property label={unwrap(t["NServices"])} value={packageServices} tone="default" />
+							</propertyList>
+							<text value={unwrap(t["Verwaltung der ausgewählten Serviceinstallation"])} tone="muted" />
+							<Notice text={problem} tone="danger" />
+						</stack>
+						<stack slot="actions" direction="row" gap="6" variant="">
+							<Btn label={unwrap(t["Organisation zuordnen"])} icon="" tone="default" busy={false} disabled={busy} on:click={assign} />
+							<Btn label={unwrap(t["Zuordnung entfernen"])} icon="" tone="default" busy={false} disabled={busy} on:click={askUnassign} />
+							<if when={disableable}>
+								<Btn label={unwrap(t["Aktivieren"])} icon="" tone="default" busy={false} disabled={busy} on:click={enable} />
+								<Btn label={unwrap(t["Deaktivieren"])} icon="" tone="default" busy={false} disabled={busy} on:click={disable} />
+							</if>
+							<if when={rollback}>
+								<Btn label={unwrap(t["Rollback"])} icon="" tone="default" busy={false} disabled={busy} on:click={askRollback} />
+							</if>
+							<if when={removable}>
+								<Btn label={unwrap(t["Deinstallieren"])} icon="" tone="danger" busy={false} disabled={busy} on:click={askUninstall} />
+							</if>
+						</stack>
+					</dialog>
+				</if>
+				<if when={dialog == "definition"}>
+					<dialog open={true} title={unwrap(t["Service-Definition verwalten"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<stack direction="column" gap="8" variant="">
+							<propertyList variant="rows">
+								<property label={unwrap(t["Service"])} value={definitionName} tone="default" />
+								<property label={unwrap(t["Service-ID"])} value={definitionId} tone="default" />
+								<property label={unwrap(t["Version"])} value={definitionVersion} tone="default" />
+								<property label={unwrap(t["Runtime"])} value={definitionRuntime} tone="default" />
+							</propertyList>
+							<Notice text={problem} tone="danger" />
+						</stack>
+						<stack slot="actions" direction="row" gap="6" variant="">
+							<Btn label={unwrap(t["Schließen"])} icon="" tone="default" busy={false} disabled={busy} on:click={closeDialog} />
+							<if when={supported}>
+								<Btn label={unwrap(t["Instanz starten"])} icon="" tone="primary" busy={busy} disabled={false} on:click={start} />
+							</if>
+						</stack>
+					</dialog>
+				</if>
+				<if when={dialog == "diagnose"}>
+					<dialog open={true} title={unwrap(t["Service-Diagnose"])} size="large" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<propertyList variant="rows">
+							<property label={unwrap(t["Instanz"])} value={diagnoseInstance} tone="default" />
+							<property label={unwrap(t["Runtime-Status"])} value={diagnoseState} tone="default" />
+							<property label={unwrap(t["Letzter Fehler"])} value={diagnoseError} tone="default" />
+							<property label={unwrap(t["Health"])} value={diagnoseHealth} tone="default" />
+							<property label={unwrap(t["Image"])} value={diagnoseImage} tone="default" />
+							<property label={unwrap(t["CPU"])} value={diagnoseCpu} tone="default" />
+							<property label={unwrap(t["RAM"])} value={diagnoseMemory} tone="default" />
+							<property label={unwrap(t["Prozesse"])} value={diagnosePids} tone="default" />
+						</propertyList>
+					</dialog>
+				</if>
+				<if when={dialog == "logs"}>
+					<dialog open={true} title={unwrap(t["Service-Logs"])} size="large" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<stack direction="column" gap="8" variant="">
+							<propertyList variant="rows">
+								<property label={unwrap(t["Instanz"])} value={logsInstance} tone="default" />
+								<property label={unwrap(t["Deployment-Fehler (kein Container-Log)"])} value={logsError} tone="default" />
+							</propertyList>
+							<field label={unwrap(t["Letzte 200 Zeilen"])} value={logsText} kind="textarea" placeholder="" required={false} disabled={true} layout="" rows={16} min="" max="" step="" options="" optionLabels="" help="" on:change={keep} />
+						</stack>
+					</dialog>
+				</if>
+				<if when={dialog == "alias"}>
+					<dialog open={true} title={unwrap(t["Secret-Alias"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<propertyList variant="rows">
+							<property label={unwrap(t["Alias"])} value={aliasName} tone="default" />
+							<property label={unwrap(t["Beschreibung"])} value={aliasDescription} tone="default" />
+							<property label={unwrap(t["Pflicht"])} value={aliasRequired} tone="default" />
+							<property label={unwrap(t["Zugeordnet"])} value={aliasBound} tone="default" />
+							<property label={unwrap(t["Secret"])} value={aliasSecret} tone="default" />
+							<property label={unwrap(t["Secret-ID"])} value={aliasSecretId} tone="default" />
+						</propertyList>
+					</dialog>
+				</if>
+				<ConfirmDialog open={confirm != ""} title={confirmTitle} message={confirmMessage} confirmLabel={confirmTitle} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={accept} on:cancel={cancelConfirm} />
+			</if>
+		</pane>
+	}
+
+	fn route(string value) {
+		emit go(value);
+	}
+
+	fn closeDialog() {
+		dialog = "";
+	}
+
+	fn cancelConfirm() {
+		confirm = "";
+	}
+
+	fn keep(string value) {
+	}
+
+	fn setTarget(string value) {
+		target = value;
+	}
+
+	fn setConfig(string value) {
+		config = value;
+	}
+
+	fn setAlias(string value) {
+		aliasChoice = value;
+	}
+
+	fn setSecret(string value) {
+		secretChoice = value;
+	}
+
+	fn openPackage(string id) {
+		for int i = range packages {
+			if packages[i].id == id {
+				packageId = id;
+				packageName = packages[i].name;
+				packageVersion = packages[i].version;
+				packageStatus_ = packages[i].status;
+				packageServices = convert::IntToString(packages[i].serviceCount);
+				disableable = packages[i].disableable;
+				removable = packages[i].removable;
+				rollback = packages[i].rollbackVersion != "";
+				problem = "";
+				dialog = "package";
+			}
+		}
+	}
+
+	fn openDefinition(string id) {
+		for int i = range definitions {
+			if definitions[i].serviceId == id {
+				definitionId = id;
+				definitionName = definitions[i].name;
+				definitionVersion = definitions[i].serviceVersion;
+				definitionRuntime = definitions[i].runtime;
+				supported = definitions[i].supported;
+				problem = "";
+				dialog = "definition";
+			}
+		}
+	}
+
+	fn showAlias(string id) {
+		for int i = range bindings {
+			if bindings[i].id == id {
+				aliasName = id;
+				aliasDescription = bindings[i].description;
+				aliasRequired = unwrap(t["Nein"]);
+				if bindings[i].required {
+					aliasRequired = unwrap(t["Ja"]);
+				}
+				aliasBound = unwrap(t["Nein"]);
+				if bindings[i].bound {
+					aliasBound = unwrap(t["Ja"]);
+				}
+				aliasSecret = "";
+				aliasSecretId = "";
+				if isSome(bindings[i].secret) {
+					ServiceSecretRefView reference = unwrap(bindings[i].secret);
+					aliasSecret = reference.name;
+					aliasSecretId = reference.id;
+				}
+				dialog = "alias";
+			}
+		}
+	}
+
+	/** Everything about one instance; a part that cannot be read is reported below the form. **/
+	async fn load(string id) {
+		bool complete = true;
+		ServiceDiagnostics found, error inspectProblem = await nelvi::TryInspectService(id);
+		cpu = "";
+		memory = "";
+		pids = "";
+		if inspectProblem != nil {
+			complete = false;
+		}
+		if inspectProblem == nil {
+			cpu = found.metrics.cpuPercent;
+			memory = found.metrics.memoryUsage;
+			pids = found.metrics.pids;
+		}
+		ServiceConfigView settings, error configProblem = await nelvi::TryServiceConfig(id);
+		config = "{}";
+		schema = "[]";
+		if configProblem != nil {
+			complete = false;
+		}
+		if configProblem == nil {
+			config = settings.values;
+			schema = settings.schemaText;
+		}
+		ServiceSecretBindingsView secretsBound, error bindingProblem = await nelvi::TryListServiceSecretBindings(id);
+		ServiceSecretBindingView[] declared = ServiceSecretBindingView[]{};
+		if bindingProblem != nil {
+			complete = false;
+		}
+		if bindingProblem == nil {
+			declared = secretsBound.bindings;
+		}
+		bindings = declared;
+		PickOption[] aliases = PickOption[]{};
+		for int i = range declared {
+			aliases = append(aliases, PickOption{id: declared[i].id, label: declared[i].id, checked: false});
+		}
+		aliasIds = pickIds(aliases);
+		aliasLabels = pickLabels(aliases);
+		aliasChoice = "";
+		if len(declared) > 0 {
+			aliasChoice = declared[0].id;
+		}
+		PublicSecret[] available = PublicSecret[]{};
+		if serviceOrganization != "" {
+			PublicSecretPage page_, error secretProblem = await nelvi::TryListSecrets(ListSecretsRequest{limit: 200, cursor: "", query: "", organizationId: serviceOrganization});
+			if secretProblem != nil {
+				complete = false;
+			}
+			if secretProblem == nil {
+				available = page_.items;
+			}
+		}
+		secrets = available;
+		PickOption[] options = PickOption[]{PickOption{id: "", label: unwrap(t["Keine Zuordnung (entfernen)"]), checked: false}};
+		for int i = range available {
+			options = append(options, PickOption{id: available[i].id, label: available[i].name, checked: false});
+		}
+		secretIds = pickIds(options);
+		secretLabels = pickLabels(options);
+		secretChoice = "";
+		incomplete = !complete;
+	}
+
+	async fn select(string id) {
+		for int i = range instances {
+			if instances[i].id == id {
+				selected = id;
+				serviceName = instances[i].name;
+				serviceOrganization = instances[i].organizationId;
+				serviceState = instances[i].state_;
+				logs = "";
+				await load(id);
+			}
+		}
+	}
+
+	async fn reloadSelected() {
+		if selected != "" {
+			await select(selected);
+		}
+	}
+
+	async fn reload() {
+		ListInstallationsResult installed, error packageProblem = await nelvi::TryListInstallations();
+		if packageProblem == nil {
+			packages = installed.serviceInstallations;
+		}
+		ListServicesResult found, error serviceProblem = await nelvi::TryListServices();
+		if serviceProblem == nil {
+			definitions = found.runtime.definitions;
+			instances = found.runtime.instances;
+		}
+		bool present = false;
+		for int i = range instances {
+			if instances[i].id == selected {
+				present = true;
+				serviceState = instances[i].state_;
+			}
+		}
+		if !present {
+			selected = "";
+		}
+	}
+
+	async fn finish(string failure) {
+		busy = false;
+		if failure != "" {
+			problem = failure;
+			await nelvi::Notify(failure, "error");
+			return;
+		}
+		dialog = "";
+		await reload();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn assign() {
+		busy = true;
+		OrganizationBundle done, error failure = await nelvi::TryAssignOrganizationBundle(AssignOrganizationBundleRequest{organizationId: target, installationId: packageId, enabled: some(true)});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn enable() {
+		busy = true;
+		EnableInstallationResult done, error failure = await nelvi::TryEnableInstallation(packageId);
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn disable() {
+		busy = true;
+		DisableInstallationResult done, error failure = await nelvi::TryDisableInstallation(packageId);
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn start() {
+		busy = true;
+		Instance done, error failure = await nelvi::TryStartService(StartServiceRequest{serviceId: definitionId, organizationId: target, userId: ""});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	fn ask(string next, string heading_, string message) {
+		dialog = "";
+		confirm = next;
+		confirmTitle = heading_;
+		confirmMessage = message;
+	}
+
+	fn askUnassign() {
+		ask("unassign", unwrap(t["Zuordnung entfernen"]), strings::Join(string[]{packageName, unwrap(t["Das Service-Paket wird aus der ausgewählten Organisation entfernt."])}, ": "));
+	}
+
+	fn askRollback() {
+		ask("rollback", unwrap(t["Rollback"]), strings::Join(string[]{packageName, unwrap(t["Die vorherige Version wird wiederhergestellt."])}, ": "));
+	}
+
+	fn askUninstall() {
+		ask("uninstall", unwrap(t["Deinstallieren"]), strings::Join(string[]{packageName, unwrap(t["Das NService-Paket wird deinstalliert. Laufende Instanzen werden beendet."])}, ": "));
+	}
+
+	fn askStop() {
+		ask("stop", unwrap(t["Stoppen"]), strings::Join(string[]{serviceName, unwrap(t["Die Serviceinstanz wird gestoppt."])}, ": "));
+	}
+
+	fn askRestart() {
+		ask("restart", unwrap(t["Neustarten"]), strings::Join(string[]{serviceName, unwrap(t["Die Serviceinstanz wird neu gestartet."])}, ": "));
+	}
+
+	async fn accept() {
+		string wanted = confirm;
+		confirm = "";
+		busy = true;
+		string failure = "";
+		if wanted == "unassign" {
+			UnassignOrganizationBundleResult done, error problem_ = await nelvi::TryUnassignOrganizationBundle(UnassignOrganizationBundleRequest{organizationId: target, installationId: packageId});
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		if wanted == "rollback" {
+			RollbackInstallationResult done, error problem_ = await nelvi::TryRollbackInstallation(RollbackInstallationRequest{id: packageId, expectedSha256: "", expectedCurrentSha256: ""});
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		if wanted == "uninstall" {
+			UninstallInstallationResult done, error problem_ = await nelvi::TryUninstallInstallation(UninstallInstallationRequest{id: packageId, deleteArtifacts: false});
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		if wanted == "stop" {
+			Instance done, error problem_ = await nelvi::TryStopService(selected);
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		if wanted == "restart" {
+			Instance done, error problem_ = await nelvi::TryRestartService(selected);
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		await finish(failure);
+	}
+
+	async fn saveConfig() {
+		busy = true;
+		ServiceConfigValuesView done, error failure = await nelvi::TrySetServiceConfig(SetServiceConfigRequest{id: selected, values: config});
+		busy = false;
+		if failure != nil {
+			string message = errorMessage(failure);
+			if strings::Contains(message, "NEXA_INVALID_JSON") || strings::Contains(message, "NEXA_JSON_NOT_AN_OBJECT") {
+				message = unwrap(t["Die Service-Konfiguration enthält kein gültiges JSON."]);
+			}
+			await nelvi::Notify(message, "error");
+			return;
+		}
+		await load(selected);
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn bindSecret() {
+		busy = true;
+		ServiceSecretBindingsView done, error failure = await nelvi::TryBindServiceSecret(BindServiceSecretRequest{id: selected, alias: aliasChoice, secretId: secretChoice});
+		busy = false;
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		await load(selected);
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn loadLogs() {
+		ServiceLogsResult found, error failure = await nelvi::TryServiceLogs(ServiceLogsRequest{id: selected, tail: 200});
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		logs = found.logs;
+	}
+
+	async fn openLogs() {
+		ServiceLogsResult found, error failure = await nelvi::TryServiceLogs(ServiceLogsRequest{id: selected, tail: 200});
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		logsInstance = found.id;
+		logsError = found.lastError;
+		logsText = found.logs;
+		dialog = "logs";
+	}
+
+	async fn diagnose() {
+		ServiceDiagnostics found, error failure = await nelvi::TryInspectService(selected);
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		diagnoseInstance = found.service.instanceId;
+		diagnoseState = found.runtimeState;
+		diagnoseError = found.lastError;
+		diagnoseHealth = found.service.health;
+		diagnoseImage = found.service.image;
+		diagnoseCpu = found.metrics.cpuPercent;
+		diagnoseMemory = found.metrics.memoryUsage;
+		diagnosePids = found.metrics.pids;
+		dialog = "diagnose";
+	}
+
+	timer after 1 {
+		t = await serviceTexts();
+		OrganizationHierarchyItemView[] organizations = await grantOrganizations();
+		PickOption[] options = PickOption[]{};
+		for int i = range organizations {
+			string label = organizations[i].pathLabel;
+			if label == "" {
+				label = organizations[i].name;
+			}
+			options = append(options, PickOption{id: organizations[i].id, label: label, checked: false});
+		}
+		targetIds = pickIds(options);
+		targetLabels = pickLabels(options);
+		target = organizationId;
+		await reload();
+		ready = true;
+	}
+}

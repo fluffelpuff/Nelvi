@@ -1,0 +1,60 @@
+name: Nelvi Stable release (manual approval)
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Stable promotion or rollback to a previously Stable build
+        type: choice
+        options: [promote, rollback]
+        required: true
+      version:
+        description: Existing immutable build version (YY.MM.R.YYMMDDN)
+        required: true
+        type: string
+      expected_current:
+        description: Current Stable version, or "none" for first release (optimistic locking)
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: nelvi-stable-main
+  cancel-in-progress: false
+jobs:
+  stable:
+    runs-on: ubuntu-latest
+    environment: nelvi-stable # GitHub protected environment: configure required reviewers before enabling
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify release contracts
+        run: |
+          node src/tools/test-rc12120-build-versioning.mjs
+          node src/tools/test-rc12121-release-management.mjs
+          node src/tools/check-release-version-contract.mjs
+      - name: Enforce release-operator allowlist
+        env:
+          APPROVERS: ${{ vars.NELVI_STABLE_APPROVERS }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          # Explicit comma-separated login allowlist is mandatory, not an optional warning.
+          test -n "$APPROVERS" || { echo 'Configure NELVI_STABLE_APPROVERS (comma-separated GitHub logins) in the protected environment'; exit 1; }
+          case ",$APPROVERS," in
+            *",$ACTOR,"*) echo "Approved Stable operator: $ACTOR" ;;
+            *) echo "Stable operator not authorized: $ACTOR"; exit 1 ;;
+          esac
+      - name: Change Stable reference only (no Docker deployment)
+        env:
+          ACTION: ${{ inputs.action }}
+          VERSION: ${{ inputs.version }}
+          EXPECTED: ${{ inputs.expected_current }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          node src/tools/nelvi-release.mjs "$ACTION" --git-remote origin \
+            --version "$VERSION" --expected-current "$EXPECTED" --actor "$ACTOR"
+      - name: Show immutable digest-based Stable update channel
+        run: node src/tools/nelvi-release.mjs channel --git-remote origin

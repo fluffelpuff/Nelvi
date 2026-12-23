@@ -1,0 +1,44 @@
+/* Notification Center: independently budgeted, same Angular scoped host. */
+/* Existing notification history/preferences. Keep app permissions and data flow unchanged. */
+.topbar-popover.notification-center {width:min(430px,calc(100vw - 16px));max-height:min(620px,calc(100dvh - var(--nelvi-topbar-height) - 18px));}
+.notification-tabs{display:flex;gap:5px;padding:9px 14px;border-bottom:1px solid var(--nelvi-border-subtle)}
+.notification-tabs button{flex:1;min-height:34px;cursor:default;border:0;border-radius:9px;background:transparent;color:var(--nelvi-text-secondary);font:inherit;font-size:12px}
+.notification-tabs button.selected{background:var(--nelvi-surface-raised);color:var(--nelvi-text);font-weight:700}
+.notification-controls{display:flex;align-items:center;gap:7px;padding:8px 12px;border-bottom:1px solid var(--nelvi-border-subtle)}
+.notification-filter-label{font-size:12px;color:var(--nelvi-text-secondary)}
+.notification-controls select{flex:1;min-width:0;border:1px solid var(--nelvi-border);border-radius:8px;padding:6px 7px;background:var(--nelvi-surface);color:var(--nelvi-text);font-size:12px}
+.notification-action,.notification-load-more{padding:7px 9px;border:1px solid var(--nelvi-border);border-radius:9px;background:var(--nelvi-surface);color:var(--nelvi-text);font-size:12px;cursor:default}
+.notification-action{white-space:nowrap}
+.notification-center .topbar-popover-content{padding:10px 14px 14px;min-height:170px}
+.notification-group{margin-bottom:10px}
+.notification-group h3{display:flex;gap:8px;align-items:center;margin:7px 0 3px;padding:0 4px;color:var(--nelvi-text-secondary);font-size:12px;font-weight:650}
+.notification-group h3 span{opacity:.7;font-weight:400}
+.notification-center .topbar-notification{grid-template-columns:6px minmax(0,1fr) auto;gap:9px;padding:10px 4px}
+.notification-center .notification-message{min-width:0;overflow-wrap:anywhere}
+.notification-center .notification-message time{display:block;margin-top:5px;font-size:11px;color:var(--nelvi-text-tertiary)}
+.notification-item-actions{display:flex;align-self:start;gap:2px}
+.notification-item-actions button{width:32px;height:32px;border:0;border-radius:7px;background:transparent;color:var(--nelvi-text-secondary);font-size:17px;cursor:default}
+.notification-item-actions button:hover{background:var(--nelvi-surface-raised);color:var(--nelvi-text)}
+.notification-preference{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border-bottom:1px solid var(--nelvi-border-subtle);font-size:12px;color:var(--nelvi-text)}
+.notification-preference input{width:18px;height:18px;accent-color:var(--nelvi-accent);cursor:default}
+.notification-hint{color:var(--nelvi-text-secondary);font-size:12px;line-height:1.5;margin:8px 3px}
+.notification-error{color:var(--nelvi-danger)}
+.notification-load-more{width:100%;margin-top:7px}
+.notification-center button:focus-visible,.notification-center select:focus-visible,.notification-center input:focus-visible{outline:2px solid var(--nelvi-accent);outline-offset:2px}
+@media(max-width:560px){.topbar-popover.notification-center{position:fixed;right:8px;left:auto;top:calc(var(--nelvi-topbar-height) + 8px);max-width:calc(100vw - 16px)}}
+
+.notification-history{overscroll-behavior:contain}
+
+/* The preferences action is a secondary utility, not a third notification feed. */
+.notification-heading-actions{display:flex;align-items:center;gap:8px}
+.notification-heading-actions .notification-settings-toggle{width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--nelvi-text-secondary);cursor:default}
+.notification-heading-actions .notification-settings-toggle:hover,.notification-heading-actions .notification-settings-toggle.selected{background:var(--nelvi-surface-raised);color:var(--nelvi-text)}
+.notification-heading-actions .notification-settings-toggle nelvi-icon{--nelvi-icon-size:17px}
+.notification-center .topbar-popover-heading{min-height:49px}
+.notification-center .topbar-popover-heading strong{font-size:13px}
+.notification-center .topbar-notifications-empty{min-height:165px;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center;color:var(--nelvi-text-secondary)}
+.notification-center .topbar-notifications-empty nelvi-icon{--nelvi-icon-size:27px;opacity:.7}
+.notification-center .topbar-notifications-empty p{font-size:13px;line-height:1.45}
+.notification-center .notification-tabs button{min-height:33px}
+
+.notification-center .topbar-popover-heading .notification-heading-actions{padding:0;border-radius:0;background:transparent;color:inherit}

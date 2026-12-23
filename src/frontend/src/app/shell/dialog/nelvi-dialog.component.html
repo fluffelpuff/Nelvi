@@ -1,0 +1,103 @@
+@if(dialog.current(); as item){
+  <div class="nelvi-modal-backdrop" (mousedown)="cancelFromBackdrop($event)">
+    <section class="nelvi-modal" [class.is-danger]="item.tone==='danger'" [class.is-file-picker]="item.kind==='file-picker'" [class.is-app-dialog]="item.kind==='app'" [class.is-language-update]="item.kind==='language-update'" role="dialog" aria-modal="true" [attr.aria-labelledby]="'nelvi-modal-title-'+item.id" [attr.aria-describedby]="'nelvi-modal-message-'+item.id" tabindex="-1">
+      @if(item.kind==='language-update') {
+        <div class="nelvi-language-update" role="status" aria-live="polite">
+          <span class="nelvi-language-spinner" aria-hidden="true"></span>
+          <div class="nelvi-modal-copy">
+            <h2 [id]="'nelvi-modal-title-'+item.id">{{item.title}}</h2>
+            <p [id]="'nelvi-modal-message-'+item.id">{{item.message}}</p>
+          </div>
+          @if(item.languageUpdate; as progress) {
+            <p class="nelvi-language-phase">{{progress.phase}}</p>
+            <div class="nelvi-language-meter" role="progressbar" [attr.aria-valuemin]="0" [attr.aria-valuemax]="progress.total" [attr.aria-valuenow]="progress.done">
+              <span [style.width.%]="progress.total ? 100 * progress.done / progress.total : 0"></span>
+            </div>
+            <p class="nelvi-language-count">{{progress.done}} / {{progress.total}}</p>
+            @if(progress.error) {
+              <p class="nelvi-language-error" role="alert">{{progress.error}}</p>
+              <button type="button" class="nelvi-modal-button is-primary" data-dialog-primary-focus (click)="dialog.retryLanguageUpdate()">{{dialog.retryLabel()}}</button>
+            }
+          }
+        </div>
+      } @else if(item.kind==='file-picker') {
+        <header class="nelvi-file-dialog-header"><h2 [id]="'nelvi-modal-title-'+item.id">{{item.title}}</h2></header>
+        <div class="nelvi-file-dialog-layout">
+          <aside class="nelvi-file-dialog-sidebar" aria-label="Orte">
+            <strong>FAVORITEN</strong>
+            <button type="button" [class.active]="location().scope==='user'" (click)="root('user')"><nelvi-icon name="home"></nelvi-icon>Meine Dateien</button>
+            <button type="button" [class.active]="location().scope==='shared'" (click)="root('shared')"><nelvi-icon name="users"></nelvi-icon>Mit mir geteilt</button>
+            @for(root of externalRoots();track root.sourceId){
+              <button type="button" [class.active]="location().scope===root.scope && location().sourceId===root.sourceId" (click)="openExternalRoot(root)"><nelvi-icon name="folder"></nelvi-icon>{{root.label}}</button>
+            }
+          </aside>
+          <div class="nelvi-file-dialog-main">
+            <nav class="nelvi-file-dialog-navigation" aria-label="Ordnernavigation">
+              <button type="button" [disabled]="!history().length" (click)="back()" aria-label="Zurück"><nelvi-icon name="chevronLeft"></nelvi-icon></button>
+              <button type="button" [disabled]="!forwardHistory().length" (click)="forward()" aria-label="Vorwärts"><nelvi-icon name="chevronRight"></nelvi-icon></button>
+              <button type="button" (click)="parent()" aria-label="Übergeordneter Ordner"><nelvi-icon name="arrowUp"></nelvi-icon></button>
+              <strong [title]="filePath()">{{filePath()}}</strong>
+              <span class="nelvi-file-dialog-spacer"></span>
+              <button type="button" [attr.aria-pressed]="view()==='list'" (click)="view.set('list')" aria-label="Listenansicht"><nelvi-icon name="list"></nelvi-icon></button>
+              <button type="button" [attr.aria-pressed]="view()==='columns'" (click)="view.set('columns')" aria-label="Spaltenansicht"><nelvi-icon name="columns"></nelvi-icon></button>
+            </nav>
+            <label class="nelvi-file-dialog-search"><nelvi-icon name="search"></nelvi-icon><input type="search" data-dialog-file-search [value]="search()" (input)="searchFiles($event)" aria-label="In diesem Ordner suchen" placeholder="Suchen" /></label>
+            @if(error()) { <p class="nelvi-file-dialog-error" role="alert">{{error()}}</p> }
+            @if(loading()) { <p class="nelvi-file-dialog-progress" role="status">Dateien werden geladen …</p> }
+            @else {
+              <div class="nelvi-file-dialog-list" role="listbox" [attr.aria-multiselectable]="item.file?.multiple" [class.columns]="view()==='columns'">
+                @for(file of filtered(); track file.id; let i=$index) {
+                  <div role="option" tabindex="0" class="nelvi-file-dialog-item" [class.selected]="selected().includes(file)" [class.ineligible]="!canSelect(file) && file.kind!=='folder'" [attr.aria-selected]="selected().includes(file)" (click)="selectFile(file,$event,i)" (dblclick)="activateFile(file)" (keydown.enter)="activateFile(file)" (keydown.space)="$event.preventDefault();selectFile(file,$any($event),i)">
+                    <nelvi-icon [name]="file.kind==='folder'?'folder':'file'"></nelvi-icon><span>{{file.name}}</span>
+                    @if(file.kind==='folder'){<button type="button" title="Ordner öffnen" (click)="$event.stopPropagation();activateFile(file)"><nelvi-icon name="chevronRight"></nelvi-icon></button>}
+                  </div>
+                } @empty { <p class="nelvi-file-dialog-empty">Keine Dateien vorhanden.</p> }
+              </div>
+            }
+          </div>
+        </div>
+        <footer class="nelvi-modal-actions nelvi-file-dialog-actions">
+          @if(item.file?.upload){
+            <input #computerFileInput class="nelvi-file-dialog-native-input" type="file" [accept]="item.file?.accept?.join(',') || ''" tabindex="-1" aria-hidden="true" (change)="chooseComputerFile($event)" />
+            <button type="button" class="nelvi-modal-button is-secondary" (click)="computerFileInput.click()">Von diesem Computer auswählen …</button>
+          }
+          <span>{{selected().length ? selected().length+' ausgewählt' : 'Keine Auswahl'}}</span>
+          <button type="button" class="nelvi-modal-button is-secondary" data-dialog-cancel (click)="dialog.cancel()">{{item.cancelLabel}}</button>
+          <button type="button" class="nelvi-modal-button is-primary" data-dialog-primary-focus [disabled]="!selected().length || loading()" (click)="confirmFiles()">{{item.confirmLabel}}</button>
+        </footer>
+      } @else if(item.kind==='app') {
+        <div class="nelvi-modal-copy"><h2 [id]="'nelvi-modal-title-'+item.id">{{item.title}}</h2></div>
+        <div class="nelvi-app-dialog-content">@if(item.app){<ng-container *ngTemplateOutlet="item.app.template"></ng-container>}</div>
+        <footer class="nelvi-modal-actions nelvi-app-dialog-actions">
+          @if(item.app?.actionsTemplate; as actions){<ng-container *ngTemplateOutlet="actions"></ng-container>}
+          @else{<button type="button" class="nelvi-modal-button is-secondary" data-dialog-cancel (click)="dialog.cancel()">{{item.cancelLabel}}</button>}
+        </footer>
+      } @else {
+        <div class="nelvi-modal-symbol" [class.is-danger]="item.tone==='danger'">
+        <nelvi-icon [name]="item.tone==='danger'?'warning':(item.kind==='choice'?'building':'info')"></nelvi-icon>
+      </div>
+      <div class="nelvi-modal-copy">
+        <h2 [id]="'nelvi-modal-title-'+item.id">{{item.title}}</h2>
+        <p [id]="'nelvi-modal-message-'+item.id">{{item.message}}</p>
+      </div>
+
+      @if(item.kind==='choice'){
+        <div class="nelvi-modal-choices" role="radiogroup" [attr.aria-label]="item.title">
+          @for(choice of item.choices;track choice.id){
+            <button type="button" class="nelvi-modal-choice" [class.is-selected]="item.selectedId===choice.id" role="radio" [attr.aria-checked]="item.selectedId===choice.id" [attr.data-dialog-choice]="choice.id" data-dialog-focusable (click)="choose(choice.id)">
+              <span class="nelvi-modal-choice-mark"><span></span></span>
+              <span class="nelvi-modal-choice-copy"><strong>{{choice.label}}</strong>@if(choice.description){<small>{{choice.description}}</small>}</span>
+              @if(item.selectedId===choice.id){<nelvi-icon name="check"></nelvi-icon>}
+            </button>
+          }
+        </div>
+      }
+
+      <footer class="nelvi-modal-actions">
+        <button type="button" class="nelvi-modal-button is-secondary" data-dialog-cancel data-dialog-focusable (click)="dialog.cancel()">{{item.cancelLabel}}</button>
+        <button type="button" class="nelvi-modal-button is-primary" [class.is-danger]="item.tone==='danger' && item.kind!=='message'" data-dialog-primary-focus data-dialog-focusable [disabled]="item.kind==='choice'&&!item.selectedId" (click)="dialog.confirmCurrent()">{{item.confirmLabel}}</button>
+      </footer>
+      }
+    </section>
+  </div>
+}

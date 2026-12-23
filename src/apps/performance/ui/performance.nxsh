@@ -1,0 +1,618 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+struct ContainerRow {
+	string id;
+	string name;
+	bool native;
+	string status;
+	string cpu;
+	string memory;
+	string memoryPercent;
+	string age;
+	float64 cpuValue;
+	float64 memoryValue;
+}
+
+/** Docker counts 100 percent per logical CPU; the program shows the share of the whole machine. **/
+fn normalizedCpu(float64 docker, float64 capacity, float64 reported) float64 {
+	float64 share = reported;
+	if capacity > 0.0 {
+		share = docker * 100.0 / capacity;
+	}
+	return clampPercent(share);
+}
+
+fn clampPercent(float64 value) float64 {
+	if value < 0.0 {
+		return 0.0;
+	}
+	if value > 100.0 {
+		return 100.0;
+	}
+	return value;
+}
+
+/** An older metrics agent sends only `cpuCoresPercent`. **/
+fn currentCpu(float64 current, float64 legacy) float64 {
+	if current == 0.0 && legacy != 0.0 {
+		return legacy;
+	}
+	return current;
+}
+
+/** Keeps the last 60 samples. **/
+fn addSample(float64[] history, float64 sample) float64[] {
+	float64[] next = float64[]{};
+	for int i = range history {
+		if len(history) - i < 60 {
+			next = append(next, history[i]);
+		}
+	}
+	return append(next, sample);
+}
+
+fn joinSamples(float64[] history) string {
+	string[] parts = string[]{};
+	for int i = range history {
+		parts = append(parts, convert::FloatToString(history[i]));
+	}
+	return strings::Join(parts, ",");
+}
+
+/** Highest first; rows with the same value keep the order of the Core (component, then name). **/
+fn sortRows(ContainerRow[] rows, string mode) ContainerRow[] {
+	if mode == "name" {
+		return rows;
+	}
+	ContainerRow[] ordered = ContainerRow[]{};
+	for int i = range rows {
+		ContainerRow item = rows[i];
+		ContainerRow[] next = ContainerRow[]{};
+		bool placed = false;
+		for int j = range ordered {
+			if !placed && rank(item, mode) > rank(ordered[j], mode) {
+				next = append(next, item);
+				placed = true;
+			}
+			next = append(next, ordered[j]);
+		}
+		if !placed {
+			next = append(next, item);
+		}
+		ordered = next;
+	}
+	return ordered;
+}
+
+fn rank(ContainerRow row, string mode) float64 {
+	if mode == "memory" {
+		return row.memoryValue;
+	}
+	return row.cpuValue;
+}
+
+/** Live utilization of the containers of this Nelvi instance. The Core measures; the window only listens. **/
+component Main() {
+	state bool ready = false;
+	state bool loading = false;
+	state bool liveSeen = false;
+	state map[string, string] t = map[string, string]{};
+	state string section = "overview";
+	state string sortMode = "cpu";
+	state float64 cpuLevel = 0.0;
+	state float64 memoryLevel = 0.0;
+	state float64[] cpuHistory = float64[]{};
+	state float64[] memoryHistory = float64[]{};
+	state ContainerRow[] rows = ContainerRow[]{};
+	state ContainerRow[] visible = ContainerRow[]{};
+	state ContainerRow[] top = ContainerRow[]{};
+	state ContainerRow[] natives = ContainerRow[]{};
+	state string statusLabel = "";
+	state string errorText = "";
+	state string cpuDisplay = "–";
+	state string cpuSummary = "–";
+	state string cpuDocker = "–";
+	state string memoryDisplay = "–";
+	state string memorySummary = "–";
+	state string runningCount = "–";
+	state string containerSummary = "–";
+	state string networkRx = "–";
+	state string networkTx = "–";
+	state string ioRead = "–";
+	state string ioWrite = "–";
+	state string hostName = "–";
+	state string hostCpu = "–";
+	state string hostMemory = "–";
+	state string dockerVersion = "–";
+	state string provider = "–";
+	state string sampled = "–";
+	state string cpuSeries = "";
+	state string memorySeries = "";
+	state string lastSample = "";
+	state string query = "";
+	state string subscriptionId = "";
+	state string sectionTitle = "";
+	state string sortItems = "";
+
+	timer after 1 {
+		HostSubscription commandSub = subscribeHost(nelvi::CommandInvoked, onCommand);
+		HostSubscription liveSub = subscribeHost(nelvi::PerformanceUpdated, onUpdate);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		t = await nelviLabels(performanceKeys());
+		statusLabel = tr("performance.status.starting");
+		sortItems = strings::Join(string[]{strings::Join(string[]{"cpu", tr("performance.sort.cpu"), "cpu"}, "|"), strings::Join(string[]{"memory", tr("performance.sort.memory"), "memory"}, "|"), strings::Join(string[]{"name", tr("performance.sort.name"), "sort"}, "|")}, "\n");
+		show("overview");
+		await nelvi::SetChrome("seamless", "244px", true);
+		await nelvi::SetCommand("performance.overview", tr("performance.overview"), "", "dashboard", tr("app.name"), "", false);
+		await nelvi::SetCommand("performance.containers", tr("performance.containers"), "", "components", tr("app.name"), "", false);
+		await nelvi::SetCommand("performance.native", tr("performance.native"), "", "components", tr("app.name"), "", false);
+		await nelvi::SetCommand("performance.system", tr("performance.system"), "", "cpu", tr("app.name"), "", false);
+		await nelvi::SetCommand("performance.refresh", tr("performance.refresh"), "", "refresh", tr("app.name"), "Ctrl+R", true);
+		ready = true;
+		await subscribe();
+	}
+
+	fn tr(string key) string {
+		return unwrap(t[key]);
+	}
+
+	fn performanceKeys() string[] {
+		return string[]{"performance.state.active", "performance.state.unknown", "performance.status.refreshing", "performance.status.starting", "performance.status.live", "performance.status.unavailable", "performance.error.unavailable", "performance.running", "performance.state.created", "performance.state.exited", "performance.state.paused", "performance.state.restarting", "performance.state.dead", "performance.state.removing", "performance.container.unknown", "performance.monitoring", "performance.overview", "performance.containers", "performance.system", "performance.live-data", "performance.refresh", "performance.status", "performance.dashboard.title", "performance.dashboard.description", "performance.cpu", "performance.memory", "performance.active-containers", "performance.network.in", "performance.network.out", "performance.network.cumulative", "performance.container-overview", "performance.container-overview.description", "performance.all-containers", "performance.containers.title", "performance.containers.description", "performance.sort.cpu", "performance.sort.memory", "performance.sort.name", "performance.search", "performance.col.container", "performance.col.status", "performance.col.cpu", "performance.col.memory", "performance.col.memory-percent", "performance.col.updated", "performance.no-containers", "performance.no-containers.description", "performance.container-details", "performance.container-details.description", "performance.disk.read", "performance.disk.write", "performance.host.title", "performance.host.description", "performance.host.name", "performance.host.cpu", "performance.host.memory", "performance.host.docker", "performance.measurement.title", "performance.measurement.description", "performance.provider", "performance.measured-at", "performance.cpu.total", "performance.memory.total", "performance.measurement.notice", "performance.notice", "performance.cpu.docker", "performance.status.stale", "performance.native", "performance.native.description", "performance.native.empty", "app.name"};
+	}
+
+	/** The Shell changed its language: show the texts in the new one. **/
+	async fn onLocale() {
+		t = await nelviLabels(performanceKeys());
+		sortItems = strings::Join(string[]{strings::Join(string[]{"cpu", tr("performance.sort.cpu"), "cpu"}, "|"), strings::Join(string[]{"memory", tr("performance.sort.memory"), "memory"}, "|"), strings::Join(string[]{"name", tr("performance.sort.name"), "sort"}, "|")}, "\n");
+		show(section);
+		await nelvi::SetCommand("performance.overview", tr("performance.overview"), "", "dashboard", tr("app.name"), "", false);
+		await nelvi::SetCommand("performance.containers", tr("performance.containers"), "", "components", tr("app.name"), "", false);
+		await nelvi::SetCommand("performance.native", tr("performance.native"), "", "components", tr("app.name"), "", false);
+		await nelvi::SetCommand("performance.system", tr("performance.system"), "", "cpu", tr("app.name"), "", false);
+		await nelvi::SetCommand("performance.refresh", tr("performance.refresh"), "", "refresh", tr("app.name"), "Ctrl+R", true);
+	}
+
+	fn show(string next) {
+		section = next;
+		sectionTitle = tr(strings::Join(string[]{"performance.", next}, ""));
+	}
+
+	fn goOverview() {
+		show("overview");
+	}
+
+	fn goContainers() {
+		show("containers");
+	}
+
+	fn goNative() {
+		show("native");
+	}
+
+	fn goSystem() {
+		show("system");
+	}
+
+	async fn onCommand(string id) {
+		if id == "performance.overview" {
+			show("overview");
+		}
+		if id == "performance.containers" {
+			show("containers");
+		}
+		if id == "performance.native" {
+			show("native");
+		}
+		if id == "performance.system" {
+			show("system");
+		}
+		if id == "performance.refresh" {
+			await load();
+		}
+	}
+
+	async fn onUpdate() {
+		if ready && !loading {
+			await load();
+		}
+	}
+
+	async fn subscribe() {
+		SubscribePerformanceResult result, error problem = await nelvi::TrySubscribePerformance();
+		if problem != nil {
+			unavailable();
+			return;
+		}
+		subscriptionId = result.subscriptionId;
+		if !(liveSeen && result.snapshot.warmingUp) {
+			await apply(result.snapshot);
+		}
+	}
+
+	async fn load() {
+		loading = true;
+		Snapshot data, error problem = await nelvi::TryPerformanceSnapshot();
+		if problem != nil {
+			unavailable();
+		}
+		if problem == nil {
+			await apply(data);
+		}
+		loading = false;
+	}
+
+	fn unavailable() {
+		statusLabel = tr("performance.status.unavailable");
+		errorText = tr("performance.error.unavailable");
+	}
+
+	async fn amount(string key, string name, string value) string {
+		return await nelvi::Translate(key, strings::Join(string[]{"{\"", name, "\":\"", value, "\"}"}, ""));
+	}
+
+	async fn percent(float64 value, int digits) string {
+		string number = await nelvi::FormatNumber(value, digits);
+		return strings::Join(string[]{number, " %"}, "");
+	}
+
+	async fn cpus(int count) string {
+		string key = "performance.cpu.many";
+		if count == 1 {
+			key = "performance.cpu.one";
+		}
+		return await amount(key, "count", convert::IntToString(count));
+	}
+
+	async fn age(int ms) string {
+		if ms < 1000 {
+			return await amount("performance.age.ms", "value", convert::IntToString(ms));
+		}
+		int digits = 0;
+		if ms < 10000 {
+			digits = 1;
+		}
+		string seconds = await nelvi::FormatNumber(float64(ms) / 1000.0, digits);
+		return await amount("performance.age.seconds", "value", seconds);
+	}
+
+	fn stateLabel(string value) string {
+		string lower = strings::ToLower(value);
+		if lower == "running" {
+			return tr("performance.state.active");
+		}
+		if lower == "created" {
+			return tr("performance.state.created");
+		}
+		if lower == "exited" {
+			return tr("performance.state.exited");
+		}
+		if lower == "paused" {
+			return tr("performance.state.paused");
+		}
+		if lower == "restarting" {
+			return tr("performance.state.restarting");
+		}
+		if lower == "dead" {
+			return tr("performance.state.dead");
+		}
+		if lower == "removing" {
+			return tr("performance.state.removing");
+		}
+		return tr("performance.state.unknown");
+	}
+
+	async fn containerRow(Container item, float64 capacity) ContainerRow {
+		string name = item.nativeAppId;
+		if name == "" {
+			name = item.component_;
+		}
+		if name == "" {
+			name = item.name;
+		}
+		if name == "" {
+			name = item.id;
+		}
+		float64 current = currentCpu(item.cpuCurrent, item.cpuCoresPercent);
+		ContainerRow row = ContainerRow{id: item.id, name: name, native: item.component_ == "native-session-installed", status: stateLabel(item.state_), cpu: "–", memory: "–", memoryPercent: "–", age: "–", cpuValue: current, memoryValue: float64(item.memoryBytes)};
+		if !item.metricsAvailable {
+			return row;
+		}
+		string cpu = await percent(normalizedCpu(current, capacity, item.cpuPercent), 2);
+		string memory = await nelvi::FormatBytes(item.memoryBytes);
+		string memoryShare = await percent(item.memoryLimitPercent, 1);
+		string sampleAge = await age(item.sampleAgeMs);
+		return ContainerRow{id: item.id, name: name, native: row.native, status: row.status, cpu: cpu, memory: memory, memoryPercent: memoryShare, age: sampleAge, cpuValue: current, memoryValue: row.memoryValue};
+	}
+
+	async fn apply(Snapshot data) {
+		bool usable = data.available && !data.warmingUp;
+		bool measured = data.metricsReady || usable;
+		Totals totals = data.totals;
+		float64 capacity = totals.cpuCapacityPercent;
+		if capacity == 0.0 && data.host.cpuCount > 0 {
+			capacity = float64(data.host.cpuCount) * 100.0;
+		}
+		float64 cores = currentCpu(totals.cpuCurrent, totals.cpuCoresPercent);
+		float64 cpuShare = normalizedCpu(cores, capacity, totals.cpuPercent);
+		int memoryCapacity = totals.memoryLimitBytes;
+		if memoryCapacity == 0 {
+			memoryCapacity = data.host.memoryBytes;
+		}
+		float64 memoryShare = totals.memoryLimitPercent;
+		if memoryShare == 0.0 && memoryCapacity > 0 {
+			memoryShare = float64(totals.memoryBytes) / float64(memoryCapacity) * 100.0;
+		}
+		if data.metricsReady {
+			liveSeen = true;
+		}
+		/** One point per measurement: the Core repeats its latest sample until it has a new one. **/
+		if data.available && data.metricsReady && !data.warmingUp && data.sampledAt != "" && data.sampledAt != lastSample {
+			lastSample = data.sampledAt;
+			cpuHistory = addSample(cpuHistory, clampPercent(cpuShare));
+			memoryHistory = addSample(memoryHistory, clampPercent(memoryShare));
+			cpuSeries = joinSamples(cpuHistory);
+			memorySeries = joinSamples(memoryHistory);
+		}
+		statusLabel = tr("performance.status.unavailable");
+		if data.available {
+			statusLabel = tr("performance.status.stale");
+			if measured {
+				statusLabel = tr("performance.status.live");
+			}
+		}
+		if data.warmingUp {
+			statusLabel = tr("performance.status.starting");
+		}
+		errorText = "";
+		if !data.warmingUp && !data.available {
+			errorText = tr("performance.error.unavailable");
+		}
+		provider = orDash(data.provider);
+		hostName = orDash(data.host.name);
+		dockerVersion = orDash(data.host.dockerVersion);
+		hostCpu = "–";
+		if data.host.cpuCount > 0 {
+			hostCpu = await cpus(data.host.cpuCount);
+		}
+		hostMemory = "–";
+		if data.host.memoryBytes > 0 {
+			hostMemory = await nelvi::FormatBytes(data.host.memoryBytes);
+		}
+		sampled = "–";
+		if data.sampledAt != "" {
+			string time = await nelvi::FormatDateTime(data.sampledAt);
+			string old = await age(data.sampleAgeMs);
+			sampled = strings::Join(string[]{time, old}, " · ");
+		}
+		string running = convert::IntToString(totals.running);
+		string total = convert::IntToString(totals.total);
+		containerSummary = await nelvi::Translate("performance.running-summary", strings::Join(string[]{"{\"running\":\"", running, "\",\"total\":\"", total, "\"}"}, ""));
+		cpuDisplay = "–";
+		cpuSummary = "–";
+		cpuDocker = "–";
+		cpuLevel = 0.0;
+		memoryDisplay = "–";
+		memoryLevel = 0.0;
+		runningCount = "–";
+		networkRx = "–";
+		networkTx = "–";
+		ioRead = "–";
+		ioWrite = "–";
+		string used = await nelvi::FormatBytes(totals.memoryBytes);
+		string limit = await nelvi::FormatBytes(memoryCapacity);
+		string share = await percent(memoryShare, 1);
+		memorySummary = strings::Join(string[]{used, " / ", limit, " · ", share}, "");
+		if usable {
+			cpuDisplay = await percent(cpuShare, 2);
+			cpuSummary = strings::Join(string[]{cpuDisplay, " / 100 %"}, "");
+			cpuLevel = cpuShare;
+			if capacity > 0.0 {
+				string busy = await percent(cores, 2);
+				string full = await percent(capacity, 2);
+				cpuDocker = strings::Join(string[]{busy, " / ", full}, "");
+				if data.host.cpuCount > 0 {
+					cpuDocker = strings::Join(string[]{cpuDocker, " (", hostCpu, ")"}, "");
+				}
+			}
+			memoryDisplay = share;
+			memoryLevel = clampPercent(memoryShare);
+			runningCount = running;
+			networkRx = await nelvi::FormatBytes(totals.networkRxBytes);
+			networkTx = await nelvi::FormatBytes(totals.networkTxBytes);
+			ioRead = await nelvi::FormatBytes(totals.blockReadBytes);
+			ioWrite = await nelvi::FormatBytes(totals.blockWriteBytes);
+		}
+		ContainerRow[] next = ContainerRow[]{};
+		ContainerRow[] onlyNative = ContainerRow[]{};
+		for int i = range data.containers {
+			ContainerRow row = await containerRow(data.containers[i], capacity);
+			next = append(next, row);
+			if row.native {
+				onlyNative = append(onlyNative, row);
+			}
+		}
+		rows = next;
+		natives = sortRows(onlyNative, sortMode);
+		ContainerRow[] busiest = sortRows(next, "cpu");
+		ContainerRow[] first = ContainerRow[]{};
+		for int i = range busiest {
+			if i < 5 {
+				first = append(first, busiest[i]);
+			}
+		}
+		top = first;
+		filterRows();
+	}
+
+	fn orDash(string value) string {
+		if value == "" {
+			return "–";
+		}
+		return value;
+	}
+
+	fn filterRows() {
+		string needle = strings::ToLower(query);
+		ContainerRow[] matching = ContainerRow[]{};
+		for int i = range rows {
+			ContainerRow row = rows[i];
+			if needle == "" || strings::Contains(strings::ToLower(row.name), needle) {
+				matching = append(matching, row);
+			}
+		}
+		visible = sortRows(matching, sortMode);
+	}
+
+	fn search(string value) {
+		query = value;
+		filterRows();
+	}
+
+	fn order(string mode) {
+		sortMode = mode;
+		natives = sortRows(natives, mode);
+		filterRows();
+	}
+
+	viewnml {
+		<page layout="desktop" chrome="seamless" title="" description="" icon="">
+			<if when={ready}>
+				<splitView variant="desktop" sidebarWidth="244px">
+					<pane role="sidebar" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<section title={unwrap(t["performance.monitoring"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<SideItem label={unwrap(t["performance.overview"])} icon="dashboard" active={section == "overview"} on:click={goOverview} />
+								<SideItem label={unwrap(t["performance.containers"])} icon="components" active={section == "containers"} on:click={goContainers} />
+								<SideItem label={unwrap(t["performance.native"])} icon="components" active={section == "native"} on:click={goNative} />
+								<SideItem label={unwrap(t["performance.system"])} icon="cpu" active={section == "system"} on:click={goSystem} />
+							</stack>
+						</section>
+						<section title={unwrap(t["performance.live-data"])} description="" icon="" variant="sidebar-meta">
+							<propertyList variant="rows">
+								<property label={unwrap(t["performance.status"])} value={statusLabel} tone="default" />
+								<property label={unwrap(t["performance.containers"])} value={containerSummary} tone="default" />
+							</propertyList>
+						</section>
+					</pane>
+					<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<toolbar align="between" variant="desktop">
+							<stack direction="row" gap="10" variant="">
+								<text value={sectionTitle} tone="default" />
+							</stack>
+							<stack direction="row" gap="8" variant="">
+								<text value={statusLabel} tone="muted" />
+								<IconBtn label={unwrap(t["performance.refresh"])} icon="refresh" disabled={loading} on:click={load} />
+							</stack>
+						</toolbar>
+						<stack direction="column" gap="16" variant="metrics-dashboard">
+							<Notice text={errorText} tone="warning" />
+							<if when={section == "overview"}>
+								<Banner title={unwrap(t["performance.dashboard.title"])} description={unwrap(t["performance.dashboard.description"])} icon="dashboard" />
+								<stack direction="row" gap="12" variant="">
+									<metricCard label={unwrap(t["performance.cpu"])} value={cpuDisplay} detail={cpuSummary} icon="cpu" progress={cpuLevel} series={cpuSeries} compact={false} />
+									<metricCard label={unwrap(t["performance.memory"])} value={memoryDisplay} detail={memorySummary} icon="memory" progress={memoryLevel} series={memorySeries} compact={false} />
+								</stack>
+								<stack direction="row" gap="12" variant="">
+									<metricCard label={unwrap(t["performance.active-containers"])} value={runningCount} detail={containerSummary} icon="components" progress={0.0} series={""} compact={true} />
+									<metricCard label={unwrap(t["performance.network.in"])} value={networkRx} detail={unwrap(t["performance.network.cumulative"])} icon="network" progress={0.0} series={""} compact={true} />
+									<metricCard label={unwrap(t["performance.network.out"])} value={networkTx} detail={unwrap(t["performance.network.cumulative"])} icon="network" progress={0.0} series={""} compact={true} />
+								</stack>
+								<section title={unwrap(t["performance.container-overview"])} description={unwrap(t["performance.container-overview.description"])} icon="" variant="group">
+									<if when={len(top) == 0}>
+										<empty title={unwrap(t["performance.no-containers"])} description={unwrap(t["performance.no-containers.description"])} icon="components" />
+									</if>
+									<list variant="records">
+										<for each={top} as="row" key={row.id}>
+											<record primary={row.name} icon="file">
+												<property label={unwrap(t["performance.col.status"])} value={row.status} tone="default" />
+												<property label={unwrap(t["performance.col.cpu"])} value={row.cpu} tone="default" />
+												<property label={unwrap(t["performance.col.memory"])} value={row.memory} tone="default" />
+
+											</record>
+										</for>
+									</list>
+									<stack direction="row" gap="8" variant="">
+										<Btn label={unwrap(t["performance.all-containers"])} icon="components" tone="default" busy={false} disabled={false} on:click={goContainers} />
+									</stack>
+								</section>
+							</if>
+							<if when={section == "containers"}>
+								<section title={unwrap(t["performance.containers.title"])} description={unwrap(t["performance.containers.description"])} icon="" variant="group">
+									<stack direction="row" gap="8" variant="">
+										<searchField value={query} placeholder={unwrap(t["performance.search"])} variant="" on:change={search} />
+										<tabs items={sortItems} selected={sortMode} layout="bar" on:change={order} />
+									</stack>
+									<if when={len(visible) == 0}>
+										<empty title={unwrap(t["performance.no-containers"])} description={unwrap(t["performance.no-containers.description"])} icon="components" />
+									</if>
+									<list variant="records">
+										<for each={visible} as="row" key={row.id}>
+											<record primary={row.name} icon="file">
+												<property label={unwrap(t["performance.col.status"])} value={row.status} tone="default" />
+												<property label={unwrap(t["performance.col.cpu"])} value={row.cpu} tone="default" />
+												<property label={unwrap(t["performance.col.memory"])} value={row.memory} tone="default" />
+												<property label={unwrap(t["performance.col.memory-percent"])} value={row.memoryPercent} tone="default" /><property label={unwrap(t["performance.col.updated"])} value={row.age} tone="default" />
+											</record>
+										</for>
+									</list>
+								</section>
+								<section title={unwrap(t["performance.container-details"])} description={unwrap(t["performance.container-details.description"])} icon="" variant="group">
+									<propertyList variant="rows">
+										<property label={unwrap(t["performance.network.in"])} value={networkRx} tone="default" />
+										<property label={unwrap(t["performance.network.out"])} value={networkTx} tone="default" />
+										<property label={unwrap(t["performance.disk.read"])} value={ioRead} tone="default" />
+										<property label={unwrap(t["performance.disk.write"])} value={ioWrite} tone="default" />
+									</propertyList>
+								</section>
+							</if>
+							<if when={section == "native"}>
+								<section title={unwrap(t["performance.native"])} description={unwrap(t["performance.native.description"])} icon="" variant="group">
+									<if when={len(natives) == 0}>
+										<empty title={unwrap(t["performance.native.empty"])} description={""} icon="components" />
+									</if>
+									<list variant="records">
+										<for each={natives} as="row" key={row.id}>
+											<record primary={row.name} icon="file">
+												<property label={unwrap(t["performance.col.status"])} value={row.status} tone="default" />
+												<property label={unwrap(t["performance.col.cpu"])} value={row.cpu} tone="default" />
+												<property label={unwrap(t["performance.col.memory"])} value={row.memory} tone="default" />
+												<property label={unwrap(t["performance.col.memory-percent"])} value={row.memoryPercent} tone="default" /><property label={unwrap(t["performance.col.updated"])} value={row.age} tone="default" />
+											</record>
+										</for>
+									</list>
+								</section>
+							</if>
+							<if when={section == "system"}>
+								<section title={unwrap(t["performance.host.title"])} description={unwrap(t["performance.host.description"])} icon="" variant="group">
+									<propertyList variant="rows">
+										<property label={unwrap(t["performance.host.name"])} value={hostName} tone="default" />
+										<property label={unwrap(t["performance.host.cpu"])} value={hostCpu} tone="default" />
+										<property label={unwrap(t["performance.host.memory"])} value={hostMemory} tone="default" />
+										<property label={unwrap(t["performance.host.docker"])} value={dockerVersion} tone="default" />
+									</propertyList>
+								</section>
+								<section title={unwrap(t["performance.measurement.title"])} description={unwrap(t["performance.measurement.description"])} icon="" variant="group">
+									<propertyList variant="rows">
+										<property label={unwrap(t["performance.status"])} value={statusLabel} tone="default" />
+										<property label={unwrap(t["performance.provider"])} value={provider} tone="default" />
+										<property label={unwrap(t["performance.measured-at"])} value={sampled} tone="default" />
+										<property label={unwrap(t["performance.cpu.total"])} value={cpuSummary} tone="default" />
+										<property label={unwrap(t["performance.cpu.docker"])} value={cpuDocker} tone="default" />
+										<property label={unwrap(t["performance.memory.total"])} value={memorySummary} tone="default" />
+									</propertyList>
+								</section>
+								<Notice text={unwrap(t["performance.measurement.notice"])} tone="info" />
+							</if>
+						</stack>
+						<section title="" description="" icon="" variant="statusbar">
+							<text value={sectionTitle} tone="muted" />
+							<text value={sampled} tone="muted" />
+						</section>
+					</pane>
+				</splitView>
+			</if>
+		</page>
+	}
+}

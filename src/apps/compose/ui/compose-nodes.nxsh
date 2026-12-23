@@ -1,0 +1,755 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+@use regex "std/regex"
+
+/**
+	The page as a list of nodes in reading order. A node and everything inside it is one contiguous part;
+	`depth` says how deep a node lies. The functions here never change what they are given: Nexa copies values.
+	A `problem` is a text key; an empty one means success.
+**/
+
+/** Changed nodes together with the element that is selected afterwards. **/
+struct NodeEdit {
+	ComposeNode[] nodes;
+	int selected;
+	string problem;
+}
+
+/** A changed page together with the element that is selected afterwards. **/
+struct PageEdit {
+	ComposeDocument document;
+	int selected;
+	string problem;
+}
+
+fn fuse(string a, string b) string {
+	return strings::Join(string[]{a, b}, "");
+}
+
+fn cut(string value, int from, int to) string {
+	string part, error problem = strings::Slice(value, from, to);
+	return part;
+}
+
+fn matches(string pattern, string value) bool {
+	bool found, error problem = regex::Match(pattern, value);
+	return problem == nil && found;
+}
+
+/** One line of text without control characters. **/
+fn plainText(string value, int limit) bool {
+	return value != "" && strings::Len(value) <= limit && !matches("[\\x00-\\x1f\\x7f]", value);
+}
+
+fn validColor(string value) bool {
+	return matches("^#[0-9a-fA-F]{6}$", value);
+}
+
+fn validPagePath(string path) bool {
+	return path == "/" || strings::Len(path) <= 200 && matches("^/[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$", path);
+}
+
+fn validLink(string href) bool {
+	if strings::StartsWith(href, "/") {
+		return validPagePath(href);
+	}
+	return strings::Len(href) <= 2048 && matches("^https://[^/?#@\\s\\\\]*[^/?#@\\s\\\\.]([/?][^#\\s\\\\]*)?$", href);
+}
+
+/** Only public hosts: a page must not make the browser of a visitor call an internal address. **/
+fn validImageUrl(string url) bool {
+	if !validLink(url) || !strings::StartsWith(url, "https://") {
+		return false;
+	}
+	string host = strings::ToLower(strings::Split(strings::Split(strings::Split(cut(url, 8, strings::Len(url)), "/")[0], "?")[0], ":")[0]);
+	return strings::Contains(host, ".") && !matches("(^|\\.)(localhost|local|internal)$|^[0-9.]+$", host);
+}
+
+/** Names of page values and actions. **/
+fn validName(string name) bool {
+	return matches("^[a-z][a-zA-Z0-9_-]{0,31}$", name) && name != "constructor" && name != "prototype" && name != "toString" && name != "valueOf";
+}
+
+/** Names of record fields in the Core. **/
+fn validFieldKey(string key) bool {
+	return matches("^[A-Za-z][A-Za-z0-9_]{0,63}$", key) && key != "constructor" && key != "prototype" && key != "visitorOwnerId" && key != "visitorAppId";
+}
+
+fn validTypeId(string id) bool {
+	return strings::Len(id) >= 3 && strings::Len(id) <= 160 && matches("^[a-z][a-z0-9]*([.-][a-z0-9]+)*$", id);
+}
+
+fn blankNode(string kind, string template) ComposeNode {
+	return ComposeNode{depth: 0, type_: kind, template: template, text: "", label: "", href: "", level: 0, action: "", stateKey: "", inputKind: "", placeholder: "", required: false, visibleWhen: "", src: "", alt: "", fit: "", aspect: "", caption: "", tone: "", width: "", gap: "", collapse: "", columns: 0, appId: "", display: "", guestAllowed: false, visitorRegistrationAllowed: none(bool), visitorEntry: "", fragment: "", overrides: map[string, string]{}, submissionForm: none(ComposeSubmissionForm), publicCollection: none(ComposePublicCollection), interaction: none(ComposeInteraction), entityForm: none(ComposeEntityForm), entityCollection: none(ComposeEntityCollection)};
+}
+
+fn emptyDocument() ComposeDocument {
+	return ComposeDocument{nodes: ComposeNode[]{}, state_: ComposeStateEntry[]{}, steps: ComposeActionStep[]{}};
+}
+
+fn headingNode(int depth, string template, int level, string text) ComposeNode {
+	ComposeNode node = blankNode("heading", template);
+	node.depth = depth;
+	node.level = level;
+	node.text = text;
+	return node;
+}
+
+fn textNode(int depth, string template, string text) ComposeNode {
+	ComposeNode node = blankNode("text", template);
+	node.depth = depth;
+	node.text = text;
+	return node;
+}
+
+fn sectionNode(int depth) ComposeNode {
+	ComposeNode node = blankNode("section", "section.default");
+	node.depth = depth;
+	return node;
+}
+
+fn contactForm(map[string, string] t) ComposeNode {
+	ComposeNode node = blankNode("submission-form", "submission-form.core");
+	node.submissionForm = some(ComposeSubmissionForm{kind: "contact", title: say(t, "Get in touch"), submitLabel: say(t, "Send"), fields: ComposeFormField[]{ComposeFormField{key: "name", label: say(t, "Name"), kind: "text", required: true}, ComposeFormField{key: "email", label: say(t, "Email"), kind: "email", required: true}, ComposeFormField{key: "message", label: say(t, "Message"), kind: "textarea", required: true}}});
+	return node;
+}
+
+/** A new element with everything inside it, at depth 0. `insert` names the entries of the insert menu. **/
+fn newNodes(map[string, string] t, string insert) ComposeNode[] {
+	switch insert {
+		case "section":
+		return ComposeNode[]{sectionNode(0)};
+		case "layout.stack":
+		ComposeNode stack = blankNode("layout", "layout.stack");
+		stack.gap = "normal";
+		return ComposeNode[]{stack, sectionNode(1)};
+		case "layout.grid":
+		ComposeNode grid = blankNode("layout", "layout.grid");
+		grid.gap = "normal";
+		grid.columns = 2;
+		return ComposeNode[]{grid, sectionNode(1), sectionNode(1)};
+		case "card":
+		return ComposeNode[]{blankNode("card", "card.default"), headingNode(1, "heading.section", 3, say(t, "New card")), textNode(1, "text.body", say(t, "Description of the card"))};
+		case "container":
+		return ComposeNode[]{blankNode("container", "container.default"), textNode(1, "text.body", say(t, "Content of the container"))};
+		case "heading":
+		return ComposeNode[]{headingNode(0, "heading.section", 2, say(t, "New heading"))};
+		case "text":
+		return ComposeNode[]{textNode(0, "text.body", say(t, "New text"))};
+		case "button":
+		ComposeNode button = blankNode("button", "button.primary");
+		button.label = say(t, "Learn more");
+		button.href = "/";
+		return ComposeNode[]{button};
+		case "link":
+		ComposeNode link = blankNode("link", "link.default");
+		link.label = say(t, "Learn more");
+		link.href = "/";
+		return ComposeNode[]{link};
+		case "divider":
+		return ComposeNode[]{blankNode("divider", "divider.default")};
+		case "navigation":
+		return ComposeNode[]{blankNode("navigation", "navigation.default")};
+		case "interactive":
+		ComposeNode tabs = blankNode("interactive", "interactive.default");
+		tabs.interaction = some(ComposeInteraction{kind: "tabs", items: ComposeInteractionItem[]{ComposeInteractionItem{label: say(t, "First entry"), text: say(t, "Content of the first entry")}, ComposeInteractionItem{label: say(t, "Second entry"), text: say(t, "Content of the second entry")}}});
+		return ComposeNode[]{tabs};
+		case "submission-form":
+		return ComposeNode[]{contactForm(t)};
+		default:
+		return ComposeNode[]{};
+	}
+}
+
+fn imageNode(ComposeMediaAsset asset) ComposeNode {
+	ComposeNode node = blankNode("image", "image.default");
+	node.src = asset.url;
+	node.alt = asset.alt;
+	node.fit = "cover";
+	node.aspect = "wide";
+	return node;
+}
+
+fn appNode(string appId, bool wholePage) ComposeNode {
+	ComposeNode node = blankNode("app", "app.inline");
+	node.display = "inline";
+	if wholePage {
+		node.template = "app.page";
+		node.display = "page";
+	}
+	node.appId = appId;
+	return node;
+}
+
+/** The position behind the last node inside `index`. **/
+fn nodeEnd(ComposeNode[] nodes, int index) int {
+	int end = index + 1;
+	for end < len(nodes) && nodes[end].depth > nodes[index].depth {
+		end++;
+	}
+	return end;
+}
+
+/** The node that contains `index`, or -1 at the top level. **/
+fn nodeParent(ComposeNode[] nodes, int index) int {
+	int at = index - 1;
+	for at >= 0 && nodes[at].depth >= nodes[index].depth {
+		at--;
+	}
+	return at;
+}
+
+fn childCount(ComposeNode[] nodes, int index) int {
+	int count = 0;
+	for int i = index + 1; i < nodeEnd(nodes, index); i++ {
+		if nodes[i].depth == nodes[index].depth + 1 {
+			count++;
+		}
+	}
+	return count;
+}
+
+/** Whether elements can be placed into this node. The columns of a grid are fixed; their content goes into the sections. **/
+fn holdsNodes(ComposeNode node) bool {
+	return node.type_ == "section" || node.type_ == "card" || node.type_ == "container" || node.type_ == "form" || node.type_ == "layout" && node.template != "layout.grid";
+}
+
+fn isGridColumn(ComposeNode[] nodes, int index) bool {
+	int parent = nodeParent(nodes, index);
+	return parent >= 0 && nodes[parent].template == "layout.grid";
+}
+
+fn insideForm(ComposeNode[] nodes, int index) bool {
+	int at = index;
+	for at >= 0 {
+		if nodes[at].type_ == "form" {
+			return true;
+		}
+		at = nodeParent(nodes, at);
+	}
+	return false;
+}
+
+fn partOf(ComposeNode[] nodes, int from, int to) ComposeNode[] {
+	ComposeNode[] part = ComposeNode[]{};
+	for int i = from; i < to; i++ {
+		part = append(part, nodes[i]);
+	}
+	return part;
+}
+
+/** Puts `part` before `at`, its first node at `depth`. **/
+fn spliceNodes(ComposeNode[] nodes, int at, ComposeNode[] part, int depth) ComposeNode[] {
+	ComposeNode[] next = partOf(nodes, 0, at);
+	int shift = depth;
+	if len(part) > 0 {
+		shift = depth - part[0].depth;
+	}
+	for int i = range part {
+		ComposeNode node = part[i];
+		node.depth = node.depth + shift;
+		next = append(next, node);
+	}
+	return append(next, partOf(nodes, at, len(nodes))...);
+}
+
+fn withoutNodes(ComposeNode[] nodes, int index) ComposeNode[] {
+	return append(partOf(nodes, 0, index), partOf(nodes, nodeEnd(nodes, index), len(nodes))...);
+}
+
+/** The structure rules of a page, as the Core checks them. **/
+fn structureProblem(ComposeNode[] nodes) string {
+	int roots = 0;
+	for int i = range nodes {
+		ComposeNode node = nodes[i];
+		if node.depth > 8 {
+			return "Elements can be nested at most 8 levels deep.";
+		}
+		if node.depth == 0 {
+			roots++;
+		}
+		int parent = nodeParent(nodes, i);
+		if node.type_ == "input" && !insideForm(nodes, i) {
+			return "Input fields belong into a local form.";
+		}
+		if node.type_ == "form" && parent >= 0 && insideForm(nodes, parent) {
+			return "A form cannot contain another form.";
+		}
+		if node.display == "page" && len(nodes) != 1 {
+			return "An app that fills the whole page must be the only element.";
+		}
+		int children = childCount(nodes, i);
+		if node.type_ == "layout" && (children < 1 || children > 4) {
+			return "A layout holds one to four elements.";
+		}
+		if node.template == "layout.grid" && children != node.columns {
+			return "The columns of a grid are fixed. Place elements into its sections.";
+		}
+		if node.type_ == "form" && (children < 1 || children > 8) {
+			return "A local form holds one to eight elements.";
+		}
+	}
+	if roots > 96 || len(nodes) > 384 {
+		return "The page has too many elements.";
+	}
+	return "";
+}
+
+fn failedEdit(ComposeNode[] nodes, int selected, string problem) NodeEdit {
+	return NodeEdit{nodes: nodes, selected: selected, problem: problem};
+}
+
+fn checkedEdit(ComposeNode[] before, int selected, ComposeNode[] next, int nextSelected) NodeEdit {
+	string problem = structureProblem(next);
+	if problem != "" {
+		return failedEdit(before, selected, problem);
+	}
+	return NodeEdit{nodes: next, selected: nextSelected, problem: ""};
+}
+
+/** Adds elements inside the selected container, else behind the selected element, else at the end of the page. **/
+fn insertNodes(ComposeNode[] nodes, int selected, ComposeNode[] part, string place) NodeEdit {
+	int at = len(nodes);
+	int depth = 0;
+	if selected >= 0 && place != "end" {
+		if (place == "inside" || place == "") && holdsNodes(nodes[selected]) {
+			at = nodeEnd(nodes, selected);
+			depth = nodes[selected].depth + 1;
+		} else {
+			if place == "inside" {
+				return failedEdit(nodes, selected, "Only sections, cards, containers, forms and stacks can hold other elements.");
+			}
+			if isGridColumn(nodes, selected) {
+				return failedEdit(nodes, selected, "The columns of a grid are fixed. Place elements into its sections.");
+			}
+			at = nodeEnd(nodes, selected);
+			depth = nodes[selected].depth;
+		}
+	}
+	return checkedEdit(nodes, selected, spliceNodes(nodes, at, part, depth), at);
+}
+
+fn removeNodes(ComposeNode[] nodes, int index) NodeEdit {
+	if isGridColumn(nodes, index) {
+		return failedEdit(nodes, index, "A column cannot be removed on its own. Change the number of columns instead.");
+	}
+	ComposeNode[] next = withoutNodes(nodes, index);
+	int selected = nodeParent(nodes, index);
+	if index < len(next) && next[index].depth == nodes[index].depth {
+		selected = index;
+	}
+	return checkedEdit(nodes, index, next, selected);
+}
+
+/** Exchanges an element with the one above or below it on the same level. **/
+fn nudgeNodes(ComposeNode[] nodes, int index, string direction) NodeEdit {
+	int end = nodeEnd(nodes, index);
+	int depth = nodes[index].depth;
+	if direction == "up" {
+		int before = index - 1;
+		for before >= 0 && nodes[before].depth > depth {
+			before--;
+		}
+		if before < 0 || nodes[before].depth != depth {
+			return failedEdit(nodes, index, "");
+		}
+		ComposeNode[] part = partOf(nodes, index, end);
+		return checkedEdit(nodes, index, spliceNodes(withoutNodes(nodes, index), before, part, depth), before);
+	}
+	if end >= len(nodes) || nodes[end].depth != depth {
+		return failedEdit(nodes, index, "");
+	}
+	int length = nodeEnd(nodes, end) - end;
+	ComposeNode[] moved = partOf(nodes, index, end);
+	return checkedEdit(nodes, index, spliceNodes(withoutNodes(nodes, index), index + length, moved, depth), index + length);
+}
+
+/** Moves an element before another one or to the end of a container. **/
+fn moveNodes(ComposeNode[] nodes, int source, int target, string placement) NodeEdit {
+	int end = nodeEnd(nodes, source);
+	if target >= source && target < end {
+		return failedEdit(nodes, source, "");
+	}
+	if isGridColumn(nodes, source) || placement == "before" && isGridColumn(nodes, target) {
+		return failedEdit(nodes, source, "The columns of a grid are fixed. Place elements into its sections.");
+	}
+	if placement == "inside" && !holdsNodes(nodes[target]) {
+		return failedEdit(nodes, source, "Only sections, cards, containers, forms and stacks can hold other elements.");
+	}
+	int at = target;
+	int depth = nodes[target].depth;
+	if placement == "inside" {
+		at = nodeEnd(nodes, target);
+		depth = depth + 1;
+	}
+	if at > source {
+		at = at - (end - source);
+	}
+	ComposeNode[] part = partOf(nodes, source, end);
+	return checkedEdit(nodes, source, spliceNodes(withoutNodes(nodes, source), at, part, depth), at);
+}
+
+/** Two or three columns. Content of a removed column moves into the last remaining one. **/
+fn resizeGrid(ComposeNode[] nodes, int index, int columns) ComposeNode[] {
+	ComposeNode[] next = nodes;
+	next[index].columns = columns;
+	int depth = nodes[index].depth + 1;
+	for childCount(next, index) < columns {
+		next = spliceNodes(next, nodeEnd(next, index), ComposeNode[]{sectionNode(0)}, depth);
+	}
+	for childCount(next, index) > columns {
+		int last = nodeEnd(next, index) - 1;
+		for next[last].depth > depth {
+			last--;
+		}
+		ComposeNode[] content = partOf(next, last + 1, nodeEnd(next, last));
+		if next[last].type_ != "section" {
+			content = partOf(next, last, nodeEnd(next, last));
+			for int i = range content {
+				content[i].depth = content[i].depth + 1;
+			}
+		}
+		next = append(append(partOf(next, 0, last), content...), partOf(next, nodeEnd(next, last), len(next))...);
+	}
+	return next;
+}
+
+fn stateIndex(ComposeStateEntry[] values, string key) int {
+	for int i = range values {
+		if values[i].key == key {
+			return i;
+		}
+	}
+	return -1;
+}
+
+fn hasAction(ComposeActionStep[] steps, string action) bool {
+	for int i = range steps {
+		if steps[i].action == action {
+			return true;
+		}
+	}
+	return false;
+}
+
+/** A local form with its own page values: it confirms on the page and sends nothing. **/
+fn insertLocalForm(map[string, string] t, ComposeDocument document, int selected, string place) PageEdit {
+	int n = 1;
+	string number = "1";
+	for stateIndex(document.state_, fuse("formEmail", number)) >= 0 || stateIndex(document.state_, fuse("formDone", number)) >= 0 || hasAction(document.steps, fuse("formComplete", number)) {
+		n++;
+		number = convert::IntToString(n);
+	}
+	ComposeNode form = blankNode("form", "form.local");
+	form.label = say(t, "Confirm");
+	form.action = fuse("formComplete", number);
+	ComposeNode email = blankNode("input", "input.default");
+	email.depth = 1;
+	email.label = say(t, "Email");
+	email.stateKey = fuse("formEmail", number);
+	email.inputKind = "email";
+	email.required = true;
+	ComposeNode done = textNode(1, "text.muted", say(t, "Your entry was processed on this page. No message was sent."));
+	done.visibleWhen = fuse("formDone", number);
+	NodeEdit edit = insertNodes(document.nodes, selected, ComposeNode[]{form, email, done}, place);
+	if edit.problem != "" {
+		return PageEdit{document: document, selected: selected, problem: edit.problem};
+	}
+	ComposeDocument next = document;
+	next.nodes = edit.nodes;
+	next.state_ = append(append(next.state_, ComposeStateEntry{key: email.stateKey, kind: "string", value: ""}), ComposeStateEntry{key: done.visibleWhen, kind: "boolean", value: "false"});
+	next.steps = append(next.steps, ComposeActionStep{action: form.action, operation: "set", key: done.visibleWhen, value: "true"});
+	return PageEdit{document: next, selected: edit.selected, problem: ""};
+}
+
+/** An input field with a page value of its own. **/
+fn insertInput(map[string, string] t, ComposeDocument document, int selected, string place) PageEdit {
+	int n = 1;
+	for stateIndex(document.state_, fuse("formField", convert::IntToString(n))) >= 0 {
+		n++;
+	}
+	ComposeNode input = blankNode("input", "input.default");
+	input.label = say(t, "Input");
+	input.inputKind = "text";
+	input.stateKey = fuse("formField", convert::IntToString(n));
+	NodeEdit edit = insertNodes(document.nodes, selected, ComposeNode[]{input}, place);
+	if edit.problem != "" {
+		return PageEdit{document: document, selected: selected, problem: edit.problem};
+	}
+	ComposeDocument next = document;
+	next.nodes = edit.nodes;
+	next.state_ = append(next.state_, ComposeStateEntry{key: input.stateKey, kind: "string", value: ""});
+	return PageEdit{document: next, selected: edit.selected, problem: ""};
+}
+
+/** `logicProblem` of a whole page: limits and bindings that no longer have a target. **/
+fn logicProblem(ComposeDocument document) string {
+	if len(document.state_) > 32 {
+		return "A page holds at most 32 values.";
+	}
+	if len(document.steps) > 64 {
+		return "A page holds at most 64 action steps.";
+	}
+	return "";
+}
+
+fn valueUsed(ComposeDocument document, string key) bool {
+	for int i = range document.nodes {
+		if document.nodes[i].stateKey == key || document.nodes[i].visibleWhen == key {
+			return true;
+		}
+	}
+	for int i = range document.steps {
+		if document.steps[i].key == key {
+			return true;
+		}
+	}
+	return false;
+}
+
+fn actionUsed(ComposeDocument document, string action) bool {
+	for int i = range document.nodes {
+		if document.nodes[i].action == action {
+			return true;
+		}
+	}
+	return false;
+}
+
+fn fragmentIndex(ComposeFragment[] fragments, string id) int {
+	for int i = range fragments {
+		if fragments[i].id == id {
+			return i;
+		}
+	}
+	return -1;
+}
+
+/** Whether a part of a page can become a building block: a section or layout without apps, navigation, actions or links to other blocks. **/
+fn fragmentProblem(ComposeNode[] part) string {
+	string rule = "Choose a section or layout without apps, navigation, forms, page values or linked building blocks.";
+	if len(part) == 0 || part[0].type_ != "section" && part[0].type_ != "layout" {
+		return rule;
+	}
+	if len(part) > 32 {
+		return "A building block holds at most 32 elements.";
+	}
+	for int i = range part {
+		ComposeNode node = part[i];
+		if node.depth - part[0].depth > 3 {
+			return "A building block is at most 4 levels deep.";
+		}
+		if node.type_ == "app" || node.type_ == "navigation" || node.type_ == "fragment" || node.type_ == "form" || node.type_ == "input" || node.action != "" || node.stateKey != "" || node.visibleWhen != "" {
+			return rule;
+		}
+	}
+	return "";
+}
+
+/** The position of `0.1.2`-style child numbers below the root of a building block, or -1. **/
+fn childAt(ComposeNode[] part, string[] numbers) int {
+	int at = 0;
+	for int n = range numbers {
+		int wanted, error problem = convert::ParseInt(numbers[n]);
+		if problem != nil || wanted >= childCount(part, at) {
+			return -1;
+		}
+		int child = at + 1;
+		for int i = 0; i < wanted; i++ {
+			child = nodeEnd(part, child);
+		}
+		at = child;
+	}
+	return at;
+}
+
+/** A linked building block as ordinary, editable elements, with the texts of this place filled in. **/
+fn detachFragment(ComposeNode[] nodes, int index, ComposeFragment[] fragments) NodeEdit {
+	int found = fragmentIndex(fragments, nodes[index].fragment);
+	if found < 0 {
+		return failedEdit(nodes, index, "The linked building block is no longer available.");
+	}
+	ComposeNode[] part = fragments[found].nodes;
+	for string field, string value = range nodes[index].overrides {
+		string[] numbers = strings::Split(field, ".");
+		string name = numbers[len(numbers) - 1];
+		int at = childAt(part, slice(numbers, 0, len(numbers) - 1));
+		if at < 0 {
+			return failedEdit(nodes, index, "A text of this place no longer exists in the building block.");
+		}
+		if name == "text" {
+			part[at].text = value;
+		}
+		if name == "label" {
+			part[at].label = value;
+		}
+		if name == "href" {
+			part[at].href = value;
+		}
+	}
+	return checkedEdit(nodes, index, spliceNodes(withoutNodes(nodes, index), index, part, nodes[index].depth), index);
+}
+
+fn fragmentNode(string id) ComposeNode {
+	ComposeNode node = blankNode("fragment", "");
+	node.fragment = id;
+	return node;
+}
+
+/** The start content of a new page. **/
+fn quickPage(map[string, string] t, string title, string content) ComposeDocument {
+	ComposeDocument document = emptyDocument();
+	document.nodes = ComposeNode[]{sectionNode(0), headingNode(1, "heading.hero", 1, title)};
+	if content == "text" {
+		document.nodes = append(document.nodes, textNode(1, "text.body", say(t, "Start here with your text.")));
+	}
+	if content == "contact" {
+		ComposeNode form = contactForm(t);
+		form.depth = 1;
+		document.nodes = append(append(document.nodes, textNode(1, "text.body", say(t, "Send us a message."))), form);
+	}
+	return document;
+}
+
+/** The home page first, then a free path from the title. **/
+fn quickPath(string title, ComposePage[] pages) string {
+	string[] used = string[]{};
+	for int i = range pages {
+		used = append(used, pages[i].path);
+	}
+	if !contains(used, "/") {
+		return "/";
+	}
+	string slug = "";
+	string[] letters = nelviCharacters(nelviPlain(title));
+	for int i = range letters {
+		if matches("[a-z0-9]", letters[i]) {
+			slug = fuse(slug, letters[i]);
+		} else {
+			if slug != "" && !strings::EndsWith(slug, "-") {
+				slug = fuse(slug, "-");
+			}
+		}
+	}
+	if strings::Len(slug) > 60 {
+		slug = cut(slug, 0, 60);
+	}
+	if strings::EndsWith(slug, "-") {
+		slug = cut(slug, 0, strings::Len(slug) - 1);
+	}
+	if slug == "" {
+		slug = "page";
+	}
+	string path = fuse("/", slug);
+	int n = 1;
+	for contains(used, path) {
+		n++;
+		path = strings::Join(string[]{"/", slug, "-", convert::IntToString(n)}, "");
+	}
+	return path;
+}
+
+fn contains(string[] list, string value) bool {
+	for int i = range list {
+		if list[i] == value {
+			return true;
+		}
+	}
+	return false;
+}
+
+/** `text` for the editor's lists: what an element shows, else what it is. **/
+fn nodeSummary(ComposeNode node) string {
+	string text = node.text;
+	if text == "" {
+		text = node.label;
+	}
+	if text == "" {
+		text = node.alt;
+	}
+	if text == "" && isSome(node.submissionForm) {
+		text = unwrap(node.submissionForm).title;
+	}
+	if text == "" && isSome(node.publicCollection) {
+		text = unwrap(node.publicCollection).title;
+	}
+	if text == "" {
+		text = node.fragment;
+	}
+	if text == "" {
+		text = node.appId;
+	}
+	text = strings::ReplaceAll(text, "\n", " ");
+	if strings::Len(text) > 60 {
+		return fuse(cut(text, 0, 60), "…");
+	}
+	return text;
+}
+
+fn typeLabel(map[string, string] t, ComposeNode node) string {
+	switch node.type_ {
+		case "section":
+		return say(t, "Section");
+		case "card":
+		return say(t, "Card");
+		case "container":
+		return say(t, "Container");
+		case "heading":
+		return say(t, "Heading");
+		case "text":
+		return say(t, "Text");
+		case "button":
+		return say(t, "Button");
+		case "link":
+		return say(t, "Link");
+		case "image":
+		return say(t, "Image");
+		case "divider":
+		return say(t, "Divider");
+		case "navigation":
+		return say(t, "Navigation");
+		case "app":
+		return say(t, "App");
+		case "form":
+		return say(t, "Local form");
+		case "input":
+		return say(t, "Input field");
+		case "interactive":
+		return say(t, "Interaction");
+		case "submission-form":
+		return say(t, "Form");
+		case "public-collection":
+		return say(t, "Public collection");
+		case "fragment":
+		return say(t, "Building block");
+		default:
+		if node.template == "layout.grid" {
+			return say(t, "Columns");
+		}
+		return say(t, "Stack");
+	}
+}
+
+fn typeIcon(string kind) string {
+	switch kind {
+		case "image":
+		return "image";
+		case "app":
+		return "apps";
+		case "navigation", "link":
+		return "globe";
+		case "section", "container", "card", "layout":
+		return "grid";
+		case "fragment":
+		return "components";
+		default:
+		return "fileDocument";
+	}
+}
+
+/** The translation of a text key; a text of the Core that has none stays as it is. **/
+fn say(map[string, string] t, string key) string {
+	?string found = t[key];
+	return unwrapOr(found, key);
+}

@@ -1,0 +1,89 @@
+{
+  "document": {
+    "Format": "nelvi.service",
+    "FormatVersion": 1,
+    "ID": "com.example.mail.sync",
+    "Version": "1.0.0",
+    "Metadata": {
+      "Name": "Example Mail Sync",
+      "Description": "Backend-only user-scoped NAR service demonstrating RC2.6 lifecycle, timers and host bridge data.",
+      "Publisher": "Nelvi Example",
+      "IconResource": ""
+    },
+    "Permissions": [
+      "nelvi.network.request",
+      "nelvi.notifications.create"
+    ],
+    "Resources": null,
+    "App": null,
+    "Service": {
+      "execution": "callback",
+      "runtime": "php",
+      "entry": "service.main",
+      "scope": "user",
+      "start": "automatic",
+      "restart": "on-failure",
+      "memoryMb": 64,
+      "callbackTimeoutMs": 5000,
+      "timers": [
+        {
+          "ID": "poll",
+          "EveryMs": 60000,
+          "Handler": "poll"
+        }
+      ],
+      "subscriptions": [
+        {
+          "Event": "nelvi.network.online",
+          "Handler": "onOnline"
+        }
+      ],
+      "workers": [
+        {
+          "id": "sync-now",
+          "runtime": "php",
+          "entry": "worker.sync",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "priority": 20,
+          "retry": {
+            "maxAttempts": 5,
+            "strategy": "exponential"
+          }
+        }
+      ],
+      "schedules": [
+        {
+          "id": "periodic-sync",
+          "workerId": "sync-now",
+          "scope": "user",
+          "everyMs": 300000
+        }
+      ],
+      "workerSubscriptions": [
+        {
+          "event": "com.example.product.sync-requested",
+          "workerId": "sync-now",
+          "scope": "user"
+        }
+      ]
+    },
+    "Addon": null,
+    "Bundle": null,
+    "Signature": null
+  },
+  "resources": [
+    {
+      "ID": "service.main",
+      "Type": "php",
+      "MediaType": "application/x-httpd-php",
+      "Text": "\u003c?php\nfunction host_call($method, $params) {\n    static $seq = 0;\n    $id = \"host-\" . (++$seq);\n    echo json_encode([\"protocol\" =\u003e \"nelvi.service/1\", \"type\" =\u003e \"host.call\", \"id\" =\u003e $id, \"method\" =\u003e $method, \"params\" =\u003e $params], JSON_UNESCAPED_SLASHES) . \"\\n\";\n    $response = json_decode(trim(fgets(STDIN)), true);\n    if (!is_array($response) || ($response[\"protocol\"] ?? \"\") !== \"nelvi.service/1\" || ($response[\"type\"] ?? \"\") !== \"host.result\" || ($response[\"id\"] ?? \"\") !== $id) {\n        throw new RuntimeException(\"invalid Nelvi host response\");\n    }\n    if (isset($response[\"error\"])) {\n        throw new RuntimeException($response[\"error\"][\"message\"] ?? \"Nelvi host call failed\");\n    }\n    return $response[\"result\"] ?? null;\n}\n\n$request = json_decode(trim(fgets(STDIN)), true);\n$callback = $request[\"callback\"] ?? \"unknown\";\nif ($callback === \"onStart\") {\n    host_call(\"data.set\", [\"key\" =\u003e \"status\", \"value\" =\u003e \"running\"]);\n} elseif ($callback === \"poll\") {\n    host_call(\"data.set\", [\"key\" =\u003e \"lastPoll\", \"value\" =\u003e gmdate(\"c\")]);\n} elseif ($callback === \"onOnline\") {\n    host_call(\"data.set\", [\"key\" =\u003e \"network\", \"value\" =\u003e \"online\"]);\n} elseif ($callback === \"onStop\") {\n    host_call(\"data.set\", [\"key\" =\u003e \"status\", \"value\" =\u003e \"stopped\"]);\n}\necho json_encode([\"protocol\" =\u003e \"nelvi.service/1\", \"type\" =\u003e \"result\", \"result\" =\u003e [\"callback\" =\u003e $callback]], JSON_UNESCAPED_SLASHES) . \"\\n\";\n?\u003e"
+    },
+    {
+      "ID": "worker.sync",
+      "Type": "php",
+      "MediaType": "application/x-httpd-php",
+      "Text": "\u003c?php\n$req = json_decode(trim(fgets(STDIN)), true);\necho json_encode([\"protocol\"=\u003e\"nelvi.worker/1\",\"type\"=\u003e\"progress\",\"progress\"=\u003e[\"percent\"=\u003e50,\"phase\"=\u003e\"sync\",\"message\"=\u003e\"Mailbox-Synchronisierung\"]]) . \"\\n\";\necho json_encode([\"protocol\"=\u003e\"nelvi.worker/1\",\"type\"=\u003e\"host.call\",\"id\"=\u003e\"1\",\"method\"=\u003e\"data.set\",\"params\"=\u003e[\"key\"=\u003e\"lastWorkerSync\",\"value\"=\u003egmdate(\"c\")]]) . \"\\n\";\n$host = json_decode(trim(fgets(STDIN)), true);\necho json_encode([\"protocol\"=\u003e\"nelvi.worker/1\",\"type\"=\u003e\"result\",\"result\"=\u003e[\"synced\"=\u003etrue,\"dataRevision\"=\u003e$host[\"result\"][\"revision\"] ?? null]]) . \"\\n\";\n?\u003e"
+    }
+  ]
+}

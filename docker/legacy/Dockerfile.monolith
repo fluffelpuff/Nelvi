@@ -1,0 +1,73 @@
+# syntax=docker/dockerfile:1.7
+
+FROM node:24-bookworm-slim AS frontend-deps
+WORKDIR /src
+COPY src/package.json src/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+
+FROM frontend-deps AS frontend
+WORKDIR /src
+COPY src/angular.json src/tsconfig*.json ./
+COPY src/frontend/src ./frontend/src
+COPY src/frontend/public ./frontend/public
+COPY src/tools ./tools
+RUN npm run build:frontend
+
+FROM golang:1.27.4-bookworm AS backend
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libpq-dev libcurl4-openssl-dev libhiredis-dev pkg-config \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /src/backend
+COPY src/backend/go.mod ./
+COPY src/backend ./
+COPY src/apps /src/apps
+ARG NELVI_DISTRIBUTION=nelvi
+COPY src/distributions /src/distributions
+# Backend tests intentionally validate the shipped NAR v1 reference artifacts.
+# Keep them at /src/examples/nar so the same repo-relative paths work inside Docker.
+COPY src/examples/nar /src/examples/nar
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=1 GOOS=linux go test ./... \
+ && CGO_ENABLED=1 GOOS=linux go vet ./... \
+ && CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags='-s -w' -o /out/nelvi ./cmd/nelvi \
+ && CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags='-s -w' -o /out/nelvi-nar ./cmd/nelvi-nar \
+ && CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags='-s -w' -o /out/nelvi-distribution ./cmd/nelvi-distribution \
+ && case "$NELVI_DISTRIBUTION" in ''|*[!A-Za-z0-9._-]*) echo "invalid NELVI_DISTRIBUTION" >&2; exit 1;; esac \
+ && test -f "/src/distributions/$NELVI_DISTRIBUTION/distribution.json" \
+ && /out/nelvi-distribution build -source "/src/distributions/$NELVI_DISTRIBUTION" -output /out/distribution
+
+# PHP CLI executes temporary legacy PHP addons plus NAR v1 addon invocations, service callbacks and durable workers.
+# They run as child processes under the same non-root container identity and are further constrained by Nelvi
+# runtime flags/protocol boundaries. WASM addon/service/worker engines remain future executors without
+# changing the NAR v1 artifact contract.
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates libpq5 libcurl4 php-cli \
+ && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p /app/web /app/distribution /data /bundles /tmp/nelvi-addons /tmp/nelvi-services /tmp/nelvi-workers \
+ && chown -R 65532:65532 /app /data /bundles /tmp/nelvi-addons /tmp/nelvi-services /tmp/nelvi-workers
+COPY --from=backend --chown=65532:65532 /out/nelvi /app/nelvi
+COPY --from=backend --chown=65532:65532 /out/nelvi-nar /app/nelvi-nar
+COPY --from=backend --chown=65532:65532 /out/distribution/ /app/distribution/
+COPY --from=frontend --chown=65532:65532 /src/dist/ /app/web/
+USER 65532:65532
+WORKDIR /app
+VOLUME ["/data", "/bundles"]
+EXPOSE 8080
+ENV NELVI_ADDR=:8080 \
+    NELVI_STATIC_DIR=/app/web \
+    NELVI_DATA_DIR=/data \
+    NELVI_NAR_STORE_DIR=/data/nar-store \
+    NELVI_DISTRIBUTION_DIR=/app/distribution \
+    NELVI_BUNDLE_DIR=/bundles \
+    NELVI_ADDON_PHP_BINARY=/usr/bin/php \
+    NELVI_ADDON_TEMP_DIR=/tmp/nelvi-addons \
+    NELVI_SERVICE_PHP_BINARY=/usr/bin/php \
+    NELVI_SERVICE_TEMP_DIR=/tmp/nelvi-services \
+    NELVI_WORKER_PHP_BINARY=/usr/bin/php \
+    NELVI_WORKER_TEMP_DIR=/tmp/nelvi-workers \
+    NELVI_FILES_DIR=/data/files \
+    NELVI_HEALTHCHECK_URL=http://127.0.0.1:8080/readyz
+STOPSIGNAL SIGTERM
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 CMD ["/app/nelvi", "healthcheck"]
+ENTRYPOINT ["/app/nelvi"]

@@ -1,0 +1,33 @@
+/* Independent sidebar workspace. Shared window instances are positioned only by the view. */
+.nelvi-sidebar-topbar{position:absolute;inset:0 0 auto;height:var(--nelvi-topbar-height);z-index:120000;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid var(--nelvi-border);background:var(--nelvi-surface-chrome);color:var(--nelvi-text)}
+.nelvi-sidebar-brand{display:flex;align-items:center;gap:10px;flex-shrink:0;font-size:13px}
+.nelvi-sidebar-logo{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--nelvi-accent);color:white}
+.nelvi-sidebar-current{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--nelvi-text-secondary)}
+.nelvi-sidebar-actions{display:flex;align-items:center;gap:4px;margin-left:auto}
+.nelvi-sidebar-actions button,.nelvi-sidebar-menu-toggle{display:grid;place-items:center;min-width:40px;min-height:40px;padding:8px;border:0;border-radius:9px;background:transparent;color:var(--nelvi-text);cursor:default}
+.nelvi-sidebar-actions button:hover,.nelvi-sidebar-menu-toggle:hover{background:var(--nelvi-surface-hover)}
+.nelvi-sidebar-menu-toggle{display:none}
+.nelvi-sidebar-rail{position:absolute;z-index:110000;left:0;top:var(--nelvi-topbar-height);bottom:0;width:var(--nelvi-sidebar-workspace-width,248px);display:flex;flex-direction:column;gap:8px;padding:18px 12px 14px;overflow-y:auto;overflow-x:hidden;background:var(--nelvi-surface-sidebar);border-right:1px solid var(--nelvi-border);color:var(--nelvi-text);scrollbar-width:thin}
+.nelvi-sidebar-search{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 11px;border:1px solid var(--nelvi-border);border-radius:10px;background:var(--nelvi-surface-content);color:var(--nelvi-text-secondary)}
+.nelvi-sidebar-search:focus-within{outline:2px solid var(--nelvi-focus-ring);border-color:var(--nelvi-accent)}
+.nelvi-sidebar-search input{flex:1;width:0;min-width:0;padding:6px 0;border:0;outline:0;background:transparent;color:var(--nelvi-text);font-size:13px}
+.nelvi-sidebar-group-label{padding:18px 10px 3px;color:var(--nelvi-text-secondary);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.nelvi-sidebar-apps,.nelvi-sidebar-open{display:grid;gap:3px}
+.nelvi-sidebar-apps button,.nelvi-sidebar-open button{display:flex;align-items:center;gap:12px;min-height:43px;width:100%;padding:7px 11px;border:0;border-radius:9px;background:transparent;color:var(--nelvi-text);text-align:left;cursor:default}
+.nelvi-sidebar-open button{min-height:38px;padding-left:17px;color:var(--nelvi-text-secondary);font-size:12px}
+.nelvi-sidebar-apps button:hover,.nelvi-sidebar-open button:hover{background:var(--nelvi-surface-sidebar-hover)}
+.nelvi-sidebar-apps button.is-selected,.nelvi-sidebar-open button.is-selected{background:var(--nelvi-surface-sidebar-active);color:var(--nelvi-text);font-weight:700}
+.nelvi-sidebar-apps button span,.nelvi-sidebar-open button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.nelvi-sidebar-no-apps{padding:0 10px;color:var(--nelvi-text-secondary);font-size:12px}
+.nelvi-sidebar-error{position:absolute;right:12px;top:calc(var(--nelvi-topbar-height) + 10px);z-index:140000;max-width:360px;padding:12px;border-radius:9px;background:var(--nelvi-danger-strong);color:#fff;font-size:12px}
+.nelvi-sidebar-backdrop{display:none}
+@media(max-width:720px){
+ .nelvi-sidebar-topbar{padding:0 10px;gap:10px}
+ .nelvi-sidebar-menu-toggle{display:grid}
+ .nelvi-sidebar-rail{width:min(290px,calc(100vw - 52px));transform:translateX(-103%);transition:transform .18s ease;z-index:135000;box-shadow:var(--nelvi-shadow-menu)}
+ .nelvi-sidebar-rail.is-open{transform:translateX(0)}
+ .nelvi-sidebar-backdrop{display:block;position:absolute;inset:var(--nelvi-topbar-height) 0 0;z-index:130000;border:0;background:rgba(0,0,0,.38)}
+ .nelvi-sidebar-brand strong{display:none}
+ .nelvi-sidebar-actions button{min-width:42px;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.nelvi-sidebar-rail{transition:none}}

@@ -1,0 +1,3729 @@
+/** Host functions of Nelvi, derived from the Core API of 26.12.0.2612219. **/
+
+struct PublisherKey {
+	string publisher;
+	string keyId;
+	string publicKey;
+	string fingerprint;
+}
+
+struct Source {
+	string id;
+	string name;
+	string provider;
+	string url;
+	bool enabled;
+	bool builtin;
+	string trustMode;
+	PublisherKey[] trustedKeys;
+	string lastRefresh;
+	string lastAttempt;
+	string error_;
+}
+
+struct AddRepositoryResult {
+	Source repository;
+}
+
+struct AddRepositoryRequest {
+	string name;
+	string url;
+}
+
+struct AddStorageGroupSourceResult {
+	bool updated;
+}
+
+struct AddStorageGroupSourceRequest {
+	string groupId;
+	string sourceId;
+}
+
+struct Status {
+	string protocol;
+	string phpBinary;
+	bool phpAvailable;
+	int defaultTimeoutMs;
+	int defaultMemoryMb;
+	int maxConcurrent;
+	int active;
+	int completed;
+	int failed;
+}
+
+struct AddonDefinition {
+	string id;
+	string name;
+	string description;
+	string runtime;
+	string protocol;
+	string entry;
+	string[] permissions;
+	int timeoutMs;
+	int memoryMb;
+}
+
+struct SourceData {
+	string kind;
+	string id;
+	string version;
+}
+
+struct RegisteredAddon {
+	AddonDefinition definition;
+	SourceData source;
+}
+
+struct AddonStatusResult {
+	Status runtime;
+	RegisteredAddon[] addons;
+	int auditRecords;
+}
+
+struct Organization {
+	string id;
+	string parentOrganizationId;
+	string slug;
+	string name;
+	bool enabled;
+	bool system;
+	string archivedAt;
+	string createdAt;
+	string updatedAt;
+}
+
+struct ArchiveOrganizationRequest {
+	string id;
+}
+
+struct ArtifactCapabilitiesResult {
+	bool canInstallFromFile;
+}
+
+struct OrganizationBundle {
+	string organizationId;
+	string installationId;
+	string bundleId;
+	bool enabled;
+	string audienceMode;
+	string[] allowedUserIds;
+	string[] allowedGroupIds;
+	string createdAt;
+	string updatedAt;
+}
+
+struct AssignOrganizationBundleRequest {
+	string organizationId;
+	string installationId;
+	?bool enabled;
+}
+
+struct BindLoginSubjectResult {
+	string saved;
+	string subject;
+}
+
+struct BindLoginSubjectRequest {
+	string providerId;
+	string subject;
+	string userId;
+}
+
+struct ServiceSecretRefView {
+	string id;
+	string name;
+	int revision;
+	string updatedAt;
+}
+
+struct ServiceSecretBindingView {
+	string id;
+	string description;
+	bool required;
+	bool bound;
+	?ServiceSecretRefView secret;
+}
+
+struct ServiceSecretBindingsView {
+	string id;
+	ServiceSecretBindingView[] bindings;
+	string[] missingRequired;
+}
+
+struct BindServiceSecretRequest {
+	string id;
+	string alias;
+	string secretId;
+}
+
+struct JobProgress {
+	float64 current;
+	float64 total;
+	float64 percent;
+	string phase;
+	string message;
+}
+
+struct NativeGatewayEvidence {
+	string kind;
+	string id;
+	string startedAt;
+	string observedAt;
+	bool granted;
+	bool final;
+	string reason;
+	int allowed;
+	int targetDenied;
+	int policyFailed;
+	int peerRejected;
+	int budgetRejected;
+	int streamFailed;
+}
+
+struct JobView {
+	string id;
+	string organizationId;
+	string type_;
+	string state_;
+	int priority;
+	string ownerId;
+	string ownerUsername;
+	string commandId;
+	int attempts;
+	int maxAttempts;
+	string retryStrategy;
+	int timeoutMs;
+	string nextRunAt;
+	string createdAt;
+	string updatedAt;
+	string startedAt;
+	string finishedAt;
+	JobProgress progress;
+	string errorCode;
+	string errorMessage;
+	bool cancelRequested;
+	string requestId;
+	string traceId;
+	string clientKind;
+	string clientName;
+	string appId;
+	string bundleId;
+	string componentId;
+	string componentKind;
+	string componentSha256;
+	string workerId;
+	string contextScope;
+	string accessScope;
+	bool canCancel;
+	bool canRetry;
+	bool canRemove;
+	?string installationId;
+	?string operation;
+	string result;
+	bool removed;
+	string gatewayStatus;
+	?NativeGatewayEvidence gateway;
+}
+
+struct FileGrant {
+	string principalType;
+	string principalId;
+	string[] permissions;
+}
+
+struct FileView {
+	string id;
+	string organizationId;
+	string sourceId;
+	string kind;
+	string name;
+	string displayName;
+	string path;
+	string parentPath;
+	string scope;
+	string ownerId;
+	string ownerUsername;
+	string bundleId;
+	string addonId;
+	string mime;
+	int size;
+	string sha256;
+	int version;
+	FileGrant[] grants;
+	bool temporary;
+	?string expiresAt;
+	string standardFolderKey;
+	bool protectedDefaultFolder;
+	bool canMove;
+	bool canDelete;
+	?bool canShare;
+	string storageSourceId;
+	string provider;
+	?bool readOnly;
+	?bool available;
+	string status;
+	string createdAt;
+	string updatedAt;
+}
+
+struct CreateFolderRequest {
+	string id;
+	string scope;
+	string sourceID;
+	string path;
+	string parentPath;
+	string name;
+	string bundleID;
+	string addonID;
+}
+
+struct Group {
+	string id;
+	string organizationId;
+	string name;
+	string description;
+	string[] permissions;
+	string[] memberGroupIds;
+	bool system;
+	string createdAt;
+	string updatedAt;
+}
+
+struct CreateGroupRequest {
+	string name;
+	string description;
+	string[] permissions;
+	string[] memberGroupIds;
+}
+
+struct CreateOrganizationRequest {
+	string name;
+	string slug;
+	string parentOrganizationId;
+}
+
+struct CreateOrganizationGroupRequest {
+	string organizationId;
+	string name;
+	string description;
+	string[] permissions;
+	string permissionsText;
+	string[] memberGroupIds;
+}
+
+struct PublicUser {
+	string id;
+	string kind;
+	string username;
+	string displayName;
+	string role;
+	string assignedRole;
+	bool enabled;
+	string[] groupIds;
+	string[] globalGroupIds;
+	string[] organizationGroupIds;
+	string homeOrganizationId;
+	string organizationId;
+	string organizationRole;
+	string createdAt;
+	string updatedAt;
+}
+
+struct CreateOrganizationUserRequest {
+	string organizationId;
+	string username;
+	string displayName;
+	string password;
+	string role;
+	string[] groupIds;
+	string organizationRole;
+	string[] organizationGroupIds;
+}
+
+struct PublicSecret {
+	string id;
+	string organizationId;
+	string name;
+	string description;
+	string scope;
+	string scopeId;
+	string reference;
+	int revision;
+	string algorithm;
+	string keyId;
+	string createdAt;
+	string updatedAt;
+}
+
+struct CreateSecretRequest {
+	string name;
+	string description;
+	string scope;
+	string scopeId;
+	string value;
+}
+
+struct CreateServiceAccountRequest {
+	string username;
+	string displayName;
+	string[] groupIds;
+	string organizationId;
+	string organizationRole;
+	string[] organizationGroupIds;
+}
+
+struct StorageAssignment {
+	string id;
+	string organizationId;
+	string principalKind;
+	string principalId;
+	string targetKind;
+	string targetId;
+	string mode;
+	string createdAt;
+}
+
+struct CreateStorageAssignmentRequest {
+	string id;
+	string organizationId;
+	string principalKind;
+	string principalId;
+	string targetKind;
+	string targetId;
+	string mode;
+	string createdAt;
+}
+
+struct PublicAPIToken {
+	string id;
+	string userId;
+	string name;
+	string prefix;
+	string createdAt;
+	string expiresAt;
+	string lastUsedAt;
+}
+
+struct CreateTokenResult {
+	string token;
+	PublicAPIToken metadata;
+	bool displayOnce;
+}
+
+struct CreateTokenRequest {
+	string userId;
+	string name;
+	int expiresInSeconds;
+}
+
+struct CreateUserRequest {
+	string username;
+	string displayName;
+	string role;
+	string password;
+	string[] groupIds;
+	string organizationId;
+	string organizationRole;
+	string[] organizationGroupIds;
+}
+
+struct WorkspaceHostView {
+	?Organization current;
+	Organization[] organizations;
+	bool selectionRequired;
+}
+
+struct PublicSession {
+	string id;
+	string userId;
+	string organizationId;
+	string clientName;
+	string clientKind;
+	string clientVersion;
+	string clientPlatform;
+	string installationId;
+	string createdAt;
+	string expiresAt;
+}
+
+struct CurrentUserResult {
+	PublicUser user;
+	PublicSession session;
+}
+
+struct DeleteDomainResult {
+	bool deleted;
+}
+
+struct DeleteDomainRequest {
+	string id;
+}
+
+struct DeleteFileResult {
+	bool deleted;
+	string id;
+	int count;
+}
+
+struct DeleteFileRequest {
+	string id;
+	string scope;
+	string sourceID;
+	string path;
+}
+
+struct DeleteGroupResult {
+	bool deleted;
+	string id;
+}
+
+struct DeleteLoginProviderResult {
+	bool disabled;
+}
+
+struct DeleteOrganizationResult {
+	bool deleted;
+	string id;
+}
+
+struct DeleteOrganizationRequest {
+	string id;
+}
+
+struct DeleteOrganizationGroupResult {
+	bool deleted;
+}
+
+struct DeleteOrganizationGroupRequest {
+	string organizationId;
+	string id;
+}
+
+struct DeleteOrganizationUserResult {
+	bool deleted;
+}
+
+struct DeleteOrganizationUserRequest {
+	string organizationId;
+	string id;
+	string userId;
+}
+
+struct DeleteSecretResult {
+	bool deleted;
+	string id;
+}
+
+struct DeleteServiceAccountResult {
+	bool deleted;
+	string id;
+}
+
+struct DeleteStorageGroupResult {
+	bool deleted;
+}
+
+struct DeleteStorageSourceResult {
+	bool deleted;
+}
+
+struct DeleteUserResult {
+	bool deleted;
+	bool sessionsRevoked;
+}
+
+struct NARDiagnosticCheck {
+	string id;
+	string component_;
+	string status;
+	string title;
+	string detail;
+	string action;
+}
+
+struct NARDiagnosticReport {
+	string installationId;
+	string version;
+	string checkedAt;
+	string scope;
+	string status;
+	int passed;
+	int failed;
+	int warnings;
+	NARDiagnosticCheck[] checks;
+	bool launchTested;
+}
+
+struct DiagnoseInstallationResult {
+	NARDiagnosticReport diagnostics;
+}
+
+struct OAuthProviderRegistration {
+	string name;
+	string issuer;
+	string authorizationEndpoint;
+	string tokenEndpoint;
+	string jwksUri;
+	string registrationEndpoint;
+	bool discoverRegistration;
+	string[] allowedOrigins;
+}
+
+struct OAuthIntegration {
+	string provider;
+	string[] scopes;
+	?OAuthProviderRegistration registration;
+}
+
+struct Component {
+	string id;
+	string kind;
+	string format;
+	string version;
+	string name;
+	string sha256;
+	bool signed;
+	string runtime;
+	int permissionCount;
+	int windowCount;
+	int workerCount;
+	int scheduleCount;
+	OAuthIntegration[] oauthIntegrations;
+	string installationId;
+	string ownerName;
+	string sourceType;
+	string bundleId;
+	bool managed;
+	bool enabled;
+	string status;
+}
+
+struct InstallationData {
+	bool deploymentProtected;
+	string id;
+	string bundleId;
+	string artifactKind;
+	string format;
+	string sourceType;
+	string version;
+	string name;
+	string sha256;
+	bool signed;
+	bool required;
+	bool removable;
+	bool disableable;
+	bool replaceable;
+	bool managed;
+	string managedSource;
+	string desiredState;
+	bool mutable;
+	bool enabled;
+	string status;
+	string error_;
+	string installedAt;
+	string updatedAt;
+	string rollbackVersion;
+	Component[] components;
+	int componentCount;
+	int appCount;
+	int serviceCount;
+	int addonCount;
+}
+
+struct DisableInstallationResult {
+	InstallationData installation;
+}
+
+struct DisconnectMyConnectionResult {
+	bool disconnected;
+}
+
+struct DisconnectMyConnectionRequest {
+	string provider;
+	string appId;
+}
+
+struct DomainAudienceUserView {
+	string id;
+	string username;
+	string displayName;
+	string organizationId;
+	string organizationName;
+}
+
+struct DomainAudienceOptionsView {
+	Organization[] organizations;
+	DomainAudienceUserView[] users;
+	Group[] groups;
+}
+
+struct EnableInstallationResult {
+	InstallationData installation;
+}
+
+struct QuotaOrganizationView {
+	string id;
+	string name;
+	int usedBytes;
+	int limitBytes;
+}
+
+struct QuotaSummaryView {
+	int usedBytes;
+	int limitBytes;
+	int availableBytes;
+	QuotaOrganizationView[] organizations;
+	bool countsVersions;
+	bool sharedChargedToOwner;
+}
+
+struct FileStatusView {
+	int files;
+	int folders;
+	int bytes;
+	QuotaSummaryView quota;
+	int maxUploadBytes;
+	int transferTtlMs;
+	int tempTtlMs;
+	string backend;
+}
+
+struct FileStatusRequest {
+	string id;
+	string scope;
+}
+
+struct NativeAppSpec {
+	string image;
+	string imageId;
+	int cpuMilli;
+	int memoryMiB;
+	int pids;
+	string network;
+	string persistence;
+}
+
+struct ArtifactPreview {
+	string format;
+	string extension;
+	string artifactKind;
+	string id;
+	string version;
+	string name;
+	string publisher;
+	string sha256;
+	bool signed;
+	int permissionCount;
+	int componentCount;
+	int appCount;
+	int serviceCount;
+	int addonCount;
+	Component[] components;
+	NativeAppSpec[] nativeImages;
+	bool nativeInstallV2;
+}
+
+struct LocalPublisherPreview {
+	string publisher;
+	string keyId;
+	string fingerprint;
+	string status;
+}
+
+struct InspectArtifactResult {
+	string fileId;
+	string fileName;
+	ArtifactPreview artifact;
+	Component[] components;
+	string operation;
+	bool canInstall;
+	string currentSha256;
+	string currentVersion;
+	bool oauthApprovalRequired;
+	?LocalPublisherPreview publisherTrust;
+}
+
+struct InspectInboxPackageResult {
+	ArtifactPreview artifact;
+	string fileName;
+	bool canInstall;
+	string currentSha256;
+	bool oauthApprovalRequired;
+}
+
+struct ServiceStatus {
+	string id;
+	string version;
+	string instanceId;
+	string scope;
+	string organizationId;
+	string userId;
+	string containerId;
+	string containerName;
+	string image;
+	string status;
+	string artifactSha256;
+	string networkName;
+	string networkIsolation;
+	string isolationError;
+	string hostId;
+	string health;
+}
+
+struct ResourceMetrics {
+	string cpuPercent;
+	string memoryUsage;
+	string memoryPercent;
+	string pids;
+}
+
+struct ServiceDiagnostics {
+	ServiceStatus service;
+	ResourceMetrics metrics;
+	string observedAt;
+	bool containerObserved;
+	string runtimeState;
+	string lastError;
+}
+
+struct InstallArtifactResult {
+	InstallationData installation;
+	Component[] components;
+	bool nativeInstallPending;
+}
+
+struct InstallArtifactRequest {
+	string fileId;
+	string expectedSha256;
+	?string expectedCurrentSha256;
+	bool approveOAuth;
+	string approvePublisherFingerprint;
+}
+
+struct InstallFromRepositoryResult {
+	bool oauthApproval;
+	ArtifactPreview artifact;
+	string currentSha256;
+	InstallationData installation;
+	bool nativeInstallPending;
+}
+
+struct InstallFromRepositoryRequest {
+	string repositoryId;
+	string entryId;
+	bool previewOAuth;
+	bool approveOAuth;
+	string expectedSha256;
+	?string expectedCurrentSha256;
+}
+
+struct InstallationResult {
+	InstallationData installation;
+	Component[] components;
+}
+
+struct StatusData {
+	int concurrency;
+	string workerId;
+	string queueBackend;
+	int leaseDurationMs;
+	int active;
+	int completed;
+	int failed;
+	int retried;
+	int cancelled;
+	int recovered;
+	int pollIntervalMs;
+	int baseBackoffMs;
+	int maxBackoffMs;
+}
+
+struct JobStatusResult {
+	StatusData engine;
+	map[string, int] counts;
+}
+
+struct AddonAuditEntry {
+	string id;
+	string organizationId;
+	string time;
+	string userId;
+	string username;
+	string requestId;
+	string commandId;
+	string addonId;
+	string bundleId;
+	string outcome;
+	int durationMs;
+	string errorCode;
+}
+
+struct ListAddonAuditResult {
+	AddonAuditEntry[] items;
+	int total;
+}
+
+struct ArchiveEntryView {
+	string name;
+	string kind;
+	int size;
+	int compressedSize;
+	string mime;
+}
+
+struct ArchiveListView {
+	string archiveId;
+	string archiveName;
+	ArchiveEntryView[] items;
+	int itemCount;
+	bool truncated;
+}
+
+struct ListArchiveRequest {
+	string id;
+	string scope;
+}
+
+struct ListComponentsResult {
+	Component[] components;
+}
+
+struct WorkspaceDomainDelegation {
+	string organizationId;
+	bool manage;
+	bool allowExternalOrganizations;
+}
+
+struct ListDomainDelegationsResult {
+	WorkspaceDomainDelegation[] items;
+}
+
+struct WorkspaceDomainView {
+	string id;
+	string hostname;
+	string ownerOrganizationId;
+	string purpose;
+	string accessMode;
+	string[] allowedOrganizationIds;
+	bool includeDescendants;
+	string composeAudienceMode;
+	string[] allowedUserIds;
+	string[] allowedGroupIds;
+	string brandingOrganizationId;
+	bool showOrganizationSelector;
+	string status;
+	string verificationToken;
+	string createdAt;
+	string updatedAt;
+	bool canManage;
+}
+
+struct WorkspaceDomainListView {
+	WorkspaceDomainView[] items;
+	WorkspaceDomainDelegation delegation;
+	bool canManage;
+	bool canShareExternal;
+}
+
+struct EventSubscriptionView {
+	string bundleId;
+	string componentId;
+	string componentKind;
+	string event_;
+	string workerId;
+	string scope;
+}
+
+struct EventSubscriptionListView {
+	EventSubscriptionView[] subscriptions;
+}
+
+struct FileListView {
+	string path;
+	string directoryPath;
+	string displayPath;
+	string folderId;
+	string scope;
+	string sourceId;
+	FileView[] items;
+	bool live;
+	string viewerId;
+	string[] viewerGroups;
+	bool viewerCanManageFiles;
+	bool viewerCanShareFiles;
+}
+
+struct ListFilesRequest {
+	string id;
+	string scope;
+	string sourceID;
+	string path;
+	string bundleID;
+	string addonID;
+	string view_;
+}
+
+struct GroupableSourceView {
+	string id;
+	string name;
+}
+
+struct GroupableSourceListView {
+	GroupableSourceView[] items;
+}
+
+struct InboxPackageView {
+	string fileName;
+	int size;
+	bool valid;
+	string name;
+	string id;
+	string version;
+	string artifactKind;
+	string sha256;
+}
+
+struct InboxListView {
+	bool configured;
+	InboxPackageView[] items;
+}
+
+struct ListInstallationsResult {
+	InstallationData[] installations;
+	InstallationData[] serviceInstallations;
+	string[] formats;
+	string[] extensions;
+}
+
+struct JobListView {
+	JobView[] items;
+	map[string, int] counts;
+	bool canManage;
+}
+
+struct ListJobsRequest {
+	int limit;
+	string state_;
+}
+
+struct OAuthProviderView {
+	string id;
+	string name;
+	string kind;
+	string issuer;
+	string clientId;
+	string redirectUri;
+	string registrationEndpoint;
+	string authorizationEndpoint;
+	string tokenEndpoint;
+	string jwksUri;
+	string[] scopes;
+	string[] allowedOrigins;
+	bool hasClientSecret;
+	int subjectBindings;
+	bool managed;
+}
+
+struct OAuthBindingView {
+	string providerId;
+	string providerName;
+	string subject;
+	string username;
+}
+
+struct OAuthIntegrationView {
+	string appId;
+	string provider;
+	string scopes;
+	string status;
+	string statusLabel;
+}
+
+struct OAuthProvidersView {
+	bool ready;
+	OAuthProviderView[] providers;
+	OAuthProviderView[] loginProviders;
+	OAuthBindingView[] bindings;
+	OAuthIntegrationView[] integrations;
+}
+
+struct NativeImageRecord {
+	string reference;
+	string imageId;
+	string baseImageId;
+	string artifactSha256;
+	string publisher;
+	string keyFingerprint;
+	string repositoryId;
+	string status;
+	string updatedAt;
+}
+
+struct NativeImageReference {
+	string imageId;
+	string reference;
+	string installationId;
+	string artifactSha256;
+	bool rollback;
+	bool pending;
+	bool enabled;
+}
+
+struct NativeImageGroup {
+	string imageId;
+	string[] references;
+	int packageReferences;
+	int pendingReferences;
+	int sessionReferences;
+}
+
+struct ListNativeImagesResult {
+	NativeImageRecord[] images;
+	NativeImageReference[] packageReferences;
+	map[string, int] sessionReferences;
+	NativeImageGroup[] imageGroups;
+	string[] unresolvedReferences;
+	string referenceScope;
+	map[string, int] daemonContainerReferences;
+	bool daemonContainerReferencesObserved;
+	bool deletionEligible;
+}
+
+struct JobItemsView {
+	JobView[] items;
+}
+
+struct NetworkAuditEntry {
+	string id;
+	string organizationId;
+	string time;
+	string outcome;
+	string errorCode;
+	string userId;
+	string username;
+	string requestId;
+	string clientKind;
+	string clientName;
+	string consumerKind;
+	string consumerId;
+	string bundleId;
+	string method;
+	string scheme;
+	string host;
+	int port;
+	string path;
+	int statusCode;
+	int durationMs;
+	int responseBytes;
+	int secretCount;
+}
+
+struct ListNetworkAuditResult {
+	NetworkAuditEntry[] items;
+	int total;
+}
+
+struct OrganizationAssignment {
+	string organizationId;
+	string userId;
+	string role;
+	bool enabled;
+	string[] groupIds;
+	string createdAt;
+	string updatedAt;
+}
+
+struct OrganizationAssignmentView {
+	OrganizationAssignment assignment;
+	PublicUser user;
+}
+
+struct OrganizationAssignmentListView {
+	OrganizationAssignmentView[] items;
+}
+
+struct OrganizationBundleView {
+	OrganizationBundle assignment;
+	?InstallationData installation;
+}
+
+struct OrganizationBundleListView {
+	OrganizationBundleView[] items;
+	InstallationData[] available;
+}
+
+struct ListOrganizationGroupsResult {
+	Group[] items;
+}
+
+struct PermissionOptionView {
+	string id;
+	string label;
+	string description;
+	bool dangerous;
+	string source;
+}
+
+struct PermissionOptionListView {
+	PermissionOptionView[] items;
+}
+
+struct OrganizationStorageView {
+	string id;
+	string name;
+	string parentOrganizationId;
+	int usedBytes;
+	int limitBytes;
+	bool canManage;
+}
+
+struct UserStorageView {
+	string id;
+	string username;
+	int limitBytes;
+	int effectiveLimitBytes;
+	int usedBytes;
+}
+
+struct OrganizationStorageListView {
+	string organizationId;
+	OrganizationStorageView[] items;
+	UserStorageView[] users;
+	int defaultUserLimitBytes;
+	string quotaAccounting;
+	string sharedBilling;
+}
+
+struct PageInfo {
+	string nextCursor;
+	bool hasMore;
+}
+
+struct PublicUserPage {
+	PublicUser[] items;
+	PageInfo page;
+}
+
+struct ListOrganizationUsersRequest {
+	string organizationId;
+	int limit;
+	string cursor;
+	string query;
+}
+
+struct OperationDefinition {
+	string id;
+	string handler;
+	string permission;
+}
+
+struct Definition {
+	string bundleId;
+	string bundleVersion;
+	string addonId;
+	string addonVersion;
+	string name;
+	string runtime;
+	string protocol;
+	OperationDefinition[] commands;
+	OperationDefinition[] apis;
+	int subscriptions;
+	int workers;
+	bool supported;
+}
+
+struct StatusData3 {
+	string protocol;
+	Definition[] definitions;
+	int invocations;
+	int failures;
+}
+
+struct PHPStatus {
+	string protocol;
+	string binary;
+	bool available;
+	int defaultTimeoutMs;
+	int defaultMemoryMb;
+	int maxConcurrent;
+	int active;
+	int completed;
+	int failed;
+}
+
+struct ListPackageAddonsResult {
+	StatusData3 runtime;
+	PHPStatus php;
+}
+
+struct PrimaryStorageView {
+	string userId;
+	string userName;
+	string sourceId;
+	string sourceName;
+	int limitBytes;
+	int usedBytes;
+}
+
+struct PrimaryStorageListView {
+	PrimaryStorageView[] items;
+}
+
+struct ListRepositoriesResult {
+	Source[] repositories;
+	Source localPublisherTrust;
+}
+
+struct ScheduleView {
+	string bundleId;
+	string componentId;
+	string componentKind;
+	string scheduleId;
+	string workerId;
+	string scope;
+	int everyMs;
+	string cron;
+}
+
+struct ScheduleListView {
+	ScheduleView[] schedules;
+}
+
+struct SecretAuditEntry {
+	string id;
+	string organizationId;
+	string time;
+	string action;
+	string secretId;
+	string reference;
+	string scope;
+	string scopeId;
+	int revision;
+	string userId;
+	string username;
+	string requestId;
+	string clientKind;
+	string clientName;
+	string consumerKind;
+	string consumerId;
+	string purpose;
+}
+
+struct ListSecretAuditResult {
+	SecretAuditEntry[] items;
+	int total;
+}
+
+struct PublicSecretPage {
+	PublicSecret[] items;
+	PageInfo page;
+}
+
+struct ListSecretsRequest {
+	int limit;
+	string cursor;
+	string query;
+	string organizationId;
+}
+
+struct DefinitionData {
+	string bundleId;
+	string bundleVersion;
+	string serviceId;
+	string serviceVersion;
+	string name;
+	string runtime;
+	string execution;
+	string scope;
+	string start;
+	string restart;
+	int timers;
+	int subscriptions;
+	bool supported;
+}
+
+struct Instance {
+	string id;
+	string bundleId;
+	string bundleVersion;
+	string serviceId;
+	string serviceVersion;
+	string name;
+	string runtime;
+	string execution;
+	string scope;
+	string organizationId;
+	string userId;
+	string state_;
+	string desiredState;
+	string restart;
+	bool automatic;
+	string startedAt;
+	string updatedAt;
+	string lastCallbackAt;
+	string lastSuccessAt;
+	string lastFailureAt;
+	string nextRetryAt;
+	int consecutiveFailures;
+	int automaticRestarts;
+	string lastHealthCheckAt;
+	string lastError;
+	int invocations;
+	int failures;
+	string containerId;
+	string containerName;
+	string containerImage;
+	string containerNetwork;
+	string containerHost;
+	string containerHealth;
+}
+
+struct StatusData4 {
+	string protocol;
+	DefinitionData[] definitions;
+	Instance[] instances;
+	map[string, int] counts;
+}
+
+struct PHPStatusData {
+	string protocol;
+	string binary;
+	bool available;
+	int maxConcurrent;
+	int active;
+	int completed;
+	int failed;
+}
+
+struct ListServicesResult {
+	StatusData4 runtime;
+	PHPStatusData php;
+}
+
+struct ShareTargetView {
+	string id;
+	string name;
+	string kind;
+}
+
+struct ShareTargetListView {
+	ShareTargetView[] items;
+}
+
+struct ListShareTargetsRequest {
+	string id;
+	string scope;
+}
+
+struct StorageAssignmentView {
+	string id;
+	string principalName;
+	string targetName;
+	string mode;
+}
+
+struct StorageAssignmentListView {
+	StorageAssignmentView[] items;
+}
+
+struct StorageGroupView {
+	string id;
+	string name;
+	string[] sourceIds;
+	string sourceNames;
+	int sourceCount;
+}
+
+struct StorageGroupListView {
+	StorageGroupView[] items;
+}
+
+struct StorageSourceView {
+	string id;
+	string organizationId;
+	string name;
+	string provider;
+	string endpoint;
+	string root;
+	string credentialSecretId;
+	bool readOnly;
+	bool enabled;
+	bool available;
+	string status;
+	bool canRemove;
+}
+
+struct StorageSourceListView {
+	StorageSourceView[] items;
+}
+
+struct ListUsersRequest {
+	int limit;
+	string cursor;
+	string query;
+}
+
+struct RetryPolicy {
+	int maxAttempts;
+	string strategy;
+}
+
+struct WorkerDefinitionView {
+	string bundleId;
+	string componentId;
+	string componentKind;
+	string workerId;
+	string runtime;
+	string entry;
+	bool idempotent;
+	int timeoutMs;
+	int priority;
+	RetryPolicy retry;
+	bool supported;
+}
+
+struct WorkerListView {
+	WorkerDefinitionView[] workers;
+	PHPStatusData php;
+}
+
+struct MoveFileRequest {
+	string id;
+	string scope;
+	string sourceID;
+	string path;
+}
+
+struct MoveOrganizationRequest {
+	string id;
+	string parentOrganizationId;
+}
+
+struct MoveUserToOrganizationResult {
+	OrganizationAssignment assignment;
+	Organization organization;
+}
+
+struct MoveUserToOrganizationRequest {
+	string userId;
+	string username;
+	string organizationId;
+	string role;
+	?string[] groupIds;
+	string groupIdsText;
+}
+
+struct OAuthConnectionView {
+	string provider;
+	string name;
+	string appId;
+	string status;
+	string statusLabel;
+	string updated;
+}
+
+struct OAuthConnectionListView {
+	OAuthConnectionView[] connections;
+}
+
+struct NativeReservation {
+	int sessions;
+	int cpuMilli;
+	int memoryMiB;
+	int pids;
+}
+
+struct NativeQuotaPolicy {
+	NativeReservation perUser;
+	NativeReservation perApp;
+}
+
+struct NativeScopedQuota {
+	string organizationId;
+	string userId;
+	NativeQuotaPolicy policy;
+}
+
+struct NativeQuotaRequest {
+	string organizationId;
+	string userId;
+	NativeQuotaPolicy policy;
+}
+
+struct NativeAppBinding {
+	string bundleId;
+	string artifactSha256;
+	string revisionSha256;
+	string appInstanceId;
+	string workspaceSessionId;
+	int workspaceGeneration;
+	string windowId;
+	string windowType;
+	string authSessionSha256;
+	NativeAppSpec spec;
+}
+
+struct NativeLifecycle {
+	string bootId;
+	string controllerId;
+	string recoveryTarget;
+}
+
+struct NativeSessionActionResult {
+	string id;
+	string state_;
+	string providerId;
+	string runtimeKind;
+	string organizationId;
+	string userId;
+	string appId;
+	string accessScope;
+	string[] requiredCapabilities;
+	string attachment;
+	string lastError;
+	string createdAt;
+	string updatedAt;
+	?NativeAppBinding native;
+	NativeLifecycle nativeLifecycle;
+}
+
+struct NativeSessionActionRequest {
+	string sessionId;
+	string payload;
+	string action;
+}
+
+struct NativeSessionDiagnosticsResult {
+	string id;
+	bool rawAvailable;
+	string rawOutput;
+	string rawText;
+	string revision;
+	string phase;
+	string stage;
+	string component_;
+	string code;
+	string observedAt;
+	?int exitCode;
+	?int signal;
+	bool cleanupComplete;
+	map[string, string] resources;
+	string cpuStat;
+	string memoryEvents;
+	string pidEvents;
+	string ioStat;
+	string gatewayStatus;
+	?NativeGatewayEvidence gateway;
+}
+
+struct NativeSessionRawDiagnosticsResult {
+	string id;
+	bool rawAvailable;
+	string rawOutput;
+	string rawText;
+	string revision;
+	string phase;
+	string stage;
+	string component_;
+	string code;
+	string observedAt;
+	?int exitCode;
+	?int signal;
+	bool cleanupComplete;
+	map[string, string] resources;
+	string cpuStat;
+	string memoryEvents;
+	string pidEvents;
+	string ioStat;
+	string gatewayStatus;
+	?NativeGatewayEvidence gateway;
+}
+
+struct StatusData5 {
+	string version;
+	int defaultTimeoutMs;
+	int dialTimeoutMs;
+	int maxRequestBytes;
+	int defaultMaxResponseBytes;
+	int maxRedirects;
+	int defaultRateLimitPerMinute;
+	string proxyMode;
+	bool cookieJar;
+	string dnsValidation;
+}
+
+struct Target {
+	string host;
+	string[] schemes;
+	int[] ports;
+	string[] methods;
+	bool allowPrivate;
+	int rateLimitPerMinute;
+	int maxResponseBytes;
+}
+
+struct Policy {
+	string consumerKind;
+	string consumerId;
+	string bundleId;
+	Target[] targets;
+}
+
+struct NetworkPolicyDefinition {
+	string permission;
+	Target[] targets;
+}
+
+struct RegisteredNetworkPolicy {
+	NetworkPolicyDefinition definition;
+	SourceData source;
+}
+
+struct NetworkStatusView {
+	StatusData5 gateway;
+	Policy systemPolicy;
+	RegisteredNetworkPolicy[] bundlePolicies;
+	int auditRecords;
+}
+
+struct OrganizationBrandingView {
+	bool logoPresent;
+	string accentColor;
+	string backgroundColor;
+}
+
+struct OrganizationHierarchyItemView {
+	string id;
+	string parentOrganizationId;
+	string slug;
+	string name;
+	bool enabled;
+	bool system;
+	string archivedAt;
+	string createdAt;
+	string updatedAt;
+	int depth;
+	Organization[] path;
+	string pathLabel;
+	string parentName;
+	int childCount;
+	int descendantCount;
+	int directUserCount;
+	bool canManage;
+	bool canMove;
+	bool canArchive;
+	bool canRestore;
+	bool canDelete;
+}
+
+struct OrganizationHierarchyView {
+	OrganizationHierarchyItemView[] items;
+	string edition;
+}
+
+struct Host {
+	string name;
+	int cpuCount;
+	int memoryBytes;
+	string dockerVersion;
+}
+
+struct Totals {
+	float64 cpuPercent;
+	float64 cpuCoresPercent;
+	float64 cpuCurrent;
+	float64 cpuAverage2s;
+	float64 cpuPeak2s;
+	float64 cpuCapacityPercent;
+	int memoryBytes;
+	float64 memoryPercent;
+	int memoryLimitBytes;
+	float64 memoryLimitPercent;
+	int networkRxBytes;
+	int networkTxBytes;
+	int blockReadBytes;
+	int blockWriteBytes;
+	int running;
+	int total;
+}
+
+struct Container {
+	string id;
+	string name;
+	string component_;
+	string nativeAppId;
+	bool metricsAvailable;
+	string image;
+	string state_;
+	string status;
+	float64 cpuPercent;
+	float64 cpuCoresPercent;
+	float64 cpuCurrent;
+	float64 cpuAverage2s;
+	float64 cpuPeak2s;
+	string sampledAt;
+	int sampleAgeMs;
+	int memoryBytes;
+	int memoryLimitBytes;
+	float64 memoryPercent;
+	float64 memoryLimitPercent;
+	int networkRxBytes;
+	int networkTxBytes;
+	int blockReadBytes;
+	int blockWriteBytes;
+}
+
+struct Snapshot {
+	int schemaVersion;
+	bool warmingUp;
+	bool metricsReady;
+	bool cached;
+	string agentVersion;
+	string agentBuild;
+	bool available;
+	string provider;
+	string instanceId;
+	string sampledAt;
+	int sampleAgeMs;
+	int durationMs;
+	Host host;
+	Totals totals;
+	Container[] containers;
+	string error_;
+}
+
+struct RefreshRepositoryResult {
+	Source repository;
+}
+
+struct RemoveRepositoryResult {
+	bool removed;
+}
+
+struct RemoveStorageGroupSourceResult {
+	bool updated;
+}
+
+struct RemoveStorageGroupSourceRequest {
+	string groupId;
+	string sourceId;
+}
+
+struct Entry {
+	string id;
+	string name;
+	string description;
+	string version;
+	string kind;
+	string artifactUrl;
+	string repositoryId;
+	string publisher;
+	string sha256;
+	string iconUrl;
+	string[] screenshots;
+	string[] categories;
+	string releaseNotes;
+}
+
+struct RepositoryCatalogResult {
+	Entry[] entries;
+}
+
+struct RepositoryUpdate {
+	string id;
+	string kind;
+	string name;
+	string installedVersion;
+	string availableVersion;
+	string repositoryId;
+}
+
+struct RepositorySyncStatusView {
+	bool enabled;
+	int intervalSeconds;
+	int updateCount;
+	RepositoryUpdate[] updates;
+	string lastCheck;
+}
+
+struct RepositoryTrustPolicyResult {
+	Source repository;
+}
+
+struct RepositoryTrustPolicyRequest {
+	string id;
+	string mode;
+}
+
+struct RestoreOrganizationRequest {
+	string id;
+}
+
+struct RevokeSessionResult {
+	bool revoked;
+	string id;
+}
+
+struct RevokeStorageAssignmentResult {
+	bool revoked;
+}
+
+struct RevokeTokenResult {
+	bool revoked;
+	string id;
+}
+
+struct RollbackInstallationResult {
+	InstallationData installation;
+	Component[] components;
+	bool nativeInstallPending;
+}
+
+struct RollbackInstallationRequest {
+	string id;
+	string expectedSha256;
+	string expectedCurrentSha256;
+}
+
+struct TestCenterResult {
+	string id;
+	string name;
+	string area;
+	string status;
+	string detail;
+	int durationMs;
+}
+
+struct RunTestResult {
+	string profile;
+	bool readOnly;
+	bool isolated;
+	string startedAt;
+	string completedAt;
+	int durationMs;
+	TestCenterResult[] results;
+	map[string, int] counts;
+	bool temporaryDataCreated;
+	bool cleanupVerified;
+}
+
+struct WorkspaceDomain {
+	string id;
+	string hostname;
+	string ownerOrganizationId;
+	string purpose;
+	string accessMode;
+	string[] allowedOrganizationIds;
+	bool includeDescendants;
+	string composeAudienceMode;
+	string[] allowedUserIds;
+	string[] allowedGroupIds;
+	string brandingOrganizationId;
+	bool showOrganizationSelector;
+	string status;
+	string verificationToken;
+	string createdAt;
+	string updatedAt;
+}
+
+struct SaveDomainRequest {
+	string id;
+	string hostname;
+	string ownerOrganizationId;
+	string purpose;
+	string accessMode;
+	string[] allowedOrganizationIds;
+	string allowedOrganizationIdsText;
+	bool includeDescendants;
+	string composeAudienceMode;
+	string[] allowedUserIds;
+	string allowedUserIdsText;
+	string[] allowedGroupIds;
+	string allowedGroupIdsText;
+	string brandingOrganizationId;
+	bool showOrganizationSelector;
+}
+
+struct SaveLoginProviderResult {
+	string saved;
+}
+
+struct SaveLoginProviderRequest {
+	string id;
+	string name;
+	string kind;
+	string issuer;
+	string authorizationEndpoint;
+	string tokenEndpoint;
+	string jwksUri;
+	string clientId;
+	string registrationEndpoint;
+	string clientSecret;
+	string redirectUri;
+	string scopes;
+	string allowedOrigins;
+	string subjectUserIds;
+}
+
+struct StorageGroup {
+	string id;
+	string organizationId;
+	string name;
+	string[] sourceIds;
+	string createdAt;
+	string updatedAt;
+}
+
+struct SaveStorageGroupRequest {
+	string id;
+	string organizationId;
+	string name;
+	string[] sourceIds;
+	string createdAt;
+	string updatedAt;
+}
+
+struct StorageSource {
+	string id;
+	string organizationId;
+	string name;
+	string provider;
+	string endpoint;
+	string root;
+	string credentialSecretId;
+	bool readOnly;
+	bool enabled;
+	string createdAt;
+	string updatedAt;
+}
+
+struct SaveStorageSourceRequest {
+	string id;
+	string organizationId;
+	string name;
+	string provider;
+	string endpoint;
+	string root;
+	string credentialSecretId;
+	bool readOnly;
+	bool enabled;
+	string createdAt;
+	string updatedAt;
+}
+
+/** `background.status`: the Core runtime. `goroutines` is 0 for sessions of an organization. **/
+struct BackgroundStatusView {
+	int uptimeSeconds;
+	string startedAt;
+	int goroutines;
+	int queuedJobs;
+	int serviceInstances;
+}
+
+/** `system.info`: what a program may show about the instance. **/
+struct SystemRuntimeView {
+	string nodeId;
+	string nodeKind;
+}
+
+struct SystemInfoView {
+	string edition;
+	string version;
+	string installedVersion;
+	string releaseType;
+	bool nativeRuntime;
+	SystemRuntimeView runtime;
+}
+
+struct UnsplashStatusView {
+	bool enabled;
+}
+
+struct SearchUnsplashRequest {
+	string query;
+	int page;
+	int perPage;
+}
+
+struct UnsplashPhoto {
+	string id;
+	string description;
+	string thumbUrl;
+	string photographerName;
+	string photographerUrl;
+	string sourceUrl;
+}
+
+struct UnsplashSearchView {
+	UnsplashPhoto[] items;
+	int total;
+	int totalPages;
+	int page;
+}
+
+struct StatusData6 {
+	bool configured;
+	bool locked;
+	string provider;
+	string keyId;
+	int secrets;
+	int auditRecords;
+	int maxValueBytes;
+}
+
+struct ServiceConfigFieldView {
+	string key;
+	string type_;
+	bool required;
+	string description;
+	string default_;
+	string[] enum_;
+	int maxLength;
+}
+
+struct ServiceConfigView {
+	string id;
+	ServiceConfigFieldView[] schema;
+	string values;
+	string[] missingRequired;
+	string[] invalidKeys;
+	string schemaText;
+}
+
+struct ServiceLogsResult {
+	string id;
+	string logs;
+	int tail;
+	bool containerObserved;
+	string lastError;
+}
+
+struct ServiceLogsRequest {
+	string id;
+	int tail;
+}
+
+struct SetBundleAudienceRequest {
+	string organizationId;
+	string installationId;
+	string audienceMode;
+	string[] allowedUserIds;
+	string[] allowedGroupIds;
+	string allowedUserIdsText;
+	string allowedGroupIdsText;
+}
+
+struct SetDomainDelegationsRequest {
+	string organizationId;
+	bool manage;
+	bool allowExternalOrganizations;
+}
+
+struct SetFileShareRequest {
+	string id;
+	string scope;
+	string recipient;
+	string mode;
+}
+
+struct SetNativeQuotaRequest {
+	string organizationId;
+	string userId;
+	NativeQuotaPolicy policy;
+}
+
+struct SetOrganizationStorageResult {
+	string kind;
+	string id;
+	int limitBytes;
+}
+
+struct SetOrganizationStorageRequest {
+	string kind;
+	string id;
+	int limitBytes;
+	?int limitGiB;
+}
+
+struct SetOrganizationUserPasswordResult {
+	bool changed;
+	bool sessionsRevoked;
+}
+
+struct SetOrganizationUserPasswordRequest {
+	string organizationId;
+	string id;
+	string userId;
+	string password;
+}
+
+struct ServiceConfigValuesView {
+	string id;
+	string values;
+}
+
+struct SetServiceConfigRequest {
+	string id;
+	string values;
+}
+
+struct SetUserPasswordResult {
+	bool changed;
+	bool sessionsRevoked;
+}
+
+struct SetUserPasswordRequest {
+	string id;
+	string password;
+}
+
+struct ExternalWallpaper {
+	string source;
+	string photoId;
+	string imageUrl;
+	string previewUrl;
+	string color;
+	string description;
+	string photographerName;
+	string photographerUrl;
+	string sourceUrl;
+}
+
+struct SettingRecord {
+	string scope;
+	string ownerId;
+	string namespace;
+	string key;
+	string value;
+	int revision;
+	string updatedAt;
+}
+
+struct SettingsResult {
+	string theme;
+	string backgroundColor;
+	string accentColor;
+	string wallpaperAccentColor;
+	int wallpaperAngle;
+	int glassClarity;
+	bool glassContrast;
+	string wallpaperId;
+	string wallpaperSource;
+	?ExternalWallpaper wallpaperExternal;
+	string locale;
+	string resolvedLocale;
+	string resolvedLocaleName;
+	string localeSource;
+	string[] availableLocales;
+	string fallbackLocale;
+	string fallbackLocaleName;
+	string organizationLocale;
+	string instanceLocale;
+	bool canManageOrganizationLocale;
+	bool canManageInstanceLocale;
+	string workspaceMode;
+	string[] workspaceDashboardWidgets;
+	string[] workspaceAllowedModes;
+	string workspaceSingleAppId;
+	string organizationWorkspaceDefault;
+	string organizationWorkspaceAllowed;
+	string organizationSingleAppId;
+	bool canManageOrganizationWorkspace;
+	SettingRecord[] items;
+	string scope;
+	string ownerId;
+	string namespace;
+	string key;
+	string value;
+	int revision;
+	string updatedAt;
+}
+
+struct SettingsRequest {
+	string scope;
+	string ownerId;
+	string namespace;
+	string key;
+	string organizationLocale;
+	string instanceLocale;
+	string organizationWorkspaceDefault;
+	string organizationWorkspaceAllowed;
+	?string organizationSingleAppId;
+}
+
+struct StartServiceRequest {
+	string serviceId;
+	string organizationId;
+	string userId;
+}
+
+struct StorageAssignmentOptionsResult {
+	ShareTargetView[] principals;
+	ShareTargetView[] targets;
+}
+
+struct SubscribePerformanceResult {
+	string subscriptionId;
+	int intervalMs;
+	Snapshot snapshot;
+	string topic;
+}
+
+struct TestProfileView {
+	string id;
+	string label;
+	bool enabled;
+	bool readOnly;
+	bool isolated;
+}
+
+struct TestCenterCase {
+	string id;
+	string name;
+	string area;
+	string description;
+}
+
+struct TestCatalogView {
+	TestProfileView[] profiles;
+	TestCenterCase[] tests;
+}
+
+struct TestStorageSourceResult {
+	bool connected;
+	string sourceId;
+}
+
+struct TrustRepositoryKeyResult {
+	Source repository;
+}
+
+struct TrustRepositoryKeyRequest {
+	string id;
+	string publisher;
+	string keyId;
+	string publicKey;
+}
+
+struct UnassignOrganizationBundleResult {
+	bool removed;
+}
+
+struct UnassignOrganizationBundleRequest {
+	string organizationId;
+	string installationId;
+}
+
+struct UnbindLoginSubjectResult {
+	string saved;
+	string subject;
+}
+
+struct UnbindLoginSubjectRequest {
+	string providerId;
+	string subject;
+}
+
+struct UninstallInstallationResult {
+	InstallationData installation;
+}
+
+struct UninstallInstallationRequest {
+	string id;
+	bool deleteArtifacts;
+}
+
+struct UnsubscribePerformanceResult {
+	bool unsubscribed;
+}
+
+struct UntrustRepositoryKeyResult {
+	Source repository;
+}
+
+struct UntrustRepositoryKeyRequest {
+	string id;
+	string publisher;
+	string keyId;
+}
+
+struct UpdateDomainAccessRequest {
+	string id;
+	string accessMode;
+	string[] allowedOrganizationIds;
+	bool includeDescendants;
+	string composeAudienceMode;
+	string[] allowedUserIds;
+	string allowedUserIdsText;
+	string[] allowedGroupIds;
+	string allowedGroupIdsText;
+	string brandingOrganizationId;
+	bool showOrganizationSelector;
+}
+
+struct UpdateGroupRequest {
+	string id;
+	string name;
+	string description;
+	string[] permissions;
+	?string[] memberGroupIds;
+}
+
+struct UpdateOrganizationRequest {
+	string id;
+	string name;
+	?bool enabled;
+}
+
+struct UpdateOrganizationBrandingRequest {
+	string accentColor;
+	string backgroundColor;
+	string logoFileId;
+	bool clearLogo;
+}
+
+struct UpdateOrganizationGroupRequest {
+	string organizationId;
+	string id;
+	string name;
+	string description;
+	string[] permissions;
+	string permissionsText;
+	?string[] memberGroupIds;
+}
+
+struct UpdateOrganizationUserRequest {
+	string organizationId;
+	string id;
+	string userId;
+	string displayName;
+	?bool enabled;
+	string role;
+	?string[] groupIds;
+}
+
+struct UpdateServiceAccountRequest {
+	string id;
+	string displayName;
+	bool enabled;
+	string[] groupIds;
+}
+
+struct UpdateSettingsResult {
+	string theme;
+	string backgroundColor;
+	string accentColor;
+	string wallpaperAccentColor;
+	int wallpaperAngle;
+	int glassClarity;
+	bool glassContrast;
+	string wallpaperId;
+	string wallpaperSource;
+	?ExternalWallpaper wallpaperExternal;
+	string locale;
+	string resolvedLocale;
+	string resolvedLocaleName;
+	string localeSource;
+	string[] availableLocales;
+	string fallbackLocale;
+	string fallbackLocaleName;
+	string organizationLocale;
+	string instanceLocale;
+	bool canManageOrganizationLocale;
+	bool canManageInstanceLocale;
+	string workspaceMode;
+	string[] workspaceDashboardWidgets;
+	string[] workspaceAllowedModes;
+	string workspaceSingleAppId;
+	string organizationWorkspaceDefault;
+	string organizationWorkspaceAllowed;
+	string organizationSingleAppId;
+	bool canManageOrganizationWorkspace;
+	string scope;
+	string ownerId;
+	string namespace;
+	string key;
+	string value;
+	int revision;
+	string updatedAt;
+}
+
+struct UpdateSettingsRequest {
+	string scope;
+	string ownerId;
+	string namespace;
+	string key;
+	string value;
+	string theme;
+	string backgroundColor;
+	string accentColor;
+	string wallpaperAccentColor;
+	?int wallpaperAngle;
+	?int glassClarity;
+	?bool glassContrast;
+	string wallpaperId;
+	string wallpaperSource;
+	string locale;
+	string organizationLocale;
+	string instanceLocale;
+	string workspaceMode;
+	?string[] workspaceDashboardWidgets;
+	string organizationWorkspaceDefault;
+	string organizationWorkspaceAllowed;
+	?string organizationSingleAppId;
+}
+
+struct UpdateUserRequest {
+	string id;
+	string displayName;
+	string role;
+	bool enabled;
+	string[] groupIds;
+}
+
+struct UpdateUserAssignmentResult {
+	OrganizationAssignment assignment;
+}
+
+struct UpdateUserAssignmentRequest {
+	string organizationId;
+	string id;
+	string userId;
+	string organizationRole;
+	?string[] organizationGroupIds;
+}
+
+struct VerifyDomainRequest {
+	string id;
+}
+
+struct ListPageRequest {
+	int limit;
+	string cursor;
+}
+
+struct ListSessionsRequest {
+	string userId;
+	bool all;
+	int limit;
+}
+
+struct ListTokensRequest {
+	string userId;
+	int limit;
+}
+
+struct SessionView {
+	string id;
+	string userId;
+	string organizationId;
+	string clientName;
+	string clientKind;
+	string createdAt;
+	string expiresAt;
+	PublicUser principal;
+	bool current;
+}
+
+struct SessionPage {
+	SessionView[] items;
+	PageInfo page;
+}
+
+struct TokenView {
+	string id;
+	string userId;
+	string name;
+	string prefix;
+	string createdAt;
+	string expiresAt;
+	string lastUsedAt;
+	PublicUser principal;
+}
+
+struct TokenPage {
+	TokenView[] items;
+	PageInfo page;
+}
+
+struct GroupPage {
+	Group[] items;
+	PageInfo page;
+}
+
+struct OrganizationListView {
+	Organization[] items;
+}
+
+struct OrganizationPathView {
+	Organization organization;
+	Organization[] items;
+}
+
+struct UserOrganizationsView {
+	Organization[] items;
+	?OrganizationAssignment assignment;
+}
+
+struct PermissionDefinition {
+	string id;
+	string label;
+	string description;
+	bool dangerous;
+}
+
+struct RegisteredPermission {
+	PermissionDefinition definition;
+}
+
+struct RemoveJobsResult {
+	int removed;
+	bool cleanupPending;
+}
+
+struct InstallInboxPackageRequest {
+	string fileName;
+	string expectedSha256;
+	?string expectedCurrentSha256;
+}
+
+struct AppDefinitionView {
+	string id;
+	string name;
+}
+
+struct AppCatalogApp {
+	AppDefinitionView definition;
+}
+
+struct AppCatalogEntry {
+	AppCatalogApp app;
+}
+
+struct AppCatalogResult {
+	AppCatalogEntry[] apps;
+}
+
+struct ExecutionCounters {
+	bool available;
+	int reportedApps;
+	int dirtyApps;
+	int savingContexts;
+	int unknownWorkspaces;
+}
+
+struct ActivityRuntimeView {
+	?string nodeId;
+	?string nodeKind;
+	?int activeNodes;
+	int queuedJobs;
+	int runtimeProviders;
+	int runtimeSessions;
+	string eventBusBackend;
+	string jobQueueBackend;
+	string blobBackend;
+	int addons;
+	int addonAuditRecords;
+}
+
+struct RuntimeProviderView {
+	string id;
+	string kind;
+	string state_;
+	string version;
+	string lastSeenAt;
+}
+
+struct RuntimeProviderEntry {
+	RuntimeProviderView provider;
+	int activeSessions;
+}
+
+struct RuntimeProviderListView {
+	RuntimeProviderEntry[] providers;
+}
+
+struct RuntimeSessionView {
+	string id;
+	string providerId;
+	string runtimeKind;
+	string appId;
+	string state_;
+	string updatedAt;
+}
+
+struct RuntimeSessionListView {
+	RuntimeSessionView[] sessions;
+}
+
+struct NativeSessionSummary {
+	string id;
+	string appId;
+	string state_;
+	string providerId;
+	string organizationId;
+	string userId;
+	int pids;
+	string diagnosticCode;
+	string diagnosticId;
+	bool canReadDiagnostics;
+	bool canReadRaw;
+}
+
+struct NativeActivityView {
+	NativeSessionSummary[] sessions;
+	?NativeQuotaPolicy quotaPolicy;
+}
+
+struct NetworkGatewayView {
+	int defaultMaxResponseBytes;
+	int defaultRateLimitPerMinute;
+	string dnsValidation;
+}
+
+struct NetworkActivityView {
+	NetworkGatewayView gateway;
+}
+
+struct NetworkAuditItems {
+	NetworkAuditEntry[] items;
+}
+
+struct AddonAuditItems {
+	AddonAuditEntry[] items;
+}
+
+struct CommandAuditEntry {
+	string id;
+	string time;
+	string commandId;
+	string username;
+	string clientKind;
+}
+
+struct CommandAuditItems {
+	CommandAuditEntry[] items;
+}
+
+struct ClusterNodeView {
+	string id;
+	string kind;
+	string version;
+	string address;
+	string lastSeenAt;
+}
+
+struct ClusterView {
+	ClusterNodeView[] nodes;
+}
+
+struct RecoveryView {
+	string command;
+	bool safeMode;
+	bool recoveryMode;
+}
+
+struct SystemActivityView {
+	ExecutionCounters execution;
+	SystemInfoView system;
+	ActivityRuntimeView runtime;
+	RuntimeProviderListView providers;
+	RuntimeSessionListView sessions;
+	NativeActivityView native;
+	NetworkActivityView network;
+	NetworkAuditItems networkAudit;
+	AddonAuditItems addonAudit;
+	ClusterView cluster;
+	CommandAuditItems commandAudit;
+	RecoveryView recovery;
+}
+
+struct DependencySummary {
+	string status;
+}
+
+struct HealthServices {
+	DependencySummary postgres;
+	DependencySummary redis;
+	DependencySummary objectStore;
+}
+
+struct SystemHealthProbeView {
+	HealthServices services;
+	string checkedAt;
+}
+
+struct ComposeDesignTokens {
+	string contentWidth;
+	string textScale;
+	string cornerStyle;
+	string sectionGap;
+	string gridCollapse;
+}
+
+struct ComposeTheme {
+	string background;
+	string surface;
+	string text;
+	string accent;
+	string font;
+	string spacing;
+	ComposeDesignTokens tokens;
+}
+
+struct ComposeButtonTemplate {
+	string background;
+	string foreground;
+	int radius;
+	int paddingX;
+	int paddingY;
+	int fontWeight;
+	string hover;
+}
+
+struct ComposeTemplateEntry {
+	string id;
+	string kind;
+	string extends_;
+	string preset;
+	?ComposeButtonTemplate button;
+}
+
+struct ComposeFormField {
+	string key;
+	string label;
+	string kind;
+	bool required;
+}
+
+struct ComposeSubmissionForm {
+	string kind;
+	string title;
+	string submitLabel;
+	ComposeFormField[] fields;
+}
+
+struct ComposePublicCollection {
+	string entityType;
+	string title;
+	string titleField;
+	string summaryField;
+	string layout;
+	string[] recordIds;
+}
+
+struct ComposeInteractionItem {
+	string label;
+	string text;
+}
+
+struct ComposeInteraction {
+	string kind;
+	ComposeInteractionItem[] items;
+}
+
+struct ComposeEntityForm {
+	string entityType;
+	string title;
+	ComposeFormField[] fields;
+	bool showList;
+	bool allowEdit;
+	bool allowDelete;
+}
+
+struct ComposeEntityAction {
+	string label;
+	string field;
+	string value;
+}
+
+struct ComposeEntityCollection {
+	string entityType;
+	string title;
+	string titleField;
+	string summaryField;
+	string layout;
+	int limit;
+	string filterField;
+	string filterValue;
+	string sortField;
+	string sortDirection;
+	string relationType;
+	string relationField;
+	string relationTitleField;
+	?ComposeEntityAction detailAction;
+	bool allowDelete;
+}
+
+struct ComposeNode {
+	int depth;
+	string type_;
+	string template;
+	string text;
+	string label;
+	string href;
+	int level;
+	string action;
+	string stateKey;
+	string inputKind;
+	string placeholder;
+	bool required;
+	string visibleWhen;
+	string src;
+	string alt;
+	string fit;
+	string aspect;
+	string caption;
+	string tone;
+	string width;
+	string gap;
+	string collapse;
+	int columns;
+	string appId;
+	string display;
+	bool guestAllowed;
+	?bool visitorRegistrationAllowed;
+	string visitorEntry;
+	string fragment;
+	map[string, string] overrides;
+	?ComposeSubmissionForm submissionForm;
+	?ComposePublicCollection publicCollection;
+	?ComposeInteraction interaction;
+	?ComposeEntityForm entityForm;
+	?ComposeEntityCollection entityCollection;
+}
+
+struct ComposeStateEntry {
+	string key;
+	string kind;
+	string value;
+}
+
+struct ComposeActionStep {
+	string action;
+	string operation;
+	string key;
+	string value;
+}
+
+struct ComposeDocument {
+	ComposeNode[] nodes;
+	ComposeStateEntry[] state_;
+	ComposeActionStep[] steps;
+}
+
+struct ComposeFragment {
+	string id;
+	string name;
+	ComposeNode[] nodes;
+}
+
+struct ComposeTemplates {
+	?ComposeButtonTemplate buttonPrimary;
+	ComposeTemplateEntry[] registry;
+	ComposeFragment[] fragments;
+}
+
+struct ComposeLink {
+	string path;
+	string title;
+}
+
+struct ComposeSiteChrome {
+	string brand;
+	string footer;
+	string navigationMode;
+	ComposeLink[] links;
+}
+
+struct ComposeMediaAsset {
+	string url;
+	string alt;
+	string label;
+}
+
+struct ComposeSite {
+	string id;
+	string organizationId;
+	string projectId;
+	string name;
+	string slug;
+	ComposeTheme theme;
+	ComposeTemplates templates;
+	ComposeSiteChrome chrome;
+	ComposeMediaAsset[] media;
+	string status;
+	int revision;
+	string createdAt;
+	string updatedAt;
+}
+
+struct ComposeSiteList {
+	ComposeSite[] items;
+}
+
+struct ComposeSeo {
+	string title;
+	string description;
+	bool noIndex;
+}
+
+struct ComposePage {
+	string id;
+	string siteId;
+	string path;
+	string title;
+	ComposeSeo seo;
+	string status;
+	ComposeDocument document;
+	int revision;
+	string createdAt;
+	string updatedAt;
+}
+
+struct ComposePageList {
+	ComposePage[] items;
+}
+
+struct ComposePageRevision {
+	string id;
+	string pageId;
+	int revision;
+	ComposeDocument document;
+	string title;
+	ComposeSeo seo;
+	string savedAt;
+}
+
+struct ComposePageRevisionList {
+	ComposePageRevision[] items;
+}
+
+struct ComposeTemplateLibrary {
+	string organizationId;
+	string projectId;
+	string name;
+	ComposeTemplates templates;
+	int revision;
+}
+
+struct ComposeTemplateLibraryList {
+	ComposeTemplateLibrary[] items;
+}
+
+struct ComposeTemplateRevision {
+	string projectId;
+	string siteId;
+	int revision;
+	ComposeTemplates templates;
+	string savedAt;
+}
+
+struct ComposeTemplateRevisionList {
+	ComposeTemplateRevision[] items;
+}
+
+struct ComposeSubmission {
+	string id;
+	string siteId;
+	string page;
+	string slot;
+	string kind;
+	map[string, string] values;
+	string createdAt;
+}
+
+struct ComposeSubmissionList {
+	ComposeSubmission[] items;
+}
+
+struct ComposePublication {
+	int revision;
+	bool active;
+	int pageCount;
+	string publishedAt;
+}
+
+struct ComposePublicationList {
+	ComposePublication[] items;
+}
+
+struct ComposeDomain {
+	string id;
+	string siteId;
+	string registeredDomainId;
+	string hostname;
+	string status;
+	string createdAt;
+}
+
+struct ComposeDomainList {
+	ComposeDomain[] items;
+}
+
+struct ComposeAvailableDomain {
+	string id;
+	string hostname;
+	string status;
+	string ownerOrganizationId;
+}
+
+struct ComposeAvailableDomainList {
+	ComposeAvailableDomain[] items;
+}
+
+struct CreateComposeSiteRequest {
+	string name;
+	string slug;
+}
+
+struct UpdateComposeSiteRequest {
+	string siteId;
+	string name;
+	int expectedRevision;
+}
+
+struct ArchiveComposeSiteRequest {
+	string siteId;
+	int expectedRevision;
+}
+
+struct UpdateComposeChromeRequest {
+	string siteId;
+	ComposeSiteChrome chrome;
+	int expectedRevision;
+}
+
+struct UpdateComposeSiteTemplatesRequest {
+	string siteId;
+	ComposeTemplates templates;
+	int expectedRevision;
+}
+
+struct UpdateComposeThemeRequest {
+	string siteId;
+	ComposeTheme theme;
+	int expectedRevision;
+}
+
+struct UpdateComposeMediaRequest {
+	string siteId;
+	ComposeMediaAsset[] media;
+	int expectedRevision;
+}
+
+struct AssignComposeProjectRequest {
+	string siteId;
+	string projectId;
+	int expectedRevision;
+}
+
+struct UpdateComposeTemplateLibraryRequest {
+	string projectId;
+	ComposeTemplates templates;
+	int expectedRevision;
+}
+
+struct ComposeTemplateScopeRequest {
+	string siteId;
+	string projectId;
+}
+
+struct RestoreComposeTemplatesRequest {
+	string siteId;
+	string projectId;
+	int revision;
+	int expectedRevision;
+}
+
+struct ComposePageRequest {
+	string siteId;
+	string pageId;
+}
+
+struct CreateComposePageRequest {
+	string siteId;
+	string path;
+	string title;
+	ComposeDocument document;
+}
+
+struct UpdateComposePageRequest {
+	string siteId;
+	string pageId;
+	string title;
+	ComposeDocument document;
+	int expectedRevision;
+}
+
+struct ArchiveComposePageRequest {
+	string siteId;
+	string pageId;
+	int expectedRevision;
+}
+
+struct UpdateComposeSeoRequest {
+	string siteId;
+	string pageId;
+	ComposeSeo seo;
+	int expectedRevision;
+}
+
+struct ListComposeSubmissionsRequest {
+	string siteId;
+	int limit;
+}
+
+struct DeleteComposeSubmissionRequest {
+	string siteId;
+	string submissionId;
+}
+
+struct PublishComposeSiteRequest {
+	string siteId;
+	int expectedRevision;
+	int expectedActiveRevision;
+}
+
+struct UnpublishComposeSiteRequest {
+	string siteId;
+	int expectedActiveRevision;
+}
+
+struct RestoreComposePublicationRequest {
+	string siteId;
+	int revision;
+	int expectedActiveRevision;
+}
+
+struct ComposeDomainRequest {
+	string siteId;
+	string domainId;
+}
+
+struct ComposeUnpublishResult {
+	bool unpublished;
+}
+
+struct ComposeRemoveResult {
+	bool removed;
+}
+
+struct ComposeDeleteResult {
+	bool deleted;
+}
+
+struct EntityRecord {
+	string id;
+	string type_;
+	string data;
+	int revision;
+	string createdAt;
+	string updatedAt;
+}
+
+struct EntityPage {
+	EntityRecord[] items;
+	int total;
+	int offset;
+	int limit;
+}
+
+struct GetEntityRequest {
+	string type_;
+	string id;
+}
+
+struct QueryEntitiesRequest {
+	string type_;
+	string query;
+	string filter;
+	string sort;
+	string direction;
+	int offset;
+	int limit;
+}
+
+struct CreateEntityRequest {
+	string type_;
+	string data;
+}
+
+struct UpdateEntityRequest {
+	string type_;
+	string id;
+	string data;
+	int expectedRevision;
+}
+
+struct DeleteEntityRequest {
+	string type_;
+	string id;
+	int expectedRevision;
+}
+
+struct DeleteEntityResult {
+	bool deleted;
+}
+
+#registry
+	function nelvi::AddRepository(AddRepositoryRequest request) -> AddRepositoryResult
+	function nelvi::AddStorageGroupSource(AddStorageGroupSourceRequest request) -> AddStorageGroupSourceResult
+	function nelvi::AddonStatus() -> AddonStatusResult
+	function nelvi::AppCatalog() -> AppCatalogResult
+	function nelvi::ArchiveOrganization(ArchiveOrganizationRequest request) -> Organization
+	function nelvi::ArtifactCapabilities() -> ArtifactCapabilitiesResult
+	function nelvi::AssignOrganizationBundle(AssignOrganizationBundleRequest request) -> OrganizationBundle
+	function nelvi::BackgroundStatus() -> BackgroundStatusView
+	function nelvi::BindLoginSubject(BindLoginSubjectRequest request) -> BindLoginSubjectResult
+	function nelvi::BindServiceSecret(BindServiceSecretRequest request) -> ServiceSecretBindingsView
+	function nelvi::CancelJob(string id) -> JobView
+	function nelvi::CreateFolder(CreateFolderRequest request) -> FileView
+	function nelvi::CreateGroup(CreateGroupRequest request) -> Group
+	function nelvi::CreateOrganization(CreateOrganizationRequest request) -> Organization
+	function nelvi::CreateOrganizationGroup(CreateOrganizationGroupRequest request) -> Group
+	function nelvi::CreateOrganizationUser(CreateOrganizationUserRequest request) -> PublicUser
+	function nelvi::CreateSecret(CreateSecretRequest request) -> PublicSecret
+	function nelvi::CreateServiceAccount(CreateServiceAccountRequest request) -> PublicUser
+	function nelvi::CreateStorageAssignment(CreateStorageAssignmentRequest request) -> StorageAssignment
+	function nelvi::CreateToken(CreateTokenRequest request) -> CreateTokenResult
+	function nelvi::CreateUser(CreateUserRequest request) -> PublicUser
+	function nelvi::CurrentOrganization(string organizationId) -> WorkspaceHostView
+	function nelvi::CurrentUser() -> PublicUser
+	function nelvi::DeleteDomain(DeleteDomainRequest request) -> DeleteDomainResult
+	function nelvi::DeleteFile(DeleteFileRequest request) -> DeleteFileResult
+	function nelvi::DeleteGroup(string id) -> DeleteGroupResult
+	function nelvi::DeleteLoginProvider(string id) -> DeleteLoginProviderResult
+	function nelvi::DeleteOrganization(DeleteOrganizationRequest request) -> DeleteOrganizationResult
+	function nelvi::DeleteOrganizationGroup(DeleteOrganizationGroupRequest request) -> DeleteOrganizationGroupResult
+	function nelvi::DeleteOrganizationUser(DeleteOrganizationUserRequest request) -> DeleteOrganizationUserResult
+	function nelvi::DeleteSecret(string id) -> DeleteSecretResult
+	function nelvi::DeleteServiceAccount(string id) -> DeleteServiceAccountResult
+	function nelvi::DeleteStorageGroup(string id) -> DeleteStorageGroupResult
+	function nelvi::DeleteStorageSource(string id) -> DeleteStorageSourceResult
+	function nelvi::DeleteUser(string id) -> DeleteUserResult
+	function nelvi::DiagnoseInstallation(string id) -> DiagnoseInstallationResult
+	function nelvi::DisableInstallation(string id) -> DisableInstallationResult
+	function nelvi::DisconnectMyConnection(DisconnectMyConnectionRequest request) -> DisconnectMyConnectionResult
+	function nelvi::DomainAudienceOptions(string organizationId) -> DomainAudienceOptionsView
+	function nelvi::EnableInstallation(string id) -> EnableInstallationResult
+	function nelvi::FileStatus(FileStatusRequest request) -> FileStatusView
+	function nelvi::InspectArtifact(string fileId) -> InspectArtifactResult
+	function nelvi::InspectInboxPackage(string fileName) -> InspectInboxPackageResult
+	function nelvi::InspectService(string id) -> ServiceDiagnostics
+	function nelvi::InstallArtifact(InstallArtifactRequest request) -> InstallArtifactResult
+	function nelvi::InstallFromRepository(InstallFromRepositoryRequest request) -> InstallFromRepositoryResult
+	function nelvi::Installation(string id) -> InstallationResult
+	function nelvi::Job(string id) -> JobView
+	function nelvi::JobStatus() -> JobStatusResult
+	function nelvi::ListAddonAudit(int limit) -> ListAddonAuditResult
+	function nelvi::ListArchive(ListArchiveRequest request) -> ArchiveListView
+	function nelvi::ListComponents(bool enabledOnly) -> ListComponentsResult
+	function nelvi::ListDomainDelegations(string organizationId) -> ListDomainDelegationsResult
+	function nelvi::ListDomains(string organizationId) -> WorkspaceDomainListView
+	function nelvi::ListEventSubscriptions() -> EventSubscriptionListView
+	function nelvi::ListFiles(ListFilesRequest request) -> FileListView
+	function nelvi::ListGroupableSources() -> GroupableSourceListView
+	function nelvi::ListInboxPackages() -> InboxListView
+	function nelvi::ListInstallations() -> ListInstallationsResult
+	function nelvi::ListJobs(ListJobsRequest request) -> JobListView
+	function nelvi::ListLoginProviders() -> OAuthProvidersView
+	function nelvi::ListNativeImages() -> ListNativeImagesResult
+	function nelvi::ListNativeInstallJobs() -> JobItemsView
+	function nelvi::ListNetworkAudit(int limit) -> ListNetworkAuditResult
+	function nelvi::ListOrganizationAssignments(string organizationId) -> OrganizationAssignmentListView
+	function nelvi::ListOrganizationBundles(string organizationId) -> OrganizationBundleListView
+	function nelvi::ListOrganizationGroups(string organizationId) -> ListOrganizationGroupsResult
+	function nelvi::ListOrganizationPermissions(string organizationId) -> PermissionOptionListView
+	function nelvi::ListOrganizationStorage(string organizationId) -> OrganizationStorageListView
+	function nelvi::ListOrganizationUsers(ListOrganizationUsersRequest request) -> PublicUserPage
+	function nelvi::ListPackageAddons() -> ListPackageAddonsResult
+	function nelvi::ListPrimaryStorage() -> PrimaryStorageListView
+	function nelvi::ListRepositories() -> ListRepositoriesResult
+	function nelvi::ListSchedules() -> ScheduleListView
+	function nelvi::ListSecretAudit(int limit) -> ListSecretAuditResult
+	function nelvi::ListSecrets(ListSecretsRequest request) -> PublicSecretPage
+	function nelvi::ListServiceSecretBindings(string id) -> ServiceSecretBindingsView
+	function nelvi::ListServices() -> ListServicesResult
+	function nelvi::ListShareTargets(ListShareTargetsRequest request) -> ShareTargetListView
+	function nelvi::ListStorageAssignments() -> StorageAssignmentListView
+	function nelvi::ListStorageGroups() -> StorageGroupListView
+	function nelvi::ListStorageSources() -> StorageSourceListView
+	function nelvi::ListUsers(ListUsersRequest request) -> PublicUserPage
+	function nelvi::ListWorkers() -> WorkerListView
+	function nelvi::MoveFile(MoveFileRequest request) -> FileView
+	function nelvi::MoveOrganization(MoveOrganizationRequest request) -> Organization
+	function nelvi::MoveUserToOrganization(MoveUserToOrganizationRequest request) -> MoveUserToOrganizationResult
+	function nelvi::MyConnections() -> OAuthConnectionListView
+	function nelvi::NativeQuota(NativeQuotaRequest request) -> NativeScopedQuota
+	function nelvi::NativeSessionAction(NativeSessionActionRequest request) -> NativeSessionActionResult
+	function nelvi::NativeSessionDiagnostics(string sessionId) -> NativeSessionDiagnosticsResult
+	function nelvi::NativeSessionRawDiagnostics(string sessionId) -> NativeSessionRawDiagnosticsResult
+	function nelvi::NetworkStatus() -> NetworkStatusView
+	function nelvi::OrganizationBranding(string organizationId) -> OrganizationBrandingView
+	function nelvi::OrganizationHierarchy(string organizationId) -> OrganizationHierarchyView
+	function nelvi::PerformanceSnapshot() -> Snapshot
+	function nelvi::ProbeSystemHealth() -> SystemHealthProbeView
+	function nelvi::RefreshRepository(string id) -> RefreshRepositoryResult
+	function nelvi::RemoveRepository(string id) -> RemoveRepositoryResult
+	function nelvi::RemoveStorageGroupSource(RemoveStorageGroupSourceRequest request) -> RemoveStorageGroupSourceResult
+	function nelvi::RepositoryCatalog() -> RepositoryCatalogResult
+	function nelvi::RepositorySyncStatus() -> RepositorySyncStatusView
+	function nelvi::RepositoryTrustPolicy(RepositoryTrustPolicyRequest request) -> RepositoryTrustPolicyResult
+	function nelvi::RestartService(string id) -> Instance
+	function nelvi::RestoreOrganization(RestoreOrganizationRequest request) -> Organization
+	function nelvi::RetryJob(string id) -> JobView
+	function nelvi::RevokeSession(string id) -> RevokeSessionResult
+	function nelvi::RevokeStorageAssignment(string id) -> RevokeStorageAssignmentResult
+	function nelvi::RevokeToken(string id) -> RevokeTokenResult
+	function nelvi::RollbackInstallation(RollbackInstallationRequest request) -> RollbackInstallationResult
+	function nelvi::RunTest(string profile) -> RunTestResult
+	function nelvi::SaveDomain(SaveDomainRequest request) -> WorkspaceDomain
+	function nelvi::SaveLoginProvider(SaveLoginProviderRequest request) -> SaveLoginProviderResult
+	function nelvi::SaveStorageGroup(SaveStorageGroupRequest request) -> StorageGroup
+	function nelvi::SaveStorageSource(SaveStorageSourceRequest request) -> StorageSource
+	function nelvi::SecretStatus() -> StatusData6
+	function nelvi::ServiceConfig(string id) -> ServiceConfigView
+	function nelvi::ServiceLogs(ServiceLogsRequest request) -> ServiceLogsResult
+	function nelvi::SetBundleAudience(SetBundleAudienceRequest request) -> OrganizationBundle
+	function nelvi::SetDomainDelegations(SetDomainDelegationsRequest request) -> WorkspaceDomainDelegation
+	function nelvi::FileQuota() -> QuotaSummaryView
+	function nelvi::SetFileShare(SetFileShareRequest request) -> FileView
+	function nelvi::SetNativeQuota(SetNativeQuotaRequest request) -> NativeScopedQuota
+	function nelvi::SetOrganizationStorage(SetOrganizationStorageRequest request) -> SetOrganizationStorageResult
+	function nelvi::SetOrganizationUserPassword(SetOrganizationUserPasswordRequest request) -> SetOrganizationUserPasswordResult
+	function nelvi::SetServiceConfig(SetServiceConfigRequest request) -> ServiceConfigValuesView
+	function nelvi::SetUserPassword(SetUserPasswordRequest request) -> SetUserPasswordResult
+	function nelvi::Settings(SettingsRequest request) -> SettingsResult
+	function nelvi::StartService(StartServiceRequest request) -> Instance
+	function nelvi::StopService(string id) -> Instance
+	function nelvi::StorageAssignmentOptions() -> StorageAssignmentOptionsResult
+	function nelvi::SubscribePerformance() -> SubscribePerformanceResult
+	function nelvi::SystemActivity() -> SystemActivityView
+	function nelvi::SystemInfo() -> SystemInfoView
+	function nelvi::TestCatalog() -> TestCatalogView
+	function nelvi::TestStorageSource(string id) -> TestStorageSourceResult
+	function nelvi::TrustRepositoryKey(TrustRepositoryKeyRequest request) -> TrustRepositoryKeyResult
+	function nelvi::UnassignOrganizationBundle(UnassignOrganizationBundleRequest request) -> UnassignOrganizationBundleResult
+	function nelvi::UnbindLoginSubject(UnbindLoginSubjectRequest request) -> UnbindLoginSubjectResult
+	function nelvi::UninstallInstallation(UninstallInstallationRequest request) -> UninstallInstallationResult
+	function nelvi::UnsubscribePerformance(string subscriptionId) -> UnsubscribePerformanceResult
+	function nelvi::UntrustRepositoryKey(UntrustRepositoryKeyRequest request) -> UntrustRepositoryKeyResult
+	function nelvi::UpdateDomainAccess(UpdateDomainAccessRequest request) -> WorkspaceDomain
+	function nelvi::UpdateGroup(UpdateGroupRequest request) -> Group
+	function nelvi::UpdateOrganization(UpdateOrganizationRequest request) -> Organization
+	function nelvi::UpdateOrganizationBranding(UpdateOrganizationBrandingRequest request) -> OrganizationBrandingView
+	function nelvi::UpdateOrganizationGroup(UpdateOrganizationGroupRequest request) -> Group
+	function nelvi::UpdateOrganizationUser(UpdateOrganizationUserRequest request) -> PublicUser
+	function nelvi::UpdateServiceAccount(UpdateServiceAccountRequest request) -> PublicUser
+	function nelvi::UpdateSettings(UpdateSettingsRequest request) -> UpdateSettingsResult
+	function nelvi::UpdateUser(UpdateUserRequest request) -> PublicUser
+	function nelvi::UpdateUserAssignment(UpdateUserAssignmentRequest request) -> UpdateUserAssignmentResult
+	function nelvi::VerifyDomain(VerifyDomainRequest request) -> WorkspaceDomain
+	function nelvi::ClearTerminalJobs() -> RemoveJobsResult
+	function nelvi::InstallInboxPackage(InstallInboxPackageRequest request) -> InstallArtifactResult
+	function nelvi::ListGroups(ListPageRequest request) -> GroupPage
+	function nelvi::ListOrganizations() -> OrganizationListView
+	function nelvi::ListServiceAccounts(ListPageRequest request) -> PublicUserPage
+	function nelvi::ListSessions(ListSessionsRequest request) -> SessionPage
+	function nelvi::ListTokens(ListTokensRequest request) -> TokenPage
+	function nelvi::OrganizationPath(string id) -> OrganizationPathView
+	function nelvi::PermissionCatalog() -> RegisteredPermission[]
+	function nelvi::RemoveJob(string id) -> RemoveJobsResult
+	function nelvi::UserOrganizations(string userId) -> UserOrganizationsView
+	function nelvi::ListComposeSites() -> ComposeSiteList
+	function nelvi::GetComposeSite(string siteId) -> ComposeSite
+	function nelvi::CreateComposeSite(CreateComposeSiteRequest request) -> ComposeSite
+	function nelvi::UpdateComposeSite(UpdateComposeSiteRequest request) -> ComposeSite
+	function nelvi::ArchiveComposeSite(ArchiveComposeSiteRequest request) -> ComposeSite
+	function nelvi::UpdateComposeChrome(UpdateComposeChromeRequest request) -> ComposeSite
+	function nelvi::UpdateComposeSiteTemplates(UpdateComposeSiteTemplatesRequest request) -> ComposeSite
+	function nelvi::UpdateComposeTheme(UpdateComposeThemeRequest request) -> ComposeSite
+	function nelvi::UpdateComposeMedia(UpdateComposeMediaRequest request) -> ComposeSite
+	function nelvi::AssignComposeProject(AssignComposeProjectRequest request) -> ComposeSite
+	function nelvi::ResolveComposeTemplates(string siteId) -> ComposeTemplates
+	function nelvi::ListComposeTemplateLibraries() -> ComposeTemplateLibraryList
+	function nelvi::CreateComposeTemplateProject(string name) -> ComposeTemplateLibrary
+	function nelvi::UpdateComposeTemplateLibrary(UpdateComposeTemplateLibraryRequest request) -> ComposeTemplateLibrary
+	function nelvi::ListComposeTemplateRevisions(ComposeTemplateScopeRequest request) -> ComposeTemplateRevisionList
+	function nelvi::RestoreComposeTemplates(RestoreComposeTemplatesRequest request) -> string
+	function nelvi::ListComposePages(string siteId) -> ComposePageList
+	function nelvi::GetComposePage(ComposePageRequest request) -> ComposePage
+	function nelvi::CreateComposePage(CreateComposePageRequest request) -> ComposePage
+	function nelvi::UpdateComposePage(UpdateComposePageRequest request) -> ComposePage
+	function nelvi::ArchiveComposePage(ArchiveComposePageRequest request) -> ComposePage
+	function nelvi::UpdateComposeSeo(UpdateComposeSeoRequest request) -> ComposePage
+	function nelvi::ListComposePageRevisions(ComposePageRequest request) -> ComposePageRevisionList
+	function nelvi::ListComposeSubmissions(ListComposeSubmissionsRequest request) -> ComposeSubmissionList
+	function nelvi::DeleteComposeSubmission(DeleteComposeSubmissionRequest request) -> ComposeDeleteResult
+	function nelvi::ListComposePublications(string siteId) -> ComposePublicationList
+	function nelvi::PublishComposeSite(PublishComposeSiteRequest request) -> ComposePublication
+	function nelvi::UnpublishComposeSite(UnpublishComposeSiteRequest request) -> ComposeUnpublishResult
+	function nelvi::RestoreComposePublication(RestoreComposePublicationRequest request) -> ComposePublication
+	function nelvi::ListComposeDomains(string siteId) -> ComposeDomainList
+	function nelvi::BindComposeDomain(ComposeDomainRequest request) -> ComposeDomain
+	function nelvi::RemoveComposeDomain(ComposeDomainRequest request) -> ComposeRemoveResult
+	function nelvi::ListComposeAvailableDomains() -> ComposeAvailableDomainList
+	function nelvi::TryAddRepository(AddRepositoryRequest request) -> (AddRepositoryResult, error)
+	function nelvi::TryAddStorageGroupSource(AddStorageGroupSourceRequest request) -> (AddStorageGroupSourceResult, error)
+	function nelvi::TryAddonStatus() -> (AddonStatusResult, error)
+	function nelvi::TryAppCatalog() -> (AppCatalogResult, error)
+	function nelvi::TryArchiveOrganization(ArchiveOrganizationRequest request) -> (Organization, error)
+	function nelvi::TryArtifactCapabilities() -> (ArtifactCapabilitiesResult, error)
+	function nelvi::TryAssignOrganizationBundle(AssignOrganizationBundleRequest request) -> (OrganizationBundle, error)
+	function nelvi::TryBackgroundStatus() -> (BackgroundStatusView, error)
+	function nelvi::TryBindLoginSubject(BindLoginSubjectRequest request) -> (BindLoginSubjectResult, error)
+	function nelvi::TryBindServiceSecret(BindServiceSecretRequest request) -> (ServiceSecretBindingsView, error)
+	function nelvi::TryCancelJob(string id) -> (JobView, error)
+	function nelvi::TryCreateFolder(CreateFolderRequest request) -> (FileView, error)
+	function nelvi::TryCreateGroup(CreateGroupRequest request) -> (Group, error)
+	function nelvi::TryCreateOrganization(CreateOrganizationRequest request) -> (Organization, error)
+	function nelvi::TryCreateOrganizationGroup(CreateOrganizationGroupRequest request) -> (Group, error)
+	function nelvi::TryCreateOrganizationUser(CreateOrganizationUserRequest request) -> (PublicUser, error)
+	function nelvi::TryCreateSecret(CreateSecretRequest request) -> (PublicSecret, error)
+	function nelvi::TryCreateServiceAccount(CreateServiceAccountRequest request) -> (PublicUser, error)
+	function nelvi::TryCreateStorageAssignment(CreateStorageAssignmentRequest request) -> (StorageAssignment, error)
+	function nelvi::TryCreateToken(CreateTokenRequest request) -> (CreateTokenResult, error)
+	function nelvi::TryCreateUser(CreateUserRequest request) -> (PublicUser, error)
+	function nelvi::TryCurrentOrganization(string organizationId) -> (WorkspaceHostView, error)
+	function nelvi::TryCurrentUser() -> (PublicUser, error)
+	function nelvi::TryDeleteDomain(DeleteDomainRequest request) -> (DeleteDomainResult, error)
+	function nelvi::TryDeleteFile(DeleteFileRequest request) -> (DeleteFileResult, error)
+	function nelvi::TryDeleteGroup(string id) -> (DeleteGroupResult, error)
+	function nelvi::TryDeleteLoginProvider(string id) -> (DeleteLoginProviderResult, error)
+	function nelvi::TryDeleteOrganization(DeleteOrganizationRequest request) -> (DeleteOrganizationResult, error)
+	function nelvi::TryDeleteOrganizationGroup(DeleteOrganizationGroupRequest request) -> (DeleteOrganizationGroupResult, error)
+	function nelvi::TryDeleteOrganizationUser(DeleteOrganizationUserRequest request) -> (DeleteOrganizationUserResult, error)
+	function nelvi::TryDeleteSecret(string id) -> (DeleteSecretResult, error)
+	function nelvi::TryDeleteServiceAccount(string id) -> (DeleteServiceAccountResult, error)
+	function nelvi::TryDeleteStorageGroup(string id) -> (DeleteStorageGroupResult, error)
+	function nelvi::TryDeleteStorageSource(string id) -> (DeleteStorageSourceResult, error)
+	function nelvi::TryDeleteUser(string id) -> (DeleteUserResult, error)
+	function nelvi::TryDiagnoseInstallation(string id) -> (DiagnoseInstallationResult, error)
+	function nelvi::TryDisableInstallation(string id) -> (DisableInstallationResult, error)
+	function nelvi::TryDisconnectMyConnection(DisconnectMyConnectionRequest request) -> (DisconnectMyConnectionResult, error)
+	function nelvi::TryDomainAudienceOptions(string organizationId) -> (DomainAudienceOptionsView, error)
+	function nelvi::TryEnableInstallation(string id) -> (EnableInstallationResult, error)
+	function nelvi::TryFileStatus(FileStatusRequest request) -> (FileStatusView, error)
+	function nelvi::TryInspectArtifact(string fileId) -> (InspectArtifactResult, error)
+	function nelvi::TryInspectInboxPackage(string fileName) -> (InspectInboxPackageResult, error)
+	function nelvi::TryInspectService(string id) -> (ServiceDiagnostics, error)
+	function nelvi::TryInstallArtifact(InstallArtifactRequest request) -> (InstallArtifactResult, error)
+	function nelvi::TryInstallFromRepository(InstallFromRepositoryRequest request) -> (InstallFromRepositoryResult, error)
+	function nelvi::TryInstallation(string id) -> (InstallationResult, error)
+	function nelvi::TryJob(string id) -> (JobView, error)
+	function nelvi::TryJobStatus() -> (JobStatusResult, error)
+	function nelvi::TryListAddonAudit(int limit) -> (ListAddonAuditResult, error)
+	function nelvi::TryListArchive(ListArchiveRequest request) -> (ArchiveListView, error)
+	function nelvi::TryListComponents(bool enabledOnly) -> (ListComponentsResult, error)
+	function nelvi::TryListDomainDelegations(string organizationId) -> (ListDomainDelegationsResult, error)
+	function nelvi::TryListDomains(string organizationId) -> (WorkspaceDomainListView, error)
+	function nelvi::TryListEventSubscriptions() -> (EventSubscriptionListView, error)
+	function nelvi::TryListFiles(ListFilesRequest request) -> (FileListView, error)
+	function nelvi::TryListGroupableSources() -> (GroupableSourceListView, error)
+	function nelvi::TryListInboxPackages() -> (InboxListView, error)
+	function nelvi::TryListInstallations() -> (ListInstallationsResult, error)
+	function nelvi::TryListJobs(ListJobsRequest request) -> (JobListView, error)
+	function nelvi::TryListLoginProviders() -> (OAuthProvidersView, error)
+	function nelvi::TryListNativeImages() -> (ListNativeImagesResult, error)
+	function nelvi::TryListNativeInstallJobs() -> (JobItemsView, error)
+	function nelvi::TryListNetworkAudit(int limit) -> (ListNetworkAuditResult, error)
+	function nelvi::TryListOrganizationAssignments(string organizationId) -> (OrganizationAssignmentListView, error)
+	function nelvi::TryListOrganizationBundles(string organizationId) -> (OrganizationBundleListView, error)
+	function nelvi::TryListOrganizationGroups(string organizationId) -> (ListOrganizationGroupsResult, error)
+	function nelvi::TryListOrganizationPermissions(string organizationId) -> (PermissionOptionListView, error)
+	function nelvi::TryListOrganizationStorage(string organizationId) -> (OrganizationStorageListView, error)
+	function nelvi::TryListOrganizationUsers(ListOrganizationUsersRequest request) -> (PublicUserPage, error)
+	function nelvi::TryListPackageAddons() -> (ListPackageAddonsResult, error)
+	function nelvi::TryListPrimaryStorage() -> (PrimaryStorageListView, error)
+	function nelvi::TryListRepositories() -> (ListRepositoriesResult, error)
+	function nelvi::TryListSchedules() -> (ScheduleListView, error)
+	function nelvi::TryListSecretAudit(int limit) -> (ListSecretAuditResult, error)
+	function nelvi::TryListSecrets(ListSecretsRequest request) -> (PublicSecretPage, error)
+	function nelvi::TryListServiceSecretBindings(string id) -> (ServiceSecretBindingsView, error)
+	function nelvi::TryListServices() -> (ListServicesResult, error)
+	function nelvi::TryListShareTargets(ListShareTargetsRequest request) -> (ShareTargetListView, error)
+	function nelvi::TryListStorageAssignments() -> (StorageAssignmentListView, error)
+	function nelvi::TryListStorageGroups() -> (StorageGroupListView, error)
+	function nelvi::TryListStorageSources() -> (StorageSourceListView, error)
+	function nelvi::TryListUsers(ListUsersRequest request) -> (PublicUserPage, error)
+	function nelvi::TryListWorkers() -> (WorkerListView, error)
+	function nelvi::TryMoveFile(MoveFileRequest request) -> (FileView, error)
+	function nelvi::TryMoveOrganization(MoveOrganizationRequest request) -> (Organization, error)
+	function nelvi::TryMoveUserToOrganization(MoveUserToOrganizationRequest request) -> (MoveUserToOrganizationResult, error)
+	function nelvi::TryMyConnections() -> (OAuthConnectionListView, error)
+	function nelvi::TryNativeQuota(NativeQuotaRequest request) -> (NativeScopedQuota, error)
+	function nelvi::TryNativeSessionAction(NativeSessionActionRequest request) -> (NativeSessionActionResult, error)
+	function nelvi::TryNativeSessionDiagnostics(string sessionId) -> (NativeSessionDiagnosticsResult, error)
+	function nelvi::TryNativeSessionRawDiagnostics(string sessionId) -> (NativeSessionRawDiagnosticsResult, error)
+	function nelvi::TryNetworkStatus() -> (NetworkStatusView, error)
+	function nelvi::TryOrganizationBranding(string organizationId) -> (OrganizationBrandingView, error)
+	function nelvi::TryOrganizationHierarchy(string organizationId) -> (OrganizationHierarchyView, error)
+	function nelvi::TryPerformanceSnapshot() -> (Snapshot, error)
+	function nelvi::TryProbeSystemHealth() -> (SystemHealthProbeView, error)
+	function nelvi::TryRefreshRepository(string id) -> (RefreshRepositoryResult, error)
+	function nelvi::TryRemoveRepository(string id) -> (RemoveRepositoryResult, error)
+	function nelvi::TryRemoveStorageGroupSource(RemoveStorageGroupSourceRequest request) -> (RemoveStorageGroupSourceResult, error)
+	function nelvi::TryRepositoryCatalog() -> (RepositoryCatalogResult, error)
+	function nelvi::TryRepositorySyncStatus() -> (RepositorySyncStatusView, error)
+	function nelvi::TryRepositoryTrustPolicy(RepositoryTrustPolicyRequest request) -> (RepositoryTrustPolicyResult, error)
+	function nelvi::TryRestartService(string id) -> (Instance, error)
+	function nelvi::TryRestoreOrganization(RestoreOrganizationRequest request) -> (Organization, error)
+	function nelvi::TryRetryJob(string id) -> (JobView, error)
+	function nelvi::TryRevokeSession(string id) -> (RevokeSessionResult, error)
+	function nelvi::TryRevokeStorageAssignment(string id) -> (RevokeStorageAssignmentResult, error)
+	function nelvi::TryRevokeToken(string id) -> (RevokeTokenResult, error)
+	function nelvi::TryRollbackInstallation(RollbackInstallationRequest request) -> (RollbackInstallationResult, error)
+	function nelvi::TryRunTest(string profile) -> (RunTestResult, error)
+	function nelvi::TrySaveDomain(SaveDomainRequest request) -> (WorkspaceDomain, error)
+	function nelvi::TrySaveLoginProvider(SaveLoginProviderRequest request) -> (SaveLoginProviderResult, error)
+	function nelvi::TrySaveStorageGroup(SaveStorageGroupRequest request) -> (StorageGroup, error)
+	function nelvi::TrySaveStorageSource(SaveStorageSourceRequest request) -> (StorageSource, error)
+	function nelvi::TrySecretStatus() -> (StatusData6, error)
+	function nelvi::TryServiceConfig(string id) -> (ServiceConfigView, error)
+	function nelvi::TryServiceLogs(ServiceLogsRequest request) -> (ServiceLogsResult, error)
+	function nelvi::TrySetBundleAudience(SetBundleAudienceRequest request) -> (OrganizationBundle, error)
+	function nelvi::TrySetDomainDelegations(SetDomainDelegationsRequest request) -> (WorkspaceDomainDelegation, error)
+	function nelvi::TryFileQuota() -> (QuotaSummaryView, error)
+	function nelvi::TrySetFileShare(SetFileShareRequest request) -> (FileView, error)
+	function nelvi::TrySetNativeQuota(SetNativeQuotaRequest request) -> (NativeScopedQuota, error)
+	function nelvi::TrySetOrganizationStorage(SetOrganizationStorageRequest request) -> (SetOrganizationStorageResult, error)
+	function nelvi::TrySetOrganizationUserPassword(SetOrganizationUserPasswordRequest request) -> (SetOrganizationUserPasswordResult, error)
+	function nelvi::TrySetServiceConfig(SetServiceConfigRequest request) -> (ServiceConfigValuesView, error)
+	function nelvi::TrySetUserPassword(SetUserPasswordRequest request) -> (SetUserPasswordResult, error)
+	function nelvi::TrySettings(SettingsRequest request) -> (SettingsResult, error)
+	function nelvi::TryStartService(StartServiceRequest request) -> (Instance, error)
+	function nelvi::TryStopService(string id) -> (Instance, error)
+	function nelvi::TryStorageAssignmentOptions() -> (StorageAssignmentOptionsResult, error)
+	function nelvi::TrySubscribePerformance() -> (SubscribePerformanceResult, error)
+	function nelvi::TrySystemActivity() -> (SystemActivityView, error)
+	function nelvi::TrySystemInfo() -> (SystemInfoView, error)
+	function nelvi::TryTestCatalog() -> (TestCatalogView, error)
+	function nelvi::TryTestStorageSource(string id) -> (TestStorageSourceResult, error)
+	function nelvi::TryTrustRepositoryKey(TrustRepositoryKeyRequest request) -> (TrustRepositoryKeyResult, error)
+	function nelvi::TryUnassignOrganizationBundle(UnassignOrganizationBundleRequest request) -> (UnassignOrganizationBundleResult, error)
+	function nelvi::TryUnbindLoginSubject(UnbindLoginSubjectRequest request) -> (UnbindLoginSubjectResult, error)
+	function nelvi::TryUninstallInstallation(UninstallInstallationRequest request) -> (UninstallInstallationResult, error)
+	function nelvi::TryUnsubscribePerformance(string subscriptionId) -> (UnsubscribePerformanceResult, error)
+	function nelvi::TryUntrustRepositoryKey(UntrustRepositoryKeyRequest request) -> (UntrustRepositoryKeyResult, error)
+	function nelvi::TryUpdateDomainAccess(UpdateDomainAccessRequest request) -> (WorkspaceDomain, error)
+	function nelvi::TryUpdateGroup(UpdateGroupRequest request) -> (Group, error)
+	function nelvi::TryUpdateOrganization(UpdateOrganizationRequest request) -> (Organization, error)
+	function nelvi::TryUpdateOrganizationBranding(UpdateOrganizationBrandingRequest request) -> (OrganizationBrandingView, error)
+	function nelvi::TryUpdateOrganizationGroup(UpdateOrganizationGroupRequest request) -> (Group, error)
+	function nelvi::TryUpdateOrganizationUser(UpdateOrganizationUserRequest request) -> (PublicUser, error)
+	function nelvi::TryUpdateServiceAccount(UpdateServiceAccountRequest request) -> (PublicUser, error)
+	function nelvi::TryUpdateSettings(UpdateSettingsRequest request) -> (UpdateSettingsResult, error)
+	function nelvi::TryUpdateUser(UpdateUserRequest request) -> (PublicUser, error)
+	function nelvi::TryUpdateUserAssignment(UpdateUserAssignmentRequest request) -> (UpdateUserAssignmentResult, error)
+	function nelvi::TryVerifyDomain(VerifyDomainRequest request) -> (WorkspaceDomain, error)
+	function nelvi::TryClearTerminalJobs() -> (RemoveJobsResult, error)
+	function nelvi::TryInstallInboxPackage(InstallInboxPackageRequest request) -> (InstallArtifactResult, error)
+	function nelvi::TryListGroups(ListPageRequest request) -> (GroupPage, error)
+	function nelvi::TryListOrganizations() -> (OrganizationListView, error)
+	function nelvi::TryListServiceAccounts(ListPageRequest request) -> (PublicUserPage, error)
+	function nelvi::TryListSessions(ListSessionsRequest request) -> (SessionPage, error)
+	function nelvi::TryListTokens(ListTokensRequest request) -> (TokenPage, error)
+	function nelvi::TryOrganizationPath(string id) -> (OrganizationPathView, error)
+	function nelvi::TryPermissionCatalog() -> (RegisteredPermission[], error)
+	function nelvi::TryRemoveJob(string id) -> (RemoveJobsResult, error)
+	function nelvi::TryUserOrganizations(string userId) -> (UserOrganizationsView, error)
+	function nelvi::TryListComposeSites() -> (ComposeSiteList, error)
+	function nelvi::TryGetComposeSite(string siteId) -> (ComposeSite, error)
+	function nelvi::TryCreateComposeSite(CreateComposeSiteRequest request) -> (ComposeSite, error)
+	function nelvi::TryUpdateComposeSite(UpdateComposeSiteRequest request) -> (ComposeSite, error)
+	function nelvi::TryArchiveComposeSite(ArchiveComposeSiteRequest request) -> (ComposeSite, error)
+	function nelvi::TryUpdateComposeChrome(UpdateComposeChromeRequest request) -> (ComposeSite, error)
+	function nelvi::TryUpdateComposeSiteTemplates(UpdateComposeSiteTemplatesRequest request) -> (ComposeSite, error)
+	function nelvi::TryUpdateComposeTheme(UpdateComposeThemeRequest request) -> (ComposeSite, error)
+	function nelvi::TryUpdateComposeMedia(UpdateComposeMediaRequest request) -> (ComposeSite, error)
+	function nelvi::TryAssignComposeProject(AssignComposeProjectRequest request) -> (ComposeSite, error)
+	function nelvi::TryResolveComposeTemplates(string siteId) -> (ComposeTemplates, error)
+	function nelvi::TryListComposeTemplateLibraries() -> (ComposeTemplateLibraryList, error)
+	function nelvi::TryCreateComposeTemplateProject(string name) -> (ComposeTemplateLibrary, error)
+	function nelvi::TryUpdateComposeTemplateLibrary(UpdateComposeTemplateLibraryRequest request) -> (ComposeTemplateLibrary, error)
+	function nelvi::TryListComposeTemplateRevisions(ComposeTemplateScopeRequest request) -> (ComposeTemplateRevisionList, error)
+	function nelvi::TryRestoreComposeTemplates(RestoreComposeTemplatesRequest request) -> (string, error)
+	function nelvi::TryListComposePages(string siteId) -> (ComposePageList, error)
+	function nelvi::TryGetComposePage(ComposePageRequest request) -> (ComposePage, error)
+	function nelvi::TryCreateComposePage(CreateComposePageRequest request) -> (ComposePage, error)
+	function nelvi::TryUpdateComposePage(UpdateComposePageRequest request) -> (ComposePage, error)
+	function nelvi::TryArchiveComposePage(ArchiveComposePageRequest request) -> (ComposePage, error)
+	function nelvi::TryUpdateComposeSeo(UpdateComposeSeoRequest request) -> (ComposePage, error)
+	function nelvi::TryListComposePageRevisions(ComposePageRequest request) -> (ComposePageRevisionList, error)
+	function nelvi::TryListComposeSubmissions(ListComposeSubmissionsRequest request) -> (ComposeSubmissionList, error)
+	function nelvi::TryDeleteComposeSubmission(DeleteComposeSubmissionRequest request) -> (ComposeDeleteResult, error)
+	function nelvi::TryListComposePublications(string siteId) -> (ComposePublicationList, error)
+	function nelvi::TryPublishComposeSite(PublishComposeSiteRequest request) -> (ComposePublication, error)
+	function nelvi::TryUnpublishComposeSite(UnpublishComposeSiteRequest request) -> (ComposeUnpublishResult, error)
+	function nelvi::TryRestoreComposePublication(RestoreComposePublicationRequest request) -> (ComposePublication, error)
+	function nelvi::TryListComposeDomains(string siteId) -> (ComposeDomainList, error)
+	function nelvi::TryBindComposeDomain(ComposeDomainRequest request) -> (ComposeDomain, error)
+	function nelvi::TryRemoveComposeDomain(ComposeDomainRequest request) -> (ComposeRemoveResult, error)
+	function nelvi::TryListComposeAvailableDomains() -> (ComposeAvailableDomainList, error)
+	function nelvi::GetEntity(GetEntityRequest request) -> EntityRecord
+	function nelvi::QueryEntities(QueryEntitiesRequest request) -> EntityPage
+	function nelvi::CreateEntity(CreateEntityRequest request) -> EntityRecord
+	function nelvi::UpdateEntity(UpdateEntityRequest request) -> EntityRecord
+	function nelvi::DeleteEntity(DeleteEntityRequest request) -> DeleteEntityResult
+	function nelvi::TryGetEntity(GetEntityRequest request) -> (EntityRecord, error)
+	function nelvi::TryQueryEntities(QueryEntitiesRequest request) -> (EntityPage, error)
+	function nelvi::TryCreateEntity(CreateEntityRequest request) -> (EntityRecord, error)
+	function nelvi::TryUpdateEntity(UpdateEntityRequest request) -> (EntityRecord, error)
+	function nelvi::TryDeleteEntity(DeleteEntityRequest request) -> (DeleteEntityResult, error)
+	function nelvi::Notify(string message, string tone) -> void
+	function nelvi::SetWindowTitle(string title) -> void
+	function nelvi::OpenWindow(string windowType, string parameters) -> string
+	function nelvi::OpenSystemSurface(string serviceId, string surfaceId, string serviceInstanceId) -> string
+	function nelvi::CloseWindow() -> bool
+	function nelvi::Translate(string key, string parameters) -> string
+	function nelvi::Locale() -> string
+	function nelvi::SetCommand(string id, string label, string description, string icon, string category, string shortcut, bool contextMenu) -> void
+	function nelvi::UnsplashStatus() -> UnsplashStatusView
+	function nelvi::TryUnsplashStatus() -> (UnsplashStatusView, error)
+	function nelvi::SearchUnsplash(SearchUnsplashRequest request) -> UnsplashSearchView
+	function nelvi::TrySearchUnsplash(SearchUnsplashRequest request) -> (UnsplashSearchView, error)
+	function nelvi::SelectUnsplash(string photoId) -> UpdateSettingsResult
+	function nelvi::TrySelectUnsplash(string photoId) -> (UpdateSettingsResult, error)
+	function nelvi::PreviewAppearance(string field, string value) -> void
+	function nelvi::StatFile(string id) -> FileView
+	function nelvi::TryStatFile(string id) -> (FileView, error)
+	function nelvi::PickFiles(string options) -> string
+	function nelvi::PickFile(string accept, string title) -> FileView
+	function nelvi::LaunchFile() -> FileView
+	function nelvi::LaunchParameter(string name) -> string
+	function nelvi::FormatDateTime(string value) -> string
+	function nelvi::FormatNumber(float64 value, int maxDigits) -> string
+	function nelvi::FormatBytes(int bytes) -> string
+	function nelvi::OpenFile(string file, string parameters) -> string
+	function nelvi::SetCommandState(string id, bool visible, bool enabled, bool checked, bool busy) -> void
+	function nelvi::SetCommandKind(string id, string kind, string keywords) -> void
+	function nelvi::UploadFile(string accept, string scope, string path, bool uniquePath, string sourceID) -> string
+	function nelvi::SetCommandContext(string id, string kinds, bool palette) -> void
+	function nelvi::SetChrome(string mode, string sidebarWidth, bool hasSidebar) -> void
+	function nelvi::SetStatus(string text, string tone) -> void
+	function nelvi::SetUnsaved(bool unsaved) -> void
+	event nelvi::CommandInvoked(string)
+	event nelvi::AddonAuditCreated()
+	event nelvi::AuditCommandCreated()
+	event nelvi::ClusterNodeUpdated()
+	event nelvi::FileCreated()
+	event nelvi::FileDeleted()
+	event nelvi::FileUpdated()
+	event nelvi::IdentityUpdated()
+	event nelvi::JobUpdated()
+	event nelvi::LocaleChanged()
+	event nelvi::NarArtifactInstalled()
+	event nelvi::NarArtifactState()
+	event nelvi::NarArtifactUninstalled()
+	event nelvi::NarBundleInstalled()
+	event nelvi::NarBundleState()
+	event nelvi::NarBundleUninstalled()
+	event nelvi::NetworkAuditCreated()
+	event nelvi::PerformanceUpdated()
+	event nelvi::ReplayGap()
+	event nelvi::RepositoriesUpdated()
+	event nelvi::RuntimeProviderRemoved()
+	event nelvi::RuntimeProviderUpdated()
+	event nelvi::RuntimeSessionUpdated()
+#end

@@ -1,0 +1,82 @@
+{
+  "schema": "nelvi.service-source/v1",
+  "id": "org.example.profile",
+  "name": "Reference Configuration Service",
+  "version": "0.1.0",
+  "publisher": "Nelvi Examples",
+  "description": "Reference service for typed configuration, service-owned data, and a bound organization secret.",
+  "permissions": [
+    "org.example.profile.describe",
+    "org.example.profile.credential-ready"
+  ],
+  "files": [
+    {
+      "resource": "service.main",
+      "path": "main.mjs",
+      "source": "main.mjs"
+    },
+    {
+      "resource": "service.sdk",
+      "path": "sdk/nelvi.mjs",
+      "source": "sdk/nelvi.mjs"
+    },
+    {
+      "resource": "service.package",
+      "path": "package.json",
+      "source": "package.json"
+    },
+    {
+      "resource": "service.handler",
+      "path": "handler.mjs",
+      "source": "handler.mjs"
+    }
+  ],
+  "service": {
+    "execution": "container",
+    "runtime": "node",
+    "entry": "service.main",
+    "container": {
+      "protocol": "nelvi.service/1",
+      "networkPolicy": "core-only",
+      "apiPort": 7070,
+      "healthcheck": {
+        "kind": "process",
+        "intervalMs": 5000,
+        "timeoutMs": 1000,
+        "retries": 3
+      }
+    },
+    "apiMethods": [
+      {
+        "id": "describe",
+        "permission": "org.example.profile.describe"
+      },
+      {
+        "id": "credential-ready",
+        "permission": "org.example.profile.credential-ready"
+      }
+    ],
+    "configuration": [
+      {
+        "key": "label",
+        "type": "string",
+        "default": "Sample tenant",
+        "maxLength": 80,
+        "description": "Public label for this organization"
+      }
+    ],
+    "scope": "organization",
+    "start": "automatic",
+    "restart": "always",
+    "memoryMb": 128,
+    "cpuMillis": 500,
+    "pidsLimit": 64,
+    "secrets": [
+      {
+        "id": "integration.token",
+        "description": "Optional organization-owned integration credential",
+        "required": false
+      }
+    ]
+  }
+}

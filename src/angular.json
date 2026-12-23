@@ -1,0 +1,260 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "nelvi": {
+      "projectType": "application",
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "scss"
+        }
+      },
+      "root": "frontend",
+      "sourceRoot": "frontend/src",
+      "prefix": "nelvi",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:application",
+          "options": {
+            "outputPath": {
+              "base": "dist",
+              "browser": ""
+            },
+            "index": "frontend/src/index.html",
+            "browser": "frontend/src/main.ts",
+            "polyfills": [],
+            "tsConfig": "tsconfig.app.json",
+            "inlineStyleLanguage": "scss",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "frontend/public"
+              },
+              {
+                "glob": "nexavm.wasm",
+                "input": "node_modules/@nexa/web/dist",
+                "output": "nexa"
+              }
+            ],
+            "styles": [
+              "frontend/src/styles.scss",
+              "frontend/src/window-shell.scss"
+            ],
+            "scripts": []
+          },
+          "configurations": {
+            "release_v1": {
+              "fileReplacements": [
+                {
+                  "replace": "frontend/src/app/release-implementation.ts",
+                  "with": "frontend/src/app/release-implementation-v1.ts"
+                }
+              ]
+            },
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "900kB",
+                  "maximumError": "1300kB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "10kB",
+                  "maximumError": "12kB"
+                }
+              ],
+              "outputHashing": "all",
+              "namedChunks": false,
+              "extractLicenses": false,
+              "serviceWorker": "ngsw-config.json",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": true,
+                  "removeSpecialComments": true
+                },
+                "fonts": {
+                  "inline": true
+                }
+              }
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            },
+            "desktop": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "900kB",
+                  "maximumError": "1300kB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "10kB",
+                  "maximumError": "12kB"
+                }
+              ],
+              "outputHashing": "all",
+              "namedChunks": false,
+              "extractLicenses": false,
+              "baseHref": "./",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": true,
+                  "removeSpecialComments": true
+                },
+                "fonts": {
+                  "inline": true
+                }
+              }
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular-devkit/build-angular:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "nelvi:build:production"
+            },
+            "development": {
+              "buildTarget": "nelvi:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular-devkit/build-angular:karma",
+          "options": {
+            "polyfills": [
+              "zone.js",
+              "zone.js/testing"
+            ],
+            "tsConfig": "tsconfig.spec.json",
+            "inlineStyleLanguage": "scss",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "frontend/public"
+              }
+            ],
+            "styles": [
+              "frontend/src/styles.scss",
+              "frontend/src/window-shell.scss"
+            ],
+            "scripts": []
+          }
+        }
+      }
+    },
+    "nelvi-ndk-preview": {
+      "projectType": "application",
+      "root": "frontend",
+      "sourceRoot": "frontend/src/ndk-preview",
+      "prefix": "ndk",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:application",
+          "options": {
+            "outputPath": {
+              "base": "dist-ndk-preview",
+              "browser": ""
+            },
+            "index": "frontend/src/ndk-preview/index.html",
+            "browser": "frontend/src/ndk-preview/main.ts",
+            "polyfills": [],
+            "tsConfig": "tsconfig.ndk-preview.json",
+            "inlineStyleLanguage": "scss",
+            "styles": [
+              "frontend/src/app/app.component.scss",
+              "frontend/src/styles.scss"
+            ],
+            "assets": [],
+            "scripts": [],
+            "extractLicenses": false,
+            "namedChunks": false,
+            "optimization": {
+              "scripts": true,
+              "styles": {
+                "minify": true,
+                "inlineCritical": false
+              },
+              "fonts": true
+            }
+          }
+        }
+      }
+    },
+    "nelvi-compose": {
+      "projectType": "application",
+      "root": "compose",
+      "sourceRoot": "compose/src",
+      "prefix": "nelvi-compose",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:application",
+          "options": {
+            "outputPath": {
+              "base": "dist-compose",
+              "browser": ""
+            },
+            "index": "compose/src/index.html",
+            "browser": "compose/src/main.ts",
+            "polyfills": [],
+            "tsConfig": "tsconfig.compose.json",
+            "inlineStyleLanguage": "scss",
+            "styles": [
+              "compose/src/styles.scss"
+            ],
+            "assets": [],
+            "scripts": []
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "900kB",
+                  "maximumError": "1600kB"
+                }
+              ],
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": true,
+                  "removeSpecialComments": true
+                },
+                "fonts": {
+                  "inline": true
+                }
+              }
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular-devkit/build-angular:dev-server",
+          "configurations": {
+            "development": {
+              "buildTarget": "nelvi-compose:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}

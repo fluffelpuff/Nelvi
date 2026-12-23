@@ -1,0 +1,69 @@
+<!-- A private draft. Links, apps, forms and actions are drawn, never run. -->
+<section class="compose-surface" [class.is-editable]="editable()"
+         [class.device-mobile]="device() === 'mobile'" [class.device-tablet]="device() === 'tablet'" [class.is-soft]="palette().corners === 'soft'" [class.is-rounded]="palette().corners === 'rounded'"
+         [class.spacing-relaxed]="palette().spacing === 'relaxed'" [class.spacing-compact]="palette().spacing === 'compact'"
+         [style.--compose-page-background]="palette().background" [style.--compose-preview-surface]="palette().surface" [style.--compose-preview-text]="palette().text" [style.--compose-preview-accent]="palette().accent"
+         [style.--compose-primary-background]="button().background" [style.--compose-primary-foreground]="button().foreground"
+         [style.--compose-primary-radius.px]="button().radius" [style.--compose-primary-padding-x.px]="button().paddingX"
+         [style.--compose-primary-padding-y.px]="button().paddingY" [style.--compose-primary-weight]="button().weight"
+         [attr.aria-label]="t('label')">
+  <div class="compose-page" [style.font-family]="palette().font">
+    @for (item of entries(); track $index) {
+      <ng-container *ngTemplateOutlet="element; context: { $implicit: item }" />
+    } @empty {
+      <div class="compose-empty">{{ t('empty') }}</div>
+    }
+  </div>
+</section>
+
+<ng-template #element let-entry>
+  <div class="compose-item" [class.is-selected]="editable() && !entry.inert && entry.index === selected()" [class.is-container]="entry.container"
+       [attr.data-type]="entry.type" [attr.data-index]="entry.index" [attr.tabindex]="editable() && !entry.inert ? 0 : null"
+       [attr.role]="editable() && !entry.inert ? 'button' : null" [attr.aria-pressed]="editable() && !entry.inert ? entry.index === selected() : null"
+       [attr.aria-label]="editable() && !entry.inert ? t('type.' + entry.type) : null" [attr.draggable]="editable() && !entry.inert ? 'true' : null"
+       (click)="choose(entry, $event)" (keydown)="keydown($event, entry)" (dragstart)="startDrag(entry, $event)" (dragend)="dragging.set(null)"
+       (dragover)="allowDrop(entry, $event)" (drop)="drop(entry, 'before', $event)">
+    @if (editable() && !entry.inert && entry.index === selected()) {
+      <div class="compose-edit-tools" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <span class="compose-type">{{ t('type.' + entry.type) }}</span>
+        <button type="button" [title]="t('up')" [attr.aria-label]="t('up')" (click)="shift(entry, 'up', $event)">↑</button>
+        <button type="button" [title]="t('down')" [attr.aria-label]="t('down')" (click)="shift(entry, 'down', $event)">↓</button>
+        @if (canEditText(entry)) { <button type="button" (click)="startEdit(entry, $event)">{{ t('editText') }}</button> }
+        @if (entry.type === 'image') { <button type="button" (click)="chooseImage(entry, $event)">{{ t('changeImage') }}</button> }
+      </div>
+      @if (canMoveInto(entry)) {
+        <div class="compose-drop-inside" (dragover)="allowDrop(entry, $event)" (drop)="drop(entry, 'inside', $event)">{{ t('dropInside') }}</div>
+      }
+    }
+    @if (editable() && !entry.inert && editing() === entry.index) {
+      <div class="compose-inline-editor" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <textarea rows="2" maxlength="4096" [attr.aria-label]="t('editText')" [value]="initialDraft()" (input)="setDraft($event)" (keydown.escape)="cancel($event)"></textarea>
+        <button type="button" (click)="commit(entry, $event)">{{ t('apply') }}</button>
+        <button type="button" (click)="cancel($event)">{{ t('cancel') }}</button>
+      </div>
+    } @else {
+      @switch (entry.type) {
+        @case ('heading') { <h2 class="compose-heading" [class.is-large]="entry.level === 1" [class.is-small]="entry.level === 3">{{ entry.text }}</h2> }
+        @case ('text') { <p class="compose-text">{{ entry.text }}</p> }
+        @case ('button') { <button type="button" class="compose-button" tabindex="-1">{{ entry.label }}</button> }
+        @case ('link') { <span class="compose-link">{{ entry.label }}</span> }
+        @case ('image') {
+          @if (entry.src) { <img class="compose-image" [src]="entry.src" [alt]="entry.alt" referrerpolicy="no-referrer" loading="lazy" /> }
+          @else { <div class="compose-placeholder">{{ t('type.image') }}</div> }
+          @if (entry.caption) { <p class="compose-caption">{{ entry.caption }}</p> }
+        }
+        @case ('divider') { <hr class="compose-divider" /> }
+        @case ('section') {} @case ('container') {} @case ('card') {} @case ('layout') {}
+        @case ('form') { <div class="compose-inert">{{ t('type.form') }} · {{ entry.label }}</div> }
+        @case ('input') { <div class="compose-inert">{{ entry.label }}</div> }
+        @case ('fragment') { @if (!entry.children.length) { <div class="compose-inert">{{ t('type.fragment') }} · {{ entry.label }}</div> } }
+        @default { <div class="compose-inert"><span>{{ entry.text || t('type.' + entry.type) }}</span><small>{{ t('inert') }}</small></div> }
+      }
+    }
+    @if (entry.children.length) {
+      <div class="compose-children" [class.is-grid]="entry.grid" [style.--compose-columns]="entry.columns">
+        @for (child of entry.children; track $index) { <ng-container *ngTemplateOutlet="element; context: { $implicit: child }" /> }
+      </div>
+    }
+  </div>
+</ng-template>

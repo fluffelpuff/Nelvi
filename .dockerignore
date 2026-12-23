@@ -1,0 +1,28 @@
+node_modules
+dist
+dist-server
+.git
+.idea
+.vscode
+*.zip
+data
+
+src/node_modules
+src/dist
+src/dist-server
+
+.env
+
+# Ephemeral host-release source copies are never sent as Docker build context.
+.nelvi-source-build-*
+# Generated app packages must be compiled from the copied sources, not cached host files.
+**/*.napp
+**/*.nservice
+**/*.naddon
+**/*.nbundle
+**/*.nxb
+**/*.nelvi
+**/dist-compose
+**/dist-ndk-preview
+**/dist-distribution
+.nelvi-go-build-*

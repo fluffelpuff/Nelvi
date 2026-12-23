@@ -1,0 +1,1125 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+struct MemberRow {
+	string id;
+	string username;
+	string userId;
+	string displayName;
+	string role;
+	string groups;
+}
+
+struct GroupRow {
+	string id;
+	string name;
+	string description;
+	string permissions;
+}
+
+struct BundleRow {
+	string id;
+	string name;
+	string kind;
+	string source;
+	string version;
+	string enabled;
+	string audience;
+	string users;
+	string groups;
+}
+
+struct AvailableRow {
+	string id;
+	string name;
+	string kind;
+	string source;
+	string version;
+}
+
+struct OrgQuotaRow {
+	string id;
+	string name;
+	string used;
+	string limit;
+}
+
+struct UserQuotaRow {
+	string id;
+	string username;
+	string used;
+	string limit;
+}
+
+/** One group in the list, with its delete button. **/
+component GroupRecord(string id, string name, string description, string permissions, string idLabel, string descriptionLabel, string permissionsLabel, string deleteLabel) {
+	event remove(string id, string name);
+	viewnml {
+		<record primary={name} icon="file">
+			<property label={idLabel} value={id} tone="default" />
+			<property label={descriptionLabel} value={description} tone="default" />
+			<property label={permissionsLabel} value={permissions} tone="default" />
+			<Btn slot="actions" label={deleteLabel} icon="" tone="danger" busy={false} disabled={false} on:click={ask} />
+		</record>
+	}
+	fn ask() {
+		emit remove(id, name);
+	}
+}
+
+/** One assigned installation, with activate, deactivate and remove. **/
+component BundleRecord(string id, string name, string kind, string source, string version, string enabled, string audience, string users, string groups, string typeLabel, string sourceLabel, string versionLabel, string activeLabel, string audienceLabel, string usersLabel, string groupsLabel, string activateLabel, string deactivateLabel, string unassignLabel) {
+	event enable(string id, bool value);
+	event unassign(string id);
+	viewnml {
+		<record primary={name} icon="file">
+			<property label={typeLabel} value={kind} tone="default" />
+			<property label={sourceLabel} value={source} tone="default" />
+			<property label={versionLabel} value={version} tone="default" />
+			<property label={activeLabel} value={enabled} tone="default" />
+			<property label={audienceLabel} value={audience} tone="default" />
+			<property label={usersLabel} value={users} tone="default" />
+			<property label={groupsLabel} value={groups} tone="default" />
+			<Btn slot="actions" label={activateLabel} icon="" tone="default" busy={false} disabled={false} on:click={activate} />
+			<Btn slot="actions" label={deactivateLabel} icon="" tone="default" busy={false} disabled={false} on:click={deactivate} />
+			<Btn slot="actions" label={unassignLabel} icon="" tone="danger" busy={false} disabled={false} on:click={dropIt} />
+		</record>
+	}
+	fn activate() {
+		emit enable(id, true);
+	}
+	fn deactivate() {
+		emit enable(id, false);
+	}
+	fn dropIt() {
+		emit unassign(id);
+	}
+}
+
+/** Members, permission groups, apps, branding and storage of the active organization. **/
+component Main() {
+	state map[string, string] t = map[string, string]{};
+	state string section = "overview";
+	state string[] history = string[]{"overview"};
+	state int historyIndex = 0;
+	state bool canBack = false;
+	state bool canForward = false;
+	state bool canCreate = false;
+	state string query = "";
+	state string sectionTitle = "";
+	state string statusLine = "";
+	state bool showOverview = true;
+	state bool showMembers = true;
+	state bool showGroups = true;
+	state bool showApps = true;
+	state bool showBranding = true;
+	state bool showStorage = true;
+	state bool showPlatform = true;
+	state bool busy = false;
+	state bool ready = false;
+
+	state string orgName = "";
+	state string orgSlug = "";
+	state bool logoPresent = false;
+	state string brandAccent = "";
+	state string brandBackground = "";
+	state string brandLogoId = "";
+	state string brandLogoName = "";
+	state bool brandClear = false;
+	state string brandProblem = "";
+
+	state MemberRow[] members = MemberRow[]{};
+	state GroupRow[] groups = GroupRow[]{};
+	state BundleRow[] bundles = BundleRow[]{};
+	state AvailableRow[] available = AvailableRow[]{};
+	state OrgQuotaRow[] orgQuotas = OrgQuotaRow[]{};
+	state UserQuotaRow[] userQuotas = UserQuotaRow[]{};
+	state string userIds = "";
+	state string userNames = "";
+	state string quotaUserIds = "";
+	state string quotaUserNames = "";
+	state string logoState = "";
+	state string roleNames = "";
+	state string accessNames = "";
+	state string orgIds = "";
+	state string orgNames = "";
+	state string bundleIds = "";
+	state string bundleNames = "";
+	state string availableIds = "";
+	state string availableNames = "";
+	state string[] knownGroupIds = string[]{};
+	state PickOption[] groupChoices = PickOption[]{};
+	state PickOption[] permissionChoices = PickOption[]{};
+	state PickOption[] audienceUsers = PickOption[]{};
+	state PickOption[] audienceGroups = PickOption[]{};
+	state string lastInstall = "";
+	state string lastInstallKind = "";
+	state string lastInstallVersion = "";
+
+	state bool memberOpen = false;
+	state string memberUser = "";
+	state string memberRole = "member";
+	state PickOption[] memberGroups = PickOption[]{};
+	state string memberProblem = "";
+	state bool memberBusy = false;
+
+	state bool groupOpen = false;
+	state string groupName = "";
+	state string groupDescription = "";
+	state PickOption[] groupPermissions = PickOption[]{};
+	state string groupProblem = "";
+	state bool groupBusy = false;
+	state bool deleteGroupOpen = false;
+	state string deleteGroupId = "";
+	state string deleteGroupQuestion = "";
+
+	state bool installOpen = false;
+	state string installFileId = "";
+	state string installFileName = "";
+	state string installProblem = "";
+	state bool installBusy = false;
+	state bool assignOpen = false;
+	state string assignInstall = "";
+	state string assignProblem = "";
+	state bool assignBusy = false;
+	state string audienceInstall = "";
+	state string audienceMode = "all";
+	state string audienceProblem = "";
+	state bool audienceBusy = false;
+	state bool unassignOpen = false;
+	state string unassignId = "";
+
+	state string userQuotaId = "";
+	state string userQuotaGiB = "10";
+	state string orgQuotaId = "";
+	state string orgQuotaGiB = "10";
+	state string quotaProblem = "";
+
+	state string newOrgName = "";
+	state string newOrgSlug = "";
+	state string platformProblem = "";
+
+	timer after 1 {
+		HostSubscription sub = subscribeHost(nelvi::CommandInvoked, onCommand);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		await load();
+	}
+
+	fn tr(string key) string {
+		return unwrap(t[key]);
+	}
+
+	/** Texts, choice labels and the command label; runs again when the Shell changes its language. **/
+	async fn loadTexts() {
+		string[] keys = string[]{"org.sidebarOrg", "org.sidebarCustom", "org.sidebarStructure", "org.overview", "org.members", "org.groups", "org.apps", "org.branding", "org.storage", "org.platform", "org.back", "org.forward", "org.refresh", "org.refreshCommand", "org.category", "org.search", "org.appStatus", "org.heroText", "org.activeTitle", "org.activeText", "org.name", "org.slug", "org.manage", "org.assignUser", "org.cancel", "org.assignText", "org.directUsers", "org.noMembers", "org.noMembersText", "org.userId", "org.displayName", "org.role", "org.groupsLabel", "org.user", "org.selectUser", "org.roleInOrg", "org.roleMember", "org.roleAdmin", "org.orgGroups", "org.noGroupsAvailable", "org.createGroupTitle", "org.createGroupText", "org.addGroup", "org.groupsTitle", "org.noGroups", "org.noGroupsText", "org.groupId", "org.description", "org.permissions", "org.delete", "org.deleteGroupTitle", "org.deleteGroupQuestion", "org.groupName", "org.createGroup", "org.noPermissions", "org.installTitle", "org.installText", "org.lastInstall", "org.type", "org.version", "org.assignInstallTitle", "org.assignInstallText", "org.noAvailable", "org.noAvailableText", "org.installation", "org.source", "org.audienceTitle", "org.audienceText", "org.assignedInstallation", "org.access", "org.accessAll", "org.accessSelected", "org.allowedUsers", "org.allowedGroups", "org.saveAudience", "org.assignedTitle", "org.noAssigned", "org.noAssignedText", "org.active", "org.audience", "org.activate", "org.deactivate", "org.unassign", "org.unassignQuestion", "org.unassignTitle", "org.installDialog", "org.chooseFile", "org.fileHelp", "org.noFile", "org.selectInstallation", "org.yes", "org.no", "org.brandingTitle", "org.brandingText", "org.accent", "org.background", "org.logo", "org.logoHelp", "org.clearLogo", "org.saveBranding", "org.logoPresent", "org.storageTitle", "org.storageText", "org.orgsTitle", "org.orgsText", "org.noOrgs", "org.used", "org.limit", "org.effectiveLimit", "org.usersTitle", "org.usersText", "org.noUsers", "org.userQuotaTitle", "org.userQuotaText", "org.saveUserQuota", "org.orgQuotaTitle", "org.orgQuotaText", "org.saveOrgQuota", "org.limitGiB", "org.selectOrg", "org.platformTitle", "org.platformText", "org.orgNameField", "org.slugField", "org.slugHelp", "org.createOrg", "org.saved", "org.invalidNumber", "org.available", "org.organization", "org.installAction"};
+		t = await nelviLabels(keys);
+		roleNames = strings::Join(string[]{tr("org.roleMember"), tr("org.roleAdmin")}, "\n");
+		accessNames = strings::Join(string[]{tr("org.accessAll"), tr("org.accessSelected")}, "\n");
+		await nelvi::SetCommand("organizations.refresh", tr("org.refreshCommand"), "", "refresh", tr("org.category"), "Ctrl+R", true);
+	}
+
+	/** The Shell changed its language: show the texts in the new one. **/
+	async fn onLocale() {
+		await loadTexts();
+		sectionTitle = titleOf(section);
+		statusLine = strings::Join(string[]{tr("org.category"), "  ›  ", sectionTitle}, "");
+		await nelvi::SetWindowTitle(sectionTitle);
+	}
+
+	async fn load() {
+		await loadTexts();
+		ready = true;
+		await nelvi::SetChrome("seamless", "244px", true);
+		OrganizationHierarchyView hierarchy, error hierarchyError = await nelvi::TryOrganizationHierarchy("");
+		WorkspaceHostView current, error currentError = await nelvi::TryCurrentOrganization("");
+		if hierarchyError == nil && currentError == nil && hierarchy.edition == "enterprise" && isSome(current.current) {
+			Organization me = unwrap(current.current);
+			for int i = range hierarchy.items {
+				if hierarchy.items[i].id == me.id && hierarchy.items[i].canManage {
+					canCreate = true;
+				}
+			}
+		}
+		await show("overview");
+		await refresh();
+	}
+
+	async fn onCommand(string id) {
+		if id == "organizations.refresh" {
+			await refresh();
+		}
+	}
+
+	async fn refresh() {
+		busy = true;
+		WorkspaceHostView current, error currentError = await nelvi::TryCurrentOrganization("");
+		if currentError == nil && isSome(current.current) {
+			Organization me = unwrap(current.current);
+			orgName = me.name;
+			orgSlug = me.slug;
+		}
+		OrganizationBrandingView branding, error brandingError = await nelvi::TryOrganizationBranding("");
+		if brandingError == nil {
+			logoPresent = branding.logoPresent;
+			logoState = tr("org.no");
+			if branding.logoPresent {
+				logoState = tr("org.yes");
+			}
+			brandAccent = branding.accentColor;
+			brandBackground = branding.backgroundColor;
+		}
+		await loadGroups();
+		await loadMembers();
+		await loadBundles();
+		await loadStorage();
+		busy = false;
+	}
+
+	async fn loadGroups() {
+		ListOrganizationGroupsResult list, error groupsError = await nelvi::TryListOrganizationGroups("");
+		PermissionOptionListView perms, error permsError = await nelvi::TryListOrganizationPermissions("");
+		GroupRow[] rows = GroupRow[]{};
+		PickOption[] choices = PickOption[]{};
+		if groupsError == nil {
+			for int i = range list.items {
+				Group g = list.items[i];
+				rows = append(rows, GroupRow{id: g.id, name: g.name, description: g.description, permissions: strings::Join(g.permissions, ", ")});
+				choices = append(choices, PickOption{id: g.id, label: g.name, checked: false});
+			}
+		}
+		groups = rows;
+		groupChoices = choices;
+		audienceGroups = pickClear(choices);
+		PickOption[] options = PickOption[]{};
+		if permsError == nil {
+			for int i = range perms.items {
+				options = append(options, PickOption{id: perms.items[i].id, label: perms.items[i].label, checked: false});
+			}
+		}
+		permissionChoices = options;
+	}
+
+	async fn loadMembers() {
+		OrganizationAssignmentListView list, error listError = await nelvi::TryListOrganizationAssignments("");
+		MemberRow[] rows = MemberRow[]{};
+		if listError == nil {
+			for int i = range list.items {
+				OrganizationAssignmentView item = list.items[i];
+				rows = append(rows, MemberRow{id: item.user.id, username: item.user.username, userId: item.user.id, displayName: item.user.displayName, role: item.assignment.role, groups: strings::Join(item.assignment.groupIds, ", ")});
+			}
+		}
+		members = rows;
+		ListUsersRequest request = ListUsersRequest{limit: 200, cursor: "", query: ""};
+		PublicUserPage page, error pageError = await nelvi::TryListUsers(request);
+		string[] ids = string[]{};
+		string[] names = string[]{};
+		if pageError == nil {
+			for int i = range page.items {
+				ids = append(ids, page.items[i].id);
+				names = append(names, page.items[i].displayName);
+			}
+		}
+		userIds = strings::Join(ids, "\n");
+		userNames = strings::Join(names, "\n");
+		PickOption[] choices = PickOption[]{};
+		if pageError == nil {
+			for int i = range page.items {
+				choices = append(choices, PickOption{id: page.items[i].id, label: page.items[i].username, checked: false});
+			}
+		}
+		audienceUsers = choices;
+	}
+
+	async fn loadBundles() {
+		OrganizationBundleListView list, error listError = await nelvi::TryListOrganizationBundles("");
+		BundleRow[] rows = BundleRow[]{};
+		AvailableRow[] free = AvailableRow[]{};
+		string[] ids = string[]{};
+		string[] names = string[]{};
+		string[] freeIds = string[]{};
+		string[] freeNames = string[]{};
+		if listError == nil {
+			for int i = range list.items {
+				OrganizationBundleView item = list.items[i];
+				InstallationData installation = unwrap(item.installation);
+				string enabled = tr("org.no");
+				if item.assignment.enabled {
+					enabled = tr("org.yes");
+				}
+				rows = append(rows, BundleRow{id: item.assignment.installationId, name: installation.name, kind: installation.artifactKind, source: installation.sourceType, version: installation.version, enabled: enabled, audience: item.assignment.audienceMode, users: strings::Join(item.assignment.allowedUserIds, ", "), groups: strings::Join(item.assignment.allowedGroupIds, ", ")});
+				ids = append(ids, item.assignment.installationId);
+				names = append(names, installation.name);
+			}
+			for int i = range list.available {
+				InstallationData installation = list.available[i];
+				free = append(free, AvailableRow{id: installation.id, name: installation.name, kind: installation.artifactKind, source: installation.sourceType, version: installation.version});
+				freeIds = append(freeIds, installation.id);
+				freeNames = append(freeNames, installation.name);
+			}
+		}
+		bundles = rows;
+		available = free;
+		bundleIds = strings::Join(ids, "\n");
+		bundleNames = strings::Join(names, "\n");
+		availableIds = strings::Join(freeIds, "\n");
+		availableNames = strings::Join(freeNames, "\n");
+	}
+
+	async fn loadStorage() {
+		OrganizationStorageListView list, error listError = await nelvi::TryListOrganizationStorage("");
+		OrgQuotaRow[] orgRows = OrgQuotaRow[]{};
+		UserQuotaRow[] userRows = UserQuotaRow[]{};
+		string[] ids = string[]{};
+		string[] names = string[]{};
+		string[] orgIdList = string[]{};
+		string[] orgNameList = string[]{};
+		if listError == nil {
+			for int i = range list.items {
+				OrganizationStorageView item = list.items[i];
+				orgRows = append(orgRows, OrgQuotaRow{id: item.id, name: item.name, used: nelviBytes(item.usedBytes), limit: nelviBytes(item.limitBytes)});
+				orgIdList = append(orgIdList, item.id);
+				orgNameList = append(orgNameList, item.name);
+			}
+			for int i = range list.users {
+				UserStorageView item = list.users[i];
+				userRows = append(userRows, UserQuotaRow{id: item.id, username: item.username, used: nelviBytes(item.usedBytes), limit: nelviBytes(item.effectiveLimitBytes)});
+				ids = append(ids, item.id);
+				names = append(names, item.username);
+			}
+		}
+		orgQuotas = orgRows;
+		userQuotas = userRows;
+		orgIds = strings::Join(orgIdList, "\n");
+		orgNames = strings::Join(orgNameList, "\n");
+		quotaUserIds = strings::Join(ids, "\n");
+		quotaUserNames = strings::Join(names, "\n");
+	}
+
+	fn titleOf(string id) string {
+		if id == "members" {
+			return tr("org.members");
+		}
+		if id == "groups" {
+			return tr("org.groups");
+		}
+		if id == "apps" {
+			return tr("org.apps");
+		}
+		if id == "branding" {
+			return tr("org.branding");
+		}
+		if id == "storage" {
+			return tr("org.storage");
+		}
+		if id == "platform" {
+			return tr("org.platform");
+		}
+		return tr("org.overview");
+	}
+
+	async fn show(string id) {
+		if id == "platform" && !canCreate {
+			return;
+		}
+		section = id;
+		sectionTitle = titleOf(id);
+		statusLine = strings::Join(string[]{tr("org.category"), "  ›  ", sectionTitle}, "");
+		canBack = historyIndex > 0;
+		canForward = historyIndex < len(history) - 1;
+		await nelvi::SetWindowTitle(sectionTitle);
+	}
+
+	async fn go(string id) {
+		if history[historyIndex] != id {
+			string[] next = string[]{};
+			for int i = range history {
+				if i <= historyIndex {
+					next = append(next, history[i]);
+				}
+			}
+
+			next = append(next, id);
+			history = next;
+			historyIndex = len(next) - 1;
+		}
+		await show(id);
+	}
+
+	async fn goBack() {
+		if historyIndex > 0 {
+			historyIndex = historyIndex - 1;
+			await show(history[historyIndex]);
+		}
+	}
+
+	async fn goForward() {
+		if historyIndex < len(history) - 1 {
+			historyIndex = historyIndex + 1;
+			await show(history[historyIndex]);
+		}
+	}
+
+	async fn goOverview() {
+		await go("overview");
+	}
+
+	async fn goMembers() {
+		await go("members");
+	}
+
+	async fn goGroups() {
+		await go("groups");
+	}
+
+	async fn goApps() {
+		await go("apps");
+	}
+
+	async fn goBranding() {
+		await go("branding");
+	}
+
+	async fn goStorage() {
+		await go("storage");
+	}
+
+	async fn goPlatform() {
+		await go("platform");
+	}
+
+	fn applyQuery(string value) {
+		query = value;
+		string needle = strings::ToLower(strings::Trim(value));
+		showOverview = needle == "" || strings::Contains(strings::ToLower(tr("org.overview")), needle);
+		showMembers = needle == "" || strings::Contains(strings::ToLower(tr("org.members")), needle);
+		showGroups = needle == "" || strings::Contains(strings::ToLower(tr("org.groups")), needle);
+		showApps = needle == "" || strings::Contains(strings::ToLower(tr("org.apps")), needle);
+		showBranding = needle == "" || strings::Contains(strings::ToLower(tr("org.branding")), needle);
+		showStorage = needle == "" || strings::Contains(strings::ToLower(tr("org.storage")), needle);
+		showPlatform = needle == "" || strings::Contains(strings::ToLower(tr("org.platform")), needle);
+	}
+
+	async fn done() {
+		await nelvi::Notify(tr("org.saved"), "success");
+	}
+
+	fn memberUserChanged(string value) {
+		memberUser = value;
+	}
+
+	fn memberGroupToggled(string id, bool value) {
+		memberGroups = pickToggle(memberGroups, id, value);
+	}
+
+	fn memberRoleChanged(string value) {
+		memberRole = value;
+	}
+
+	fn groupNameChanged(string value) {
+		groupName = value;
+	}
+
+	fn groupDescriptionChanged(string value) {
+		groupDescription = value;
+	}
+
+	fn openMember() {
+		memberUser = "";
+		memberRole = "member";
+		memberGroups = pickClear(groupChoices);
+		memberProblem = "";
+		memberOpen = true;
+	}
+
+	fn closeMember() {
+		memberOpen = false;
+	}
+
+	async fn saveMember() {
+		if memberUser == "" {
+			memberProblem = tr("org.selectUser");
+			return;
+		}
+		memberBusy = true;
+		string[] chosen = pickedIds(memberGroups);
+		MoveUserToOrganizationRequest request = MoveUserToOrganizationRequest{userId: memberUser, username: "", organizationId: "", role: memberRole, groupIds: some(chosen), groupIdsText: ""};
+		MoveUserToOrganizationResult result, error problem = await nelvi::TryMoveUserToOrganization(request);
+		memberBusy = false;
+		if problem != nil {
+			memberProblem = errorMessage(problem);
+			return;
+		}
+		memberOpen = false;
+		await loadMembers();
+		await done();
+	}
+
+	fn openGroup() {
+		groupName = "";
+		groupDescription = "";
+		groupPermissions = pickClear(permissionChoices);
+		groupProblem = "";
+		groupOpen = true;
+	}
+
+	fn closeGroup() {
+		groupOpen = false;
+	}
+
+	fn groupPermissionToggled(string id, bool value) {
+		groupPermissions = pickToggle(groupPermissions, id, value);
+	}
+
+	async fn saveGroup() {
+		if strings::Trim(groupName) == "" {
+			groupProblem = tr("org.groupName");
+			return;
+		}
+		groupBusy = true;
+		string[] permissions = pickedIds(groupPermissions);
+		CreateOrganizationGroupRequest request = CreateOrganizationGroupRequest{organizationId: "", name: strings::Trim(groupName), description: groupDescription, permissions: permissions, permissionsText: "", memberGroupIds: string[]{}};
+		Group created, error problem = await nelvi::TryCreateOrganizationGroup(request);
+		groupBusy = false;
+		if problem != nil {
+			groupProblem = errorMessage(problem);
+			return;
+		}
+		groupOpen = false;
+		await loadGroups();
+		await done();
+	}
+
+	async fn askDeleteGroup(string id, string name) {
+		deleteGroupId = id;
+		deleteGroupQuestion = await nelvi::Translate("org.deleteGroupQuestion", strings::Join(string[]{"{\"name\":\"", name, "\"}"}, ""));
+		deleteGroupOpen = true;
+	}
+
+	fn cancelDeleteGroup() {
+		deleteGroupOpen = false;
+	}
+
+	async fn confirmDeleteGroup() {
+		deleteGroupOpen = false;
+		DeleteOrganizationGroupResult result, error problem = await nelvi::TryDeleteOrganizationGroup(DeleteOrganizationGroupRequest{organizationId: "", id: deleteGroupId});
+		if problem != nil {
+			await nelvi::Notify(errorMessage(problem), "error");
+			return;
+		}
+		await loadGroups();
+		await done();
+	}
+
+	fn openInstall() {
+		installFileId = "";
+		installFileName = "";
+		installProblem = "";
+		installOpen = true;
+	}
+
+	fn closeInstall() {
+		installOpen = false;
+	}
+
+	async fn chooseInstallFile() {
+		string chosen = await nelvi::UploadFile(".napp,.nservice,.naddon,.nbundle", "temp", "/{name}", true, "");
+		if chosen != "" {
+			string[] parts = strings::Split(chosen, "\n");
+			installFileId = parts[0];
+			installFileName = parts[1];
+		}
+	}
+
+	async fn saveInstall() {
+		if installFileId == "" {
+			installProblem = tr("org.noFile");
+			return;
+		}
+		installBusy = true;
+		InstallArtifactRequest request = InstallArtifactRequest{fileId: installFileId, expectedSha256: "", expectedCurrentSha256: none(string), approveOAuth: false, approvePublisherFingerprint: ""};
+		InstallArtifactResult result, error problem = await nelvi::TryInstallArtifact(request);
+		installBusy = false;
+		if problem != nil {
+			installProblem = errorMessage(problem);
+			return;
+		}
+		lastInstall = result.installation.name;
+		lastInstallKind = result.installation.artifactKind;
+		lastInstallVersion = result.installation.version;
+		installOpen = false;
+		await loadBundles();
+		await done();
+	}
+
+	fn openAssign() {
+		assignInstall = "";
+		assignProblem = "";
+		assignOpen = true;
+	}
+
+	fn closeAssign() {
+		assignOpen = false;
+	}
+
+	fn assignChanged(string value) {
+		assignInstall = value;
+	}
+
+	async fn saveAssign() {
+		if assignInstall == "" {
+			assignProblem = tr("org.selectInstallation");
+			return;
+		}
+		assignBusy = true;
+		OrganizationBundle result, error problem = await nelvi::TryAssignOrganizationBundle(AssignOrganizationBundleRequest{organizationId: "", installationId: assignInstall, enabled: none(bool)});
+		assignBusy = false;
+		if problem != nil {
+			assignProblem = errorMessage(problem);
+			return;
+		}
+		assignOpen = false;
+		await loadBundles();
+		await done();
+	}
+
+	async fn setEnabled(string id, bool value) {
+		OrganizationBundle result, error problem = await nelvi::TryAssignOrganizationBundle(AssignOrganizationBundleRequest{organizationId: "", installationId: id, enabled: some(value)});
+		if problem != nil {
+			await nelvi::Notify(errorMessage(problem), "error");
+			return;
+		}
+		await loadBundles();
+	}
+
+	fn askUnassign(string id) {
+		unassignId = id;
+		unassignOpen = true;
+	}
+
+	fn cancelUnassign() {
+		unassignOpen = false;
+	}
+
+	async fn confirmUnassign() {
+		unassignOpen = false;
+		UnassignOrganizationBundleResult result, error problem = await nelvi::TryUnassignOrganizationBundle(UnassignOrganizationBundleRequest{organizationId: "", installationId: unassignId});
+		if problem != nil {
+			await nelvi::Notify(errorMessage(problem), "error");
+			return;
+		}
+		await loadBundles();
+	}
+
+	fn audienceInstallChanged(string value) {
+		audienceInstall = value;
+	}
+
+	fn audienceModeChanged(string value) {
+		audienceMode = value;
+	}
+
+	fn audienceUserToggled(string id, bool value) {
+		audienceUsers = pickToggle(audienceUsers, id, value);
+	}
+
+	fn audienceGroupToggled(string id, bool value) {
+		audienceGroups = pickToggle(audienceGroups, id, value);
+	}
+
+	async fn saveAudience() {
+		if audienceInstall == "" {
+			audienceProblem = tr("org.selectInstallation");
+			return;
+		}
+		audienceBusy = true;
+		SetBundleAudienceRequest request = SetBundleAudienceRequest{organizationId: "", installationId: audienceInstall, audienceMode: audienceMode, allowedUserIds: pickedIds(audienceUsers), allowedGroupIds: pickedIds(audienceGroups), allowedUserIdsText: "", allowedGroupIdsText: ""};
+		OrganizationBundle result, error problem = await nelvi::TrySetBundleAudience(request);
+		audienceBusy = false;
+		if problem != nil {
+			audienceProblem = errorMessage(problem);
+			return;
+		}
+		audienceProblem = "";
+		await loadBundles();
+		await done();
+	}
+
+	fn brandAccentChanged(string value) {
+		brandAccent = value;
+	}
+
+	fn brandBackgroundChanged(string value) {
+		brandBackground = value;
+	}
+
+	fn brandClearChanged(bool value) {
+		brandClear = value;
+	}
+
+	async fn chooseLogo() {
+		string chosen = await nelvi::UploadFile("image/png,image/jpeg,image/webp", "temp", "/{name}", true, "");
+		if chosen != "" {
+			string[] parts = strings::Split(chosen, "\n");
+			brandLogoId = parts[0];
+			brandLogoName = parts[1];
+		}
+	}
+
+	async fn saveBranding() {
+		busy = true;
+		UpdateOrganizationBrandingRequest request = UpdateOrganizationBrandingRequest{accentColor: brandAccent, backgroundColor: brandBackground, logoFileId: brandLogoId, clearLogo: brandClear};
+		OrganizationBrandingView result, error problem = await nelvi::TryUpdateOrganizationBranding(request);
+		busy = false;
+		if problem != nil {
+			brandProblem = errorMessage(problem);
+			return;
+		}
+		brandProblem = "";
+		brandLogoId = "";
+		brandLogoName = "";
+		brandClear = false;
+		logoPresent = result.logoPresent;
+		await done();
+	}
+
+	fn userQuotaIdChanged(string value) {
+		userQuotaId = value;
+	}
+
+	fn userQuotaGiBChanged(string value) {
+		userQuotaGiB = value;
+	}
+
+	fn orgQuotaIdChanged(string value) {
+		orgQuotaId = value;
+	}
+
+	fn orgQuotaGiBChanged(string value) {
+		orgQuotaGiB = value;
+	}
+
+	async fn saveQuota(string kind, string id, string giB) {
+		int amount, error parseError = convert::ParseInt(strings::Trim(giB));
+		if parseError != nil || amount < 0 || id == "" {
+			quotaProblem = tr("org.invalidNumber");
+			return;
+		}
+		SetOrganizationStorageRequest request = SetOrganizationStorageRequest{kind: kind, id: id, limitBytes: 0, limitGiB: some(amount)};
+		SetOrganizationStorageResult result, error problem = await nelvi::TrySetOrganizationStorage(request);
+		if problem != nil {
+			quotaProblem = errorMessage(problem);
+			return;
+		}
+		quotaProblem = "";
+		await loadStorage();
+		await done();
+	}
+
+	async fn saveUserQuota() {
+		await saveQuota("user", userQuotaId, userQuotaGiB);
+	}
+
+	async fn saveOrgQuota() {
+		await saveQuota("organization", orgQuotaId, orgQuotaGiB);
+	}
+
+	fn newOrgNameChanged(string value) {
+		newOrgName = value;
+	}
+
+	fn newOrgSlugChanged(string value) {
+		newOrgSlug = value;
+	}
+
+	async fn createOrganization() {
+		if strings::Trim(newOrgName) == "" {
+			platformProblem = tr("org.orgNameField");
+			return;
+		}
+		busy = true;
+		CreateOrganizationRequest request = CreateOrganizationRequest{name: strings::Trim(newOrgName), slug: strings::Trim(newOrgSlug), parentOrganizationId: ""};
+		Organization created, error problem = await nelvi::TryCreateOrganization(request);
+		busy = false;
+		if problem != nil {
+			platformProblem = errorMessage(problem);
+			return;
+		}
+		platformProblem = "";
+		newOrgName = "";
+		newOrgSlug = "";
+		await loadStorage();
+		await done();
+	}
+
+	viewnml {
+		<page layout="desktop" chrome="seamless" title="" description="" icon="">
+			<if when={ready}>
+				<splitView variant="desktop" sidebarWidth="244px">
+					<pane role="sidebar" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<section title={unwrap(t["org.sidebarOrg"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<if when={showOverview}>
+									<SideItem label={unwrap(t["org.overview"])} icon="info" active={section == "overview"} on:click={goOverview} />
+								</if>
+								<if when={showMembers}>
+									<SideItem label={unwrap(t["org.members"])} icon="users" active={section == "members"} on:click={goMembers} />
+								</if>
+								<if when={showGroups}>
+									<SideItem label={unwrap(t["org.groups"])} icon="groups" active={section == "groups"} on:click={goGroups} />
+								</if>
+								<if when={showApps}>
+									<SideItem label={unwrap(t["org.apps"])} icon="bundle" active={section == "apps"} on:click={goApps} />
+								</if>
+							</stack>
+						</section>
+						<section title={unwrap(t["org.sidebarCustom"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<if when={showBranding}>
+									<SideItem label={unwrap(t["org.branding"])} icon="image" active={section == "branding"} on:click={goBranding} />
+								</if>
+								<if when={showStorage}>
+									<SideItem label={unwrap(t["org.storage"])} icon="folder" active={section == "storage"} on:click={goStorage} />
+								</if>
+							</stack>
+						</section>
+						<if when={canCreate}>
+							<section title={unwrap(t["org.sidebarStructure"])} description="" icon="" variant="sidebar">
+								<stack direction="column" gap="1" variant="">
+									<if when={showPlatform}>
+										<SideItem label={unwrap(t["org.platform"])} icon="building" active={section == "platform"} on:click={goPlatform} />
+									</if>
+								</stack>
+							</section>
+						</if>
+					</pane>
+					<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<toolbar align="between" variant="desktop">
+							<stack direction="row" gap="10" variant="">
+								<stack direction="row" gap="1" variant="navigation">
+									<IconBtn label={unwrap(t["org.back"])} icon="chevronLeft" disabled={!canBack} on:click={goBack} />
+									<IconBtn label={unwrap(t["org.forward"])} icon="chevronRight" disabled={!canForward} on:click={goForward} />
+								</stack>
+								<text value={sectionTitle} tone="default" />
+							</stack>
+							<stack direction="row" gap="8" variant="">
+								<IconBtn label={unwrap(t["org.refresh"])} icon="refresh" disabled={busy} on:click={refresh} />
+								<searchField value={query} placeholder={unwrap(t["org.search"])} variant="" on:change={applyQuery} />
+							</stack>
+						</toolbar>
+						<stack direction="column" gap="12" variant="content-wide">
+							<if when={section == "overview"}>
+								<Banner title={unwrap(t["org.organization"])} description={unwrap(t["org.heroText"])} icon="building" />
+								<section title={unwrap(t["org.activeTitle"])} description={unwrap(t["org.activeText"])} icon="" variant="group">
+									<propertyList variant="rows">
+										<property label={unwrap(t["org.name"])} value={orgName} tone="default" />
+										<property label={unwrap(t["org.slug"])} value={orgSlug} tone="default" />
+									</propertyList>
+								</section>
+								<Card title={unwrap(t["org.manage"])} description="" icon="">
+									<RowLink label={unwrap(t["org.assignUser"])} icon="users" on:click={goMembers} />
+									<RowLink label={unwrap(t["org.groups"])} icon="groups" on:click={goGroups} />
+									<RowLink label={unwrap(t["org.apps"])} icon="bundle" on:click={goApps} />
+									<RowLink label={unwrap(t["org.branding"])} icon="image" on:click={goBranding} />
+								</Card>
+							</if>
+							<if when={section == "members"}>
+								<Card title={unwrap(t["org.assignUser"])} description={unwrap(t["org.assignText"])} icon="add">
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["org.assignUser"])} icon="add" tone="primary" busy={false} disabled={false} on:click={openMember} />
+									</toolbar>
+								</Card>
+								<Card title={unwrap(t["org.directUsers"])} description="" icon="users">
+									<if when={len(members) == 0}>
+										<empty title={unwrap(t["org.noMembers"])} description={unwrap(t["org.noMembersText"])} icon="users" />
+									</if>
+									<list variant="records">
+										<for each={members} as="m" key={m.id}>
+											<record primary={m.username} icon="file">
+												<property label={unwrap(t["org.userId"])} value={m.userId} tone="default" />
+												<property label={unwrap(t["org.displayName"])} value={m.displayName} tone="default" />
+												<property label={unwrap(t["org.role"])} value={m.role} tone="default" />
+												<property label={unwrap(t["org.groupsLabel"])} value={m.groups} tone="default" />
+											</record>
+										</for>
+									</list>
+								</Card>
+							</if>
+							<if when={section == "groups"}>
+								<Card title={unwrap(t["org.createGroupTitle"])} description={unwrap(t["org.createGroupText"])} icon="add">
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["org.addGroup"])} icon="add" tone="primary" busy={false} disabled={false} on:click={openGroup} />
+									</toolbar>
+								</Card>
+								<Card title={unwrap(t["org.groupsTitle"])} description="" icon="groups">
+									<if when={len(groups) == 0}>
+										<empty title={unwrap(t["org.noGroups"])} description={unwrap(t["org.noGroupsText"])} icon="groups" />
+									</if>
+									<list variant="records">
+										<for each={groups} as="g" key={g.id}>
+											<GroupRecord id={g.id} name={g.name} description={g.description} permissions={g.permissions} idLabel={unwrap(t["org.groupId"])} descriptionLabel={unwrap(t["org.description"])} permissionsLabel={unwrap(t["org.permissions"])} deleteLabel={unwrap(t["org.delete"])} on:remove={askDeleteGroup} />
+										</for>
+									</list>
+								</Card>
+							</if>
+							<if when={section == "apps"}>
+								<Card title={unwrap(t["org.installTitle"])} description={unwrap(t["org.installText"])} icon="upload">
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["org.installTitle"])} icon="upload" tone="primary" busy={false} disabled={false} on:click={openInstall} />
+									</toolbar>
+									<stack direction="row" gap="10" variant="">
+										<status label={unwrap(t["org.lastInstall"])} value={lastInstall} tone="default" />
+										<status label={unwrap(t["org.type"])} value={lastInstallKind} tone="default" />
+										<status label={unwrap(t["org.version"])} value={lastInstallVersion} tone="default" />
+									</stack>
+								</Card>
+								<Card title={unwrap(t["org.assignInstallTitle"])} description={unwrap(t["org.assignInstallText"])} icon="bundle">
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["org.assignInstallTitle"])} icon="bundle" tone="primary" busy={false} disabled={false} on:click={openAssign} />
+									</toolbar>
+									<if when={len(available) == 0}>
+										<empty title={unwrap(t["org.noAvailable"])} description={unwrap(t["org.noAvailableText"])} icon="bundle" />
+									</if>
+									<list variant="records">
+										<for each={available} as="a" key={a.id}>
+											<record primary={a.id} icon="file">
+												<property label={unwrap(t["org.installation"])} value={a.name} tone="default" />
+												<property label={unwrap(t["org.type"])} value={a.kind} tone="default" />
+												<property label={unwrap(t["org.source"])} value={a.source} tone="default" />
+												<property label={unwrap(t["org.version"])} value={a.version} tone="default" />
+											</record>
+										</for>
+									</list>
+								</Card>
+								<Card title={unwrap(t["org.audienceTitle"])} description={unwrap(t["org.audienceText"])} icon="users">
+									<SelectInput label={unwrap(t["org.assignedInstallation"])} value={audienceInstall} options={bundleIds} optionLabels={bundleNames} on:change={audienceInstallChanged} />
+									<SelectInput label={unwrap(t["org.access"])} value={audienceMode} options={"all\nselected"} optionLabels={accessNames} on:change={audienceModeChanged} />
+									<MultiSelect label={unwrap(t["org.allowedUsers"])} options={audienceUsers} emptyText={unwrap(t["org.noUsers"])} on:toggle={audienceUserToggled} />
+									<MultiSelect label={unwrap(t["org.allowedGroups"])} options={audienceGroups} emptyText={unwrap(t["org.noGroupsAvailable"])} on:toggle={audienceGroupToggled} />
+									<Notice text={audienceProblem} tone="danger" />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["org.saveAudience"])} icon="" tone="primary" busy={audienceBusy} disabled={false} on:click={saveAudience} />
+									</toolbar>
+								</Card>
+								<Card title={unwrap(t["org.assignedTitle"])} description="" icon="components">
+									<if when={len(bundles) == 0}>
+										<empty title={unwrap(t["org.noAssigned"])} description={unwrap(t["org.noAssignedText"])} icon="components" />
+									</if>
+									<list variant="records">
+										<for each={bundles} as="b" key={b.id}>
+											<BundleRecord id={b.id} name={b.name} kind={b.kind} source={b.source} version={b.version} enabled={b.enabled} audience={b.audience} users={b.users} groups={b.groups} typeLabel={unwrap(t["org.type"])} sourceLabel={unwrap(t["org.source"])} versionLabel={unwrap(t["org.version"])} activeLabel={unwrap(t["org.active"])} audienceLabel={unwrap(t["org.audience"])} usersLabel={unwrap(t["org.user"])} groupsLabel={unwrap(t["org.groupsLabel"])} activateLabel={unwrap(t["org.activate"])} deactivateLabel={unwrap(t["org.deactivate"])} unassignLabel={unwrap(t["org.unassign"])} on:enable={setEnabled} on:unassign={askUnassign} />
+										</for>
+									</list>
+								</Card>
+							</if>
+							<if when={section == "branding"}>
+								<Card title={unwrap(t["org.brandingTitle"])} description={unwrap(t["org.brandingText"])} icon="image">
+									<TextInput label={unwrap(t["org.accent"])} value={brandAccent} placeholder="#6673ee" kind="text" on:change={brandAccentChanged} />
+									<TextInput label={unwrap(t["org.background"])} value={brandBackground} placeholder="#3157c8" kind="text" on:change={brandBackgroundChanged} />
+									<stack direction="row" gap="8" variant="">
+										<Btn label={unwrap(t["org.logo"])} icon="image" tone="default" busy={false} disabled={false} on:click={chooseLogo} />
+										<text value={brandLogoName} tone="muted" />
+									</stack>
+									<text value={unwrap(t["org.logoHelp"])} tone="muted" />
+									<Toggle label={unwrap(t["org.clearLogo"])} checked={brandClear} on:change={brandClearChanged} />
+									<Notice text={brandProblem} tone="danger" />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["org.saveBranding"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveBranding} />
+									</toolbar>
+									<stack direction="row" gap="10" variant="">
+										<status label={unwrap(t["org.logoPresent"])} value={logoState} tone="default" />
+										<status label={unwrap(t["org.accent"])} value={brandAccent} tone="default" />
+										<status label={unwrap(t["org.background"])} value={brandBackground} tone="default" />
+									</stack>
+								</Card>
+							</if>
+
+							<if when={section == "storage"}>
+								<Banner title={unwrap(t["org.storageTitle"])} description={unwrap(t["org.storageText"])} icon="folder" />
+								<Card title={unwrap(t["org.orgsTitle"])} description={unwrap(t["org.orgsText"])} icon="building">
+									<if when={len(orgQuotas) == 0}>
+										<empty title={unwrap(t["org.noOrgs"])} description="" icon="building" />
+									</if>
+									<list variant="records">
+										<for each={orgQuotas} as="o" key={o.id}>
+											<record primary={o.name} icon="file">
+												<property label={unwrap(t["org.name"])} value={o.id} tone="default" />
+												<property label={unwrap(t["org.used"])} value={o.used} tone="default" />
+												<property label={unwrap(t["org.limit"])} value={o.limit} tone="default" />
+											</record>
+										</for>
+									</list>
+								</Card>
+								<Card title={unwrap(t["org.usersTitle"])} description={unwrap(t["org.usersText"])} icon="users">
+									<if when={len(userQuotas) == 0}>
+										<empty title={unwrap(t["org.noUsers"])} description="" icon="users" />
+									</if>
+									<list variant="records">
+										<for each={userQuotas} as="u" key={u.id}>
+											<record primary={u.username} icon="file">
+												<property label={unwrap(t["org.userId"])} value={u.id} tone="default" />
+												<property label={unwrap(t["org.used"])} value={u.used} tone="default" />
+												<property label={unwrap(t["org.effectiveLimit"])} value={u.limit} tone="default" />
+											</record>
+										</for>
+									</list>
+								</Card>
+								<Card title={unwrap(t["org.userQuotaTitle"])} description={unwrap(t["org.userQuotaText"])} icon="user">
+									<SelectInput label={unwrap(t["org.user"])} value={userQuotaId} options={quotaUserIds} optionLabels={quotaUserNames} on:change={userQuotaIdChanged} />
+									<TextInput label={unwrap(t["org.limitGiB"])} value={userQuotaGiB} placeholder="10" kind="number" on:change={userQuotaGiBChanged} />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["org.saveUserQuota"])} icon="" tone="primary" busy={false} disabled={false} on:click={saveUserQuota} />
+									</toolbar>
+								</Card>
+								<Card title={unwrap(t["org.orgQuotaTitle"])} description={unwrap(t["org.orgQuotaText"])} icon="building">
+									<SelectInput label={unwrap(t["org.organization"])} value={orgQuotaId} options={orgIds} optionLabels={orgNames} on:change={orgQuotaIdChanged} />
+									<TextInput label={unwrap(t["org.limitGiB"])} value={orgQuotaGiB} placeholder="10" kind="number" on:change={orgQuotaGiBChanged} />
+									<Notice text={quotaProblem} tone="danger" />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["org.saveOrgQuota"])} icon="" tone="primary" busy={false} disabled={false} on:click={saveOrgQuota} />
+									</toolbar>
+								</Card>
+							</if>
+							<if when={section == "platform"}>
+								<Card title={unwrap(t["org.platformTitle"])} description={unwrap(t["org.platformText"])} icon="building">
+									<TextInput label={unwrap(t["org.orgNameField"])} value={newOrgName} placeholder="" kind="text" on:change={newOrgNameChanged} />
+									<TextInput label={unwrap(t["org.slugField"])} value={newOrgSlug} placeholder={unwrap(t["org.slugHelp"])} kind="text" on:change={newOrgSlugChanged} />
+									<Notice text={platformProblem} tone="danger" />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["org.createOrg"])} icon="" tone="primary" busy={busy} disabled={false} on:click={createOrganization} />
+									</toolbar>
+								</Card>
+							</if>
+						</stack>
+						<section title="" description="" icon="" variant="statusbar">
+							<text value={statusLine} tone="muted" />
+							<text value={unwrap(t["org.appStatus"])} tone="muted" />
+						</section>
+						<FormDialog open={memberOpen} title={unwrap(t["org.assignUser"])} submitLabel={unwrap(t["org.assignUser"])} cancelLabel={unwrap(t["org.cancel"])} busy={memberBusy} problem={memberProblem} on:submit={saveMember} on:cancel={closeMember}>
+							<SelectInput label={unwrap(t["org.user"])} value={memberUser} options={userIds} optionLabels={userNames} on:change={memberUserChanged} />
+							<SelectInput label={unwrap(t["org.roleInOrg"])} value={memberRole} options={"member\nadmin"} optionLabels={roleNames} on:change={memberRoleChanged} />
+							<MultiSelect label={unwrap(t["org.orgGroups"])} options={memberGroups} emptyText={unwrap(t["org.noGroupsAvailable"])} on:toggle={memberGroupToggled} />
+						</FormDialog>
+						<FormDialog open={groupOpen} title={unwrap(t["org.createGroupTitle"])} submitLabel={unwrap(t["org.createGroup"])} cancelLabel={unwrap(t["org.cancel"])} busy={groupBusy} problem={groupProblem} on:submit={saveGroup} on:cancel={closeGroup}>
+							<TextInput label={unwrap(t["org.groupName"])} value={groupName} placeholder="" kind="text" on:change={groupNameChanged} />
+							<TextInput label={unwrap(t["org.description"])} value={groupDescription} placeholder="" kind="text" on:change={groupDescriptionChanged} />
+							<MultiSelect label={unwrap(t["org.permissions"])} options={groupPermissions} emptyText={unwrap(t["org.noPermissions"])} on:toggle={groupPermissionToggled} />
+						</FormDialog>
+						<ConfirmDialog open={deleteGroupOpen} title={unwrap(t["org.deleteGroupTitle"])} message={deleteGroupQuestion} confirmLabel={unwrap(t["org.delete"])} cancelLabel={unwrap(t["org.cancel"])} confirmTone="danger" on:confirm={confirmDeleteGroup} on:cancel={cancelDeleteGroup} />
+						<FormDialog open={installOpen} title={unwrap(t["org.installDialog"])} submitLabel={unwrap(t["org.installAction"])} cancelLabel={unwrap(t["org.cancel"])} busy={installBusy} problem={installProblem} on:submit={saveInstall} on:cancel={closeInstall}>
+							<stack direction="row" gap="8" variant="">
+								<Btn label={unwrap(t["org.chooseFile"])} icon="upload" tone="default" busy={false} disabled={false} on:click={chooseInstallFile} />
+								<text value={installFileName} tone="muted" />
+							</stack>
+							<text value={unwrap(t["org.fileHelp"])} tone="muted" />
+						</FormDialog>
+						<FormDialog open={assignOpen} title={unwrap(t["org.assignInstallTitle"])} submitLabel={unwrap(t["org.assignInstallTitle"])} cancelLabel={unwrap(t["org.cancel"])} busy={assignBusy} problem={assignProblem} on:submit={saveAssign} on:cancel={closeAssign}>
+							<SelectInput label={unwrap(t["org.installation"])} value={assignInstall} options={availableIds} optionLabels={availableNames} on:change={assignChanged} />
+						</FormDialog>
+						<ConfirmDialog open={unassignOpen} title={unwrap(t["org.unassignTitle"])} message={unwrap(t["org.unassignQuestion"])} confirmLabel={unwrap(t["org.unassign"])} cancelLabel={unwrap(t["org.cancel"])} confirmTone="danger" on:confirm={confirmUnassign} on:cancel={cancelUnassign} />
+					</pane>
+				</splitView>
+			</if>
+		</page>
+	}
+}

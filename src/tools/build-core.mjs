@@ -1,0 +1,16 @@
+import {spawnSync} from 'node:child_process';
+import {readReleaseContract} from './release-contract.mjs';
+import {assertBuildSelection} from './release-selection.mjs';
+const contract=readReleaseContract(new URL('../release-contract.json',import.meta.url));
+const buildMode=process.env.NELVI_BUILD_MODE ?? 'MAIN';
+assertBuildSelection(contract.releaseType,buildMode);
+const cwd=new URL('../',import.meta.url);
+const selection=spawnSync('go',['run','-C','backend','./cmd/nelvi-build-selection','..',buildMode],{cwd,encoding:'utf8'});
+if(selection.error) throw selection.error;
+if(selection.status!==0) throw Error(selection.stderr||'Core implementation selection failed');
+const tags=selection.stdout.trim();
+const expected=`nelvi_release,nelvi_impl_${contract.implementation}${buildMode==='DEV'?',nelvi_dev':''}`;
+if(tags!==expected) throw Error('Core implementation selection mismatch');
+const result=spawnSync('go',['build','-C','backend',`-tags=${tags}`,'-trimpath','-o','../dist-server/nelvi','./cmd/nelvi'],{cwd,stdio:'inherit'});
+if(result.error) throw result.error;
+if(result.status!==0) process.exit(result.status ?? 1);

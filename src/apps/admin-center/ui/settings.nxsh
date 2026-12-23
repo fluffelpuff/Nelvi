@@ -1,0 +1,547 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+
+/** Instance and organization defaults, sign-in providers and system information. **/
+
+async fn settingsTexts() map[string, string] {
+	return await adminLabels(string[]{"Organisation", "Speichern", "Anbieter für Nelvi-Login und externe App-Verbindungen. Nur globale Nelvi-Hauptadministratoren dürfen diese Einstellungen ändern.", "Installierte App-Integrationen", "Keine App-Integrationen installiert", "Konfigurierte Anbieter", "Client-Secrets und Zugangs- oder Refresh-Tokens werden niemals ausgelesen oder angezeigt.", "Keine Anbieter konfiguriert", "Anbieter anlegen oder aktualisieren", "Eine vorhandene Anbieter-ID aktualisiert dessen Konfiguration. Leeres Client-Secret und leere Subject-Zuordnung behalten vorhandene Werte. Ein Secrets-Master-Key muss im Core eingerichtet sein.", "Provider-ID (stabil, nur a-z, 0-9 und -)", "Anzeigename", "Verwendung", "Nelvi Login (OIDC)", "Externe App-Verbindung (OAuth2)", "OIDC Issuer (bei Login)", "Authorization Endpoint (bei OAuth2-Verbindung)", "Token Endpoint (bei OAuth2-Verbindung)", "JWKS URI (optional)", "Client-ID", "RFC-7591-Registrierungsendpunkt", "Bei automatischer Registrierung die Client-ID leer lassen.", "Client-Secret (optional, wird nicht zurückgegeben)", "Redirect URI (HTTPS)", "Scopes (durch Kommas getrennt)", "Erlaubte API-Origins (bei Verbindung, kommasepariert)", "Anbieter speichern", "OIDC-Benutzerzuordnungen", "Verknüpfe die unveränderliche Subject-Kennung des Login-Anbieters ausdrücklich mit einem vorhandenen Nelvi-Benutzer. Die Benutzer-ID wird automatisch aus der Auswahl übernommen.", "Login-Anbieter", "OIDC Subject (sub)", "Unveränderliche Subject-Kennung aus dem Identitätsanbieter. Eine E-Mail-Adresse ist kein sicherer Ersatz.", "Nelvi-Benutzer", "Benutzer zuordnen", "Keine OIDC-Benutzerzuordnungen", "Systeminformation", "Nur lesbare Informationen zur laufenden Nelvi-Installation.", "Version", "Instanz", "Core-Typ", "App-Integration", "App", "Anbieter", "Scopes", "Status", "Schließen", "OAuth-Anbieter verwalten", "Anbieter-ID", "Callback", "Deaktivieren", "Anbieter deaktivieren", "Bestehende Verbindungen dieses Anbieters sind anschließend nicht mehr nutzbar.", "OIDC-Zuordnung verwalten", "OIDC Subject", "Benutzer", "Zuordnung entfernen", "Die Anmeldung über diese Identität funktioniert danach nicht mehr.", "Abbrechen", "Gespeichert.", "Keine", "App aus dem Katalog auswählen"}, string[]{"section.settings", "settings.language.organizationTitle", "settings.language.organizationDescription", "settings.language.organizationLabel", "settings.language.saveOrganization", "settings.language.inherit", "settings.language.german", "settings.language.english", "settings.language.instanceTitle", "settings.language.instanceDescription", "settings.language.instanceLabel", "settings.language.saveInstance", "settings.workspace.organizationTitle", "settings.workspace.organizationDescription", "settings.workspace.default", "settings.workspace.allowed", "settings.workspace.singleAppId", "common.saveChanges", "settings.workspace.desktop", "settings.workspace.single", "settings.workspace.tabs", "settings.workspace.sidebar", "settings.workspace.dashboard", "settings.workspace.onlyDesktop", "settings.workspace.onlySingle", "settings.workspace.onlyTabs", "settings.workspace.both", "settings.workspace.desktopTabs", "settings.workspace.singleTabs", "settings.workspace.allThree", "settings.workspace.sidebarCombo.sidebar", "settings.workspace.sidebarCombo.desktop_sidebar", "settings.workspace.sidebarCombo.single_sidebar", "settings.workspace.sidebarCombo.tabs_sidebar", "settings.workspace.sidebarCombo.desktop_single_sidebar", "settings.workspace.sidebarCombo.desktop_tabs_sidebar", "settings.workspace.sidebarCombo.single_tabs_sidebar", "settings.workspace.sidebarCombo.desktop_single_tabs_sidebar", "settings.workspace.dashboardCombo.dashboard", "settings.workspace.dashboardCombo.desktop_dashboard", "settings.workspace.dashboardCombo.single_dashboard", "settings.workspace.dashboardCombo.desktop_single_dashboard", "settings.workspace.dashboardCombo.tabs_dashboard", "settings.workspace.dashboardCombo.desktop_tabs_dashboard", "settings.workspace.dashboardCombo.single_tabs_dashboard", "settings.workspace.dashboardCombo.desktop_single_tabs_dashboard", "settings.workspace.dashboardCombo.sidebar_dashboard", "settings.workspace.dashboardCombo.desktop_sidebar_dashboard", "settings.workspace.dashboardCombo.single_sidebar_dashboard", "settings.workspace.dashboardCombo.desktop_single_sidebar_dashboard", "settings.workspace.dashboardCombo.tabs_sidebar_dashboard", "settings.workspace.dashboardCombo.desktop_tabs_sidebar_dashboard", "settings.workspace.dashboardCombo.single_tabs_sidebar_dashboard", "settings.workspace.dashboardCombo.desktop_single_tabs_sidebar_dashboard"});
+}
+
+component SettingsPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state string dialog = "";
+	state string confirm = "";
+	state string confirmTitle = "";
+	state string confirmMessage = "";
+	state bool organizationLocaleAllowed = false;
+	state bool instanceLocaleAllowed = false;
+	state bool workspaceAllowed = false;
+	state bool oauthAllowed = false;
+	state string organizationLocale = "auto";
+	state string instanceLocale = "auto";
+	state string workspaceDefault = "desktop";
+	state string workspaceModes = "desktop";
+	state string singleApp = "";
+	state string appIds = "";
+	state string appLabels = "";
+	state string version = "";
+	state string instance = "";
+	state string coreType = "";
+	state OAuthIntegrationView[] integrations = OAuthIntegrationView[]{};
+	state OAuthProviderView[] providers = OAuthProviderView[]{};
+	state OAuthBindingView[] bindings = OAuthBindingView[]{};
+	state string loginIds = "";
+	state string loginLabels = "";
+	state string userIds = "";
+	state string userLabels = "";
+	state string kind = "login";
+	state string pid = "";
+	state string pname = "";
+	state string issuer = "";
+	state string authorization = "";
+	state string tokenEndpoint = "";
+	state string jwks = "";
+	state string clientId = "";
+	state string registration = "";
+	state string clientSecret = "";
+	state string redirect = "";
+	state string scopes = "";
+	state string origins = "";
+	state string bindProvider = "";
+	state string bindSubject = "";
+	state string bindUser = "";
+	state string detailA = "";
+	state string detailB = "";
+	state string detailC = "";
+	state string detailD = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["section.settings"])} on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<if when={organizationLocaleAllowed}>
+							<section title={unwrap(t["settings.language.organizationTitle"])} description={unwrap(t["settings.language.organizationDescription"])} icon="settings" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<SelectInput label={unwrap(t["settings.language.organizationLabel"])} value={organizationLocale} options={"auto\nde-DE\nen-US"} optionLabels={strings::Join(string[]{unwrap(t["settings.language.inherit"]), unwrap(t["settings.language.german"]), unwrap(t["settings.language.english"])}, "\n")} on:change={setOrganizationLocale} />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["settings.language.saveOrganization"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveOrganizationLocale} />
+									</toolbar>
+								</stack>
+							</section>
+						</if>
+						<if when={workspaceAllowed}>
+							<section title={unwrap(t["settings.workspace.organizationTitle"])} description={unwrap(t["settings.workspace.organizationDescription"])} icon="settings" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<SelectInput label={unwrap(t["settings.workspace.default"])} value={workspaceDefault} options={"desktop\nsingle\ntabs\nsidebar\ndashboard"} optionLabels={strings::Join(string[]{unwrap(t["settings.workspace.desktop"]), unwrap(t["settings.workspace.single"]), unwrap(t["settings.workspace.tabs"]), unwrap(t["settings.workspace.sidebar"]), unwrap(t["settings.workspace.dashboard"])}, "\n")} on:change={setWorkspaceDefault} />
+									<SelectInput label={unwrap(t["settings.workspace.allowed"])} value={workspaceModes} options={"desktop\nsingle\ntabs\ndesktop,single\ndesktop,tabs\nsingle,tabs\ndesktop,single,tabs\nsidebar\ndesktop,sidebar\nsingle,sidebar\ntabs,sidebar\ndesktop,single,sidebar\ndesktop,tabs,sidebar\nsingle,tabs,sidebar\ndesktop,single,tabs,sidebar\ndashboard\ndesktop,dashboard\nsingle,dashboard\ndesktop,single,dashboard\ntabs,dashboard\ndesktop,tabs,dashboard\nsingle,tabs,dashboard\ndesktop,single,tabs,dashboard\nsidebar,dashboard\ndesktop,sidebar,dashboard\nsingle,sidebar,dashboard\ndesktop,single,sidebar,dashboard\ntabs,sidebar,dashboard\ndesktop,tabs,sidebar,dashboard\nsingle,tabs,sidebar,dashboard\ndesktop,single,tabs,sidebar,dashboard"} optionLabels={strings::Join(string[]{unwrap(t["settings.workspace.onlyDesktop"]), unwrap(t["settings.workspace.onlySingle"]), unwrap(t["settings.workspace.onlyTabs"]), unwrap(t["settings.workspace.both"]), unwrap(t["settings.workspace.desktopTabs"]), unwrap(t["settings.workspace.singleTabs"]), unwrap(t["settings.workspace.allThree"]), unwrap(t["settings.workspace.sidebarCombo.sidebar"]), unwrap(t["settings.workspace.sidebarCombo.desktop_sidebar"]), unwrap(t["settings.workspace.sidebarCombo.single_sidebar"]), unwrap(t["settings.workspace.sidebarCombo.tabs_sidebar"]), unwrap(t["settings.workspace.sidebarCombo.desktop_single_sidebar"]), unwrap(t["settings.workspace.sidebarCombo.desktop_tabs_sidebar"]), unwrap(t["settings.workspace.sidebarCombo.single_tabs_sidebar"]), unwrap(t["settings.workspace.sidebarCombo.desktop_single_tabs_sidebar"]), unwrap(t["settings.workspace.dashboardCombo.dashboard"]), unwrap(t["settings.workspace.dashboardCombo.desktop_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.single_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.desktop_single_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.tabs_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.desktop_tabs_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.single_tabs_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.desktop_single_tabs_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.sidebar_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.desktop_sidebar_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.single_sidebar_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.desktop_single_sidebar_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.tabs_sidebar_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.desktop_tabs_sidebar_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.single_tabs_sidebar_dashboard"]), unwrap(t["settings.workspace.dashboardCombo.desktop_single_tabs_sidebar_dashboard"])}, "\n")} on:change={setWorkspaceModes} />
+									<SelectInput label={unwrap(t["settings.workspace.singleAppId"])} value={singleApp} options={appIds} optionLabels={appLabels} on:change={setSingleApp} />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["common.saveChanges"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveWorkspace} />
+									</toolbar>
+								</stack>
+							</section>
+						</if>
+						<if when={instanceLocaleAllowed}>
+							<section title={unwrap(t["settings.language.instanceTitle"])} description={unwrap(t["settings.language.instanceDescription"])} icon="settings" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<SelectInput label={unwrap(t["settings.language.instanceLabel"])} value={instanceLocale} options={"auto\nde-DE\nen-US"} optionLabels={strings::Join(string[]{unwrap(t["settings.language.inherit"]), unwrap(t["settings.language.german"]), unwrap(t["settings.language.english"])}, "\n")} on:change={setInstanceLocale} />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["settings.language.saveInstance"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveInstanceLocale} />
+									</toolbar>
+								</stack>
+							</section>
+						</if>
+						<if when={oauthAllowed}>
+							<stack direction="column" gap="10" variant="">
+								<text value={unwrap(t["Anbieter für Nelvi-Login und externe App-Verbindungen. Nur globale Nelvi-Hauptadministratoren dürfen diese Einstellungen ändern."])} tone="muted" />
+								<heading value={unwrap(t["Installierte App-Integrationen"])} level={3} />
+								<list variant="grouped">
+									<for each={integrations} as="a" key={a.appId}>
+										<AdminRow id={a.appId} primary={a.appId} secondary={a.provider} status={a.statusLabel} icon="apps" on:choose={showIntegration} />
+									</for>
+								</list>
+								<if when={len(integrations) == 0}>
+									<empty title={unwrap(t["Keine App-Integrationen installiert"])} description="" icon="apps" />
+								</if>
+								<heading value={unwrap(t["Konfigurierte Anbieter"])} level={3} />
+								<text value={unwrap(t["Client-Secrets und Zugangs- oder Refresh-Tokens werden niemals ausgelesen oder angezeigt."])} tone="muted" />
+								<list variant="grouped">
+									<for each={providers} as="p" key={p.id}>
+										<AdminRow id={p.id} primary={p.name} secondary={p.redirectUri} status={p.kind} icon="key" on:choose={openProvider} />
+									</for>
+								</list>
+								<if when={len(providers) == 0}>
+									<empty title={unwrap(t["Keine Anbieter konfiguriert"])} description="" icon="key" />
+								</if>
+								<section title={unwrap(t["Anbieter anlegen oder aktualisieren"])} description={unwrap(t["Eine vorhandene Anbieter-ID aktualisiert dessen Konfiguration. Leeres Client-Secret und leere Subject-Zuordnung behalten vorhandene Werte. Ein Secrets-Master-Key muss im Core eingerichtet sein."])} icon="key" variant="group">
+									<stack direction="column" gap="8" variant="">
+										<field label={unwrap(t["Provider-ID (stabil, nur a-z, 0-9 und -)"])} value={pid} kind="text" placeholder="zitadel" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={""} on:change={setPid} />
+										<field label={unwrap(t["Anzeigename"])} value={pname} kind="text" placeholder="Zitadel" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={""} on:change={setPname} />
+										<SelectInput label={unwrap(t["Verwendung"])} value={kind} options={"login\nconnection"} optionLabels={strings::Join(string[]{unwrap(t["Nelvi Login (OIDC)"]), unwrap(t["Externe App-Verbindung (OAuth2)"])}, "\n")} on:change={setKind} />
+										<field label={unwrap(t["OIDC Issuer (bei Login)"])} value={issuer} kind="text" placeholder="https://identity.example.com" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={""} on:change={setIssuer} />
+										<field label={unwrap(t["Authorization Endpoint (bei OAuth2-Verbindung)"])} value={authorization} kind="text" placeholder="" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={""} on:change={setAuthorization} />
+										<field label={unwrap(t["Token Endpoint (bei OAuth2-Verbindung)"])} value={tokenEndpoint} kind="text" placeholder="" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={""} on:change={setTokenEndpoint} />
+										<field label={unwrap(t["JWKS URI (optional)"])} value={jwks} kind="text" placeholder="" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={""} on:change={setJwks} />
+										<field label={unwrap(t["Client-ID"])} value={clientId} kind="text" placeholder="" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={""} on:change={setClientId} />
+										<field label={unwrap(t["RFC-7591-Registrierungsendpunkt"])} value={registration} kind="text" placeholder="" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={unwrap(t["Bei automatischer Registrierung die Client-ID leer lassen."])} on:change={setRegistration} />
+										<field label={unwrap(t["Client-Secret (optional, wird nicht zurückgegeben)"])} value={clientSecret} kind="password" placeholder="" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={""} on:change={setClientSecret} />
+										<field label={unwrap(t["Redirect URI (HTTPS)"])} value={redirect} kind="text" placeholder="https://workspace.example.com/_nelvi/oauth/callback" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={""} on:change={setRedirect} />
+										<field label={unwrap(t["Scopes (durch Kommas getrennt)"])} value={scopes} kind="text" placeholder="profile, email" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={""} on:change={setScopes} />
+										<field label={unwrap(t["Erlaubte API-Origins (bei Verbindung, kommasepariert)"])} value={origins} kind="textarea" placeholder="https://api.example.com" required={false} disabled={false} layout="" rows={2} min="" max="" step="" options="" optionLabels="" help={""} on:change={setOrigins} />
+										<toolbar align="end" variant="">
+											<Btn label={unwrap(t["Anbieter speichern"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveProvider} />
+										</toolbar>
+									</stack>
+								</section>
+								<section title={unwrap(t["OIDC-Benutzerzuordnungen"])} description={unwrap(t["Verknüpfe die unveränderliche Subject-Kennung des Login-Anbieters ausdrücklich mit einem vorhandenen Nelvi-Benutzer. Die Benutzer-ID wird automatisch aus der Auswahl übernommen."])} icon="user" variant="group">
+									<stack direction="column" gap="8" variant="">
+										<SelectInput label={unwrap(t["Login-Anbieter"])} value={bindProvider} options={loginIds} optionLabels={loginLabels} on:change={setBindProvider} />
+										<field label={unwrap(t["OIDC Subject (sub)"])} value={bindSubject} kind="text" placeholder="" required={true} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help={unwrap(t["Unveränderliche Subject-Kennung aus dem Identitätsanbieter. Eine E-Mail-Adresse ist kein sicherer Ersatz."])} on:change={setBindSubject} />
+										<SelectInput label={unwrap(t["Nelvi-Benutzer"])} value={bindUser} options={userIds} optionLabels={userLabels} on:change={setBindUser} />
+										<toolbar align="end" variant="">
+											<Btn label={unwrap(t["Benutzer zuordnen"])} icon="" tone="primary" busy={busy} disabled={bindProvider == "" || bindSubject == "" || bindUser == ""} on:click={bind} />
+										</toolbar>
+										<list variant="grouped">
+											<for each={bindings} as="b" key={b.subject}>
+												<AdminRow id={b.subject} primary={b.providerName} secondary={b.subject} status={b.username} icon="user" on:choose={openBinding} />
+											</for>
+										</list>
+										<if when={len(bindings) == 0}>
+											<empty title={unwrap(t["Keine OIDC-Benutzerzuordnungen"])} description="" icon="user" />
+										</if>
+									</stack>
+								</section>
+							</stack>
+						</if>
+						<if when={organizationLocaleAllowed || instanceLocaleAllowed || workspaceAllowed || oauthAllowed}>
+							<stack direction="column" gap="6" variant="">
+								<heading value={unwrap(t["Systeminformation"])} level={3} />
+								<text value={unwrap(t["Nur lesbare Informationen zur laufenden Nelvi-Installation."])} tone="muted" />
+								<propertyList variant="rows">
+									<property label={unwrap(t["Version"])} value={version} tone="default" />
+									<property label={unwrap(t["Instanz"])} value={instance} tone="default" />
+									<property label={unwrap(t["Core-Typ"])} value={coreType} tone="default" />
+								</propertyList>
+							</stack>
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["section.settings"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<if when={dialog == "integration"}>
+					<dialog open={true} title={unwrap(t["App-Integration"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<propertyList variant="rows">
+							<property label={unwrap(t["App"])} value={detailA} tone="default" />
+							<property label={unwrap(t["Anbieter"])} value={detailB} tone="default" />
+							<property label={unwrap(t["Scopes"])} value={detailC} tone="default" />
+							<property label={unwrap(t["Status"])} value={detailD} tone="default" />
+						</propertyList>
+					</dialog>
+				</if>
+				<if when={dialog == "provider"}>
+					<dialog open={true} title={unwrap(t["OAuth-Anbieter verwalten"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<propertyList variant="rows">
+							<property label={unwrap(t["Anbieter"])} value={detailA} tone="default" />
+							<property label={unwrap(t["Anbieter-ID"])} value={detailB} tone="default" />
+							<property label={unwrap(t["Verwendung"])} value={detailC} tone="default" />
+							<property label={unwrap(t["Callback"])} value={detailD} tone="default" />
+						</propertyList>
+						<stack slot="actions" direction="row" gap="6" variant="">
+							<Btn label={unwrap(t["Deaktivieren"])} icon="" tone="danger" busy={false} disabled={false} on:click={askDisable} />
+						</stack>
+					</dialog>
+				</if>
+				<if when={dialog == "binding"}>
+					<dialog open={true} title={unwrap(t["OIDC-Zuordnung verwalten"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<propertyList variant="rows">
+							<property label={unwrap(t["Anbieter"])} value={detailB} tone="default" />
+							<property label={unwrap(t["OIDC Subject"])} value={detailC} tone="default" />
+							<property label={unwrap(t["Benutzer"])} value={detailD} tone="default" />
+						</propertyList>
+						<stack slot="actions" direction="row" gap="6" variant="">
+							<Btn label={unwrap(t["Zuordnung entfernen"])} icon="" tone="danger" busy={false} disabled={false} on:click={askUnbind} />
+						</stack>
+					</dialog>
+				</if>
+				<ConfirmDialog open={confirm != ""} title={confirmTitle} message={confirmMessage} confirmLabel={confirmTitle} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={accept} on:cancel={cancelConfirm} />
+			</if>
+		</pane>
+	}
+
+	fn route(string value) {
+		emit go(value);
+	}
+
+	fn closeDialog() {
+		dialog = "";
+	}
+
+	fn cancelConfirm() {
+		confirm = "";
+	}
+
+	fn setOrganizationLocale(string value) {
+		organizationLocale = value;
+	}
+
+	fn setInstanceLocale(string value) {
+		instanceLocale = value;
+	}
+
+	fn setWorkspaceDefault(string value) {
+		workspaceDefault = value;
+	}
+
+	fn setWorkspaceModes(string value) {
+		workspaceModes = value;
+	}
+
+	fn setSingleApp(string value) {
+		singleApp = value;
+	}
+
+	fn setKind(string value) {
+		kind = value;
+	}
+
+	fn setPid(string value) {
+		pid = value;
+	}
+
+	fn setPname(string value) {
+		pname = value;
+	}
+
+	fn setIssuer(string value) {
+		issuer = value;
+	}
+
+	fn setAuthorization(string value) {
+		authorization = value;
+	}
+
+	fn setTokenEndpoint(string value) {
+		tokenEndpoint = value;
+	}
+
+	fn setJwks(string value) {
+		jwks = value;
+	}
+
+	fn setClientId(string value) {
+		clientId = value;
+	}
+
+	fn setRegistration(string value) {
+		registration = value;
+	}
+
+	fn setClientSecret(string value) {
+		clientSecret = value;
+	}
+
+	fn setRedirect(string value) {
+		redirect = value;
+	}
+
+	fn setScopes(string value) {
+		scopes = value;
+	}
+
+	fn setOrigins(string value) {
+		origins = value;
+	}
+
+	fn setBindProvider(string value) {
+		bindProvider = value;
+	}
+
+	fn setBindSubject(string value) {
+		bindSubject = value;
+	}
+
+	fn setBindUser(string value) {
+		bindUser = value;
+	}
+
+	fn showIntegration(string id) {
+		for int i = range integrations {
+			if integrations[i].appId == id {
+				detailA = id;
+				detailB = integrations[i].provider;
+				detailC = integrations[i].scopes;
+				detailD = integrations[i].statusLabel;
+				dialog = "integration";
+			}
+		}
+	}
+
+	fn openProvider(string id) {
+		for int i = range providers {
+			if providers[i].id == id {
+				detailA = providers[i].name;
+				detailB = id;
+				detailC = providers[i].kind;
+				detailD = providers[i].redirectUri;
+				dialog = "provider";
+			}
+		}
+	}
+
+	fn openBinding(string subject) {
+		for int i = range bindings {
+			if bindings[i].subject == subject {
+				detailA = bindings[i].providerId;
+				detailB = bindings[i].providerName;
+				detailC = subject;
+				detailD = bindings[i].username;
+				dialog = "binding";
+			}
+		}
+	}
+
+	fn askDisable() {
+		dialog = "";
+		confirm = "provider";
+		confirmTitle = unwrap(t["Anbieter deaktivieren"]);
+		confirmMessage = strings::Join(string[]{detailA, unwrap(t["Bestehende Verbindungen dieses Anbieters sind anschließend nicht mehr nutzbar."])}, ": ");
+	}
+
+	fn askUnbind() {
+		dialog = "";
+		confirm = "binding";
+		confirmTitle = unwrap(t["Zuordnung entfernen"]);
+		confirmMessage = strings::Join(string[]{detailD, unwrap(t["Die Anmeldung über diese Identität funktioniert danach nicht mehr."])}, ": ");
+	}
+
+	async fn accept() {
+		string wanted = confirm;
+		confirm = "";
+		if wanted == "provider" {
+			DeleteLoginProviderResult done, error failure = await nelvi::TryDeleteLoginProvider(detailB);
+			if failure != nil {
+				await nelvi::Notify(errorMessage(failure), "error");
+				return;
+			}
+		}
+		if wanted == "binding" {
+			UnbindLoginSubjectResult done, error failure = await nelvi::TryUnbindLoginSubject(UnbindLoginSubjectRequest{providerId: detailA, subject: detailC});
+			if failure != nil {
+				await nelvi::Notify(errorMessage(failure), "error");
+				return;
+			}
+		}
+		await loadProviders();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn loadSettings() {
+		SettingsResult found, error failure = await nelvi::TrySettings(SettingsRequest{scope: "", ownerId: "", namespace: "", key: "", organizationLocale: "", instanceLocale: "", organizationWorkspaceDefault: "", organizationWorkspaceAllowed: "", organizationSingleAppId: none(string)});
+		if failure != nil {
+			return;
+		}
+		organizationLocaleAllowed = found.canManageOrganizationLocale;
+		instanceLocaleAllowed = found.canManageInstanceLocale;
+		workspaceAllowed = found.canManageOrganizationWorkspace;
+		if found.organizationLocale != "" {
+			organizationLocale = found.organizationLocale;
+		}
+		if found.instanceLocale != "" {
+			instanceLocale = found.instanceLocale;
+		}
+		if found.organizationWorkspaceDefault != "" {
+			workspaceDefault = found.organizationWorkspaceDefault;
+		}
+		if found.organizationWorkspaceAllowed != "" {
+			workspaceModes = found.organizationWorkspaceAllowed;
+		}
+		singleApp = found.organizationSingleAppId;
+	}
+
+	async fn loadApps() {
+		AppCatalogResult found, error failure = await nelvi::TryAppCatalog();
+		PickOption[] options = PickOption[]{PickOption{id: "", label: unwrap(t["App aus dem Katalog auswählen"]), checked: false}};
+		if failure == nil {
+			AppCatalogEntry[] apps = found.apps;
+			for int i = range apps {
+				options = append(options, PickOption{id: apps[i].app.definition.id, label: apps[i].app.definition.name, checked: false});
+			}
+		}
+		appIds = pickIds(options);
+		appLabels = pickLabels(options);
+	}
+
+	async fn loadProviders() {
+		OAuthProvidersView found, error failure = await nelvi::TryListLoginProviders();
+		if failure != nil {
+			oauthAllowed = false;
+			return;
+		}
+		integrations = found.integrations;
+		providers = found.providers;
+		bindings = found.bindings;
+		PickOption[] logins = PickOption[]{};
+		OAuthProviderView[] available = found.loginProviders;
+		for int i = range available {
+			logins = append(logins, PickOption{id: available[i].id, label: available[i].name, checked: false});
+		}
+		loginIds = pickIds(logins);
+		loginLabels = pickLabels(logins);
+		bindProvider = "";
+		if len(logins) > 0 {
+			bindProvider = logins[0].id;
+		}
+		oauthAllowed = true;
+	}
+
+	async fn loadUsers() {
+		PublicUserPage page_, error failure = await nelvi::TryListUsers(ListUsersRequest{limit: 200, cursor: "", query: ""});
+		PickOption[] options = PickOption[]{};
+		if failure == nil {
+			PublicUser[] people = page_.items;
+			for int i = range people {
+				string label = people[i].displayName;
+				if label == "" {
+					label = people[i].username;
+				}
+				options = append(options, PickOption{id: people[i].id, label: label, checked: false});
+			}
+		}
+		userIds = pickIds(options);
+		userLabels = pickLabels(options);
+		bindUser = "";
+		if len(options) > 0 {
+			bindUser = options[0].id;
+		}
+	}
+
+	async fn loadSystem() {
+		SystemInfoView found, error failure = await nelvi::TrySystemInfo();
+		if failure != nil {
+			return;
+		}
+		version = found.installedVersion;
+		instance = found.runtime.nodeId;
+		coreType = found.runtime.nodeKind;
+	}
+
+	async fn sendSettings(UpdateSettingsRequest request) {
+		busy = true;
+		UpdateSettingsResult done, error failure = await nelvi::TryUpdateSettings(request);
+		busy = false;
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		await loadSettings();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn saveOrganizationLocale() {
+		await sendSettings(UpdateSettingsRequest{scope: "", ownerId: "", namespace: "", key: "", value: "", theme: "", backgroundColor: "", accentColor: "", wallpaperAccentColor: "", wallpaperAngle: none(int), glassClarity: none(int), glassContrast: none(bool), wallpaperId: "", wallpaperSource: "", locale: "", organizationLocale: organizationLocale, instanceLocale: "", workspaceMode: "", workspaceDashboardWidgets: none(string[]), organizationWorkspaceDefault: "", organizationWorkspaceAllowed: "", organizationSingleAppId: none(string)});
+	}
+
+	async fn saveInstanceLocale() {
+		await sendSettings(UpdateSettingsRequest{scope: "", ownerId: "", namespace: "", key: "", value: "", theme: "", backgroundColor: "", accentColor: "", wallpaperAccentColor: "", wallpaperAngle: none(int), glassClarity: none(int), glassContrast: none(bool), wallpaperId: "", wallpaperSource: "", locale: "", organizationLocale: "", instanceLocale: instanceLocale, workspaceMode: "", workspaceDashboardWidgets: none(string[]), organizationWorkspaceDefault: "", organizationWorkspaceAllowed: "", organizationSingleAppId: none(string)});
+	}
+
+	async fn saveWorkspace() {
+		await sendSettings(UpdateSettingsRequest{scope: "", ownerId: "", namespace: "", key: "", value: "", theme: "", backgroundColor: "", accentColor: "", wallpaperAccentColor: "", wallpaperAngle: none(int), glassClarity: none(int), glassContrast: none(bool), wallpaperId: "", wallpaperSource: "", locale: "", organizationLocale: "", instanceLocale: "", workspaceMode: "", workspaceDashboardWidgets: none(string[]), organizationWorkspaceDefault: workspaceDefault, organizationWorkspaceAllowed: workspaceModes, organizationSingleAppId: some(singleApp)});
+	}
+
+	async fn saveProvider() {
+		busy = true;
+		SaveLoginProviderResult done, error failure = await nelvi::TrySaveLoginProvider(SaveLoginProviderRequest{id: pid, name: pname, kind: kind, issuer: issuer, authorizationEndpoint: authorization, tokenEndpoint: tokenEndpoint, jwksUri: jwks, clientId: clientId, registrationEndpoint: registration, clientSecret: clientSecret, redirectUri: redirect, scopes: scopes, allowedOrigins: origins, subjectUserIds: ""});
+		busy = false;
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		pid = "";
+		pname = "";
+		issuer = "";
+		authorization = "";
+		tokenEndpoint = "";
+		jwks = "";
+		clientId = "";
+		registration = "";
+		clientSecret = "";
+		redirect = "";
+		scopes = "";
+		origins = "";
+		kind = "login";
+		await loadProviders();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn bind() {
+		busy = true;
+		BindLoginSubjectResult done, error failure = await nelvi::TryBindLoginSubject(BindLoginSubjectRequest{providerId: bindProvider, subject: bindSubject, userId: bindUser});
+		busy = false;
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		bindSubject = "";
+		await loadProviders();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	timer after 1 {
+		t = await settingsTexts();
+		await loadSettings();
+		await loadProviders();
+		if workspaceAllowed {
+			await loadApps();
+		}
+		if oauthAllowed {
+			await loadUsers();
+		}
+		await loadSystem();
+		ready = true;
+	}
+}

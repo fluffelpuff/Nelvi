@@ -1,0 +1,28 @@
+{
+  "schema": "nelvi.release-implementations/v1",
+  "series": {
+    "26.12": "v1"
+  },
+  "profiles": {
+    "v1": {
+      "apps": {
+        "nelvi.addons": "addons",
+        "nelvi.admin-center": "admin-center",
+        "nelvi.apps": "apps",
+        "nelvi.background": "background",
+        "nelvi.compose": "compose",
+        "nelvi.files": "files",
+        "nelvi.music": "music",
+        "nelvi.network": "network",
+        "nelvi.organizations": "organizations",
+        "nelvi.performance": "performance",
+        "nelvi.preview": "preview",
+        "nelvi.secrets": "secrets",
+        "nelvi.settings": "settings",
+        "nelvi.terminal": "terminal",
+        "nelvi.users": "users",
+        "nelvi.video": "video"
+      }
+    }
+  }
+}

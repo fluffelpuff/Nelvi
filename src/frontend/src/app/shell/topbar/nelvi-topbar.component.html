@@ -1,0 +1,96 @@
+<header class="desktop-topbar"><div class="desktop-topbar-inner">
+  <button type="button" class="start-launcher" [class.is-open]="shell.startMenuOpen()" (click)="toggleMenu($event)" [attr.aria-label]="locale.t('topbar.startMenu',{product:runtime.branding().productName})" aria-haspopup="true" [attr.aria-expanded]="shell.startMenuOpen()">@if(runtime.branding().iconUrl){<img class="start-launcher-icon" [src]="runtime.branding().iconUrl" alt="">}@else{<nelvi-icon name="start"></nelvi-icon>}<span>{{ runtime.branding().productName }}</span></button>
+
+  <button type="button" class="topbar-search-foundation" [title]="locale.t('topbar.search') + ' (⌘/Ctrl+K)'" [attr.aria-label]="locale.t('topbar.search')" (click)="openCommands()"><nelvi-icon name="search"></nelvi-icon></button>
+
+  <div class="topbar-notifications topbar-popover-host">
+    <button type="button" class="topbar-icon-button" [attr.aria-label]="locale.t('topbar.notifications')" [class.is-active]="notificationsOpen()" [attr.aria-expanded]="notificationsOpen()" aria-controls="nelvi-notification-popover" aria-haspopup="true" (click)="toggleNotifications($event)" [title]="locale.t('topbar.notifications')">
+      <nelvi-icon name="notifications"></nelvi-icon>
+      @if(apps.notificationUnreadCount()){<span class="topbar-badge">{{apps.notificationUnreadCount()>99?'99+':apps.notificationUnreadCount()}}</span>}
+    </button>
+    @if(notificationsOpen()){
+      <section id="nelvi-notification-popover" class="topbar-popover notification-center" role="region" [attr.aria-label]="locale.t('topbar.notifications')" (click)="$event.stopPropagation()">
+        <header class="topbar-popover-heading">
+          <strong>{{locale.t('topbar.notifications')}}</strong>
+          <span class="notification-heading-actions">
+            @if(apps.notificationUnreadCount()){<span>{{locale.t('topbar.notifications.unreadCount',{count:apps.notificationUnreadCount()})}}</span>}
+            <button type="button" class="notification-settings-toggle" [class.selected]="notificationTab()==='settings'" [attr.aria-label]="locale.t('topbar.notifications.settings')" [title]="locale.t('topbar.notifications.settings')" (click)="chooseNotificationTab(notificationTab()==='settings'?'all':'settings')"><nelvi-icon name="settings"></nelvi-icon></button>
+          </span>
+        </header>
+        @if(notificationTab()!=='settings'){<div class="notification-tabs" role="group" [attr.aria-label]="locale.t('topbar.notifications.view')">
+          <button type="button" [class.selected]="notificationTab()==='all'" [attr.aria-pressed]="notificationTab()==='all'" (click)="chooseNotificationTab('all')">{{locale.t('topbar.notifications.all')}}</button>
+          <button type="button" [class.selected]="notificationTab()==='unread'" [attr.aria-pressed]="notificationTab()==='unread'" (click)="chooseNotificationTab('unread')">{{locale.t('topbar.notifications.unread')}}</button>
+        </div>}
+        @if(notificationTab()==='settings'){
+          <div class="notification-settings topbar-popover-content">
+            <p class="notification-hint">{{locale.t('topbar.notifications.hint')}}</p>
+            @for(source of notificationSources();track source){
+              <label class="notification-preference">
+                <span>{{notificationSourceName(source)}}</span>
+                <input type="checkbox" [checked]="apps.isNotificationSourceEnabled(source)" [disabled]="apps.notificationPreferencesBusy()" (change)="apps.setNotificationSourceEnabled(source, $any($event.target).checked)">
+              </label>
+            }
+          </div>
+        }@else{
+          @if(notificationSources().length > 1 || apps.notificationUnreadCount()){
+          <div class="notification-controls">
+            @if(notificationSources().length > 1){<label class="notification-filter-label" for="notification-source-filter">{{locale.t('topbar.notifications.source')}}</label>
+            <select id="notification-source-filter" [value]="notificationSource()" (change)="setNotificationSource($event)">
+              <option value="">{{locale.t('topbar.notifications.allApps')}}</option>
+              @for(source of notificationSources();track source){<option [value]="source">{{notificationSourceName(source)}}</option>}
+            </select>}
+            @if(apps.notificationUnreadCount()){
+              <button type="button" class="notification-action" (click)="apps.markAllNotificationsRead()">{{locale.t('topbar.notifications.markAll')}}</button>
+            }
+          </div>}
+          <div class="topbar-popover-content notification-history">
+            @for(group of notificationGroups();track group.source){
+              <section class="notification-group" [attr.aria-label]="group.label">
+                <h3>{{group.label}} <span>{{group.items.length}}</span></h3>
+                @for(item of group.items;track item.id){
+                  <article class="topbar-notification tone-{{item.tone}}" [class.is-unread]="!item.readAt">
+                    <span class="topbar-notification-dot" aria-hidden="true"></span>
+                    <div class="notification-message">
+                      <strong>{{item.title}}</strong>
+                      @if(item.body){<p>{{item.body}}</p>}
+                      <time [attr.datetime]="item.createdAt">{{item.createdAt | date:'short'}}</time>
+                    </div>
+                    <div class="notification-item-actions">
+                      @if(!item.readAt){<button type="button" (click)="apps.markNotificationRead(item.id)" [attr.aria-label]="locale.t('topbar.notifications.markRead',{title:item.title})" title="Als gelesen markieren">✓</button>}
+                      <button type="button" (click)="apps.dismissNotification(item.id)" [attr.aria-label]="locale.t('topbar.notifications.dismiss',{title:item.title})" title="Entfernen">×</button>
+                    </div>
+                  </article>
+                }
+              </section>
+            }@empty{
+              @if(!apps.notificationLoading()){
+                <div class="topbar-notifications-empty"><nelvi-icon name="notifications"></nelvi-icon><p>{{notificationTab()==='unread'?locale.t('topbar.notifications.noUnread'):locale.t('topbar.notifications.empty')}}</p></div>
+              }
+            }
+            @if(apps.notificationError()){<p class="notification-hint notification-error" role="alert">{{apps.notificationError()}}</p><button type="button" class="notification-load-more" (click)="apps.refreshNotifications()">{{locale.t('topbar.notifications.retry')}}</button>}
+            @if(apps.notificationNextCursor()){
+              <button type="button" class="notification-load-more" [disabled]="apps.notificationLoading()" (click)="apps.loadMoreNotifications()">{{apps.notificationLoading()?locale.t('topbar.notifications.loadingShort'):locale.t('topbar.notifications.more')}}</button>
+            }@else if(apps.notificationLoading()){
+              <p class="notification-hint" role="status">{{locale.t('topbar.notifications.loading')}}</p>
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
+
+  <nav class="topbar-task-list" [attr.aria-label]="locale.t('topbar.openWindows')">
+    @for(window of tasks();track window.id){
+      <button type="button" class="topbar-task" [class.is-active]="window.active" [class.is-minimized]="window.minimized" [class.is-launching]="window.launching" [attr.aria-busy]="window.launching" [title]="window.launching ? locale.t('topbar.windowStarting',{title:window.title}) : window.title" (click)="activateTask(window.id)">
+        <nelvi-icon [name]="window.icon||'window'" variant="app" size="md"></nelvi-icon><span>{{window.title}}</span>
+      </button>
+    } @empty {
+      <span class="topbar-task-empty" aria-hidden="true"></span>
+    }
+  </nav>
+
+  <div class="topbar-system-area">
+    <button type="button" class="topbar-icon-button" [disabled]="!fullscreenSupported()" [class.is-active]="fullscreen()" [attr.aria-pressed]="fullscreen()" [attr.aria-label]="fullscreen() ? locale.t('topbar.fullscreenExit') : locale.t('topbar.fullscreen')" (click)="toggleFullscreen()" [title]="fullscreen() ? locale.t('topbar.fullscreenExit') : locale.t('topbar.fullscreen')"><nelvi-icon [name]="fullscreen() ? 'compress' : 'expand'"></nelvi-icon></button>
+    <button type="button" class="topbar-icon-button" [attr.aria-label]="theme.resolved() === 'dark' ? locale.t('topbar.lightTheme') : locale.t('topbar.darkTheme')" (click)="toggleTheme()" [title]="theme.resolved() === 'dark' ? locale.t('topbar.lightTheme') : locale.t('topbar.darkTheme')"><nelvi-icon [name]="theme.resolved() === 'dark' ? 'sun' : 'moon'"></nelvi-icon></button>
+  </div>
+</div></header>

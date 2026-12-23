@@ -1,0 +1,38 @@
+name: Frontend Docker Build Contract
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  frontend-production:
+    name: Docker frontend production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify frontend source boundary and compile production Angular
+        run: docker build --progress=plain -f docker/frontend/Dockerfile -t nelvi-frontend:contract .
+      - name: Compile Compose Angular image and run compiled-asset security gates
+        run: docker build --progress=plain --target angular -f docker/compose/Dockerfile -t nelvi-compose-angular:contract .
+      - name: Verify Workspace security headers on built frontend image
+        run: |
+          set -euo pipefail
+          container=$(docker run -d -p 127.0.0.1:18080:8080 nelvi-frontend:contract)
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          docker exec "$container" nginx -t
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl --fail --silent -o /dev/null http://127.0.0.1:18080/; then break; fi
+            sleep 1
+          done
+          curl --fail --silent -D /tmp/nelvi-document-headers -o /dev/null http://127.0.0.1:18080/
+          curl --fail --silent -D /tmp/nelvi-main-headers -o /dev/null http://127.0.0.1:18080/main.js
+          grep -qi "script-src 'self' 'wasm-unsafe-eval'" /tmp/nelvi-document-headers
+          if grep -qi "wasm-unsafe-eval" /tmp/nelvi-main-headers; then
+            echo 'Only the document may compile WebAssembly' >&2
+            exit 1
+          fi
+          if grep -qi "'unsafe-eval'" /tmp/nelvi-document-headers /tmp/nelvi-main-headers; then
+            echo 'Workspace document accidentally allows unsafe-eval' >&2
+            exit 1
+          fi

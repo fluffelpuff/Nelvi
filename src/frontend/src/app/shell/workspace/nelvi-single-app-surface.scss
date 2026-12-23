@@ -1,0 +1,12 @@
+/* RC11.10: presentation-specific styles; does not mutate native desktop geometry. */
+/* Nelvi 1.0.0: Desktop layout remains unchanged; Single App is a separate shell. */
+/* Independent Single App workspace surface; its child app host is shared
+   with Desktop solely to preserve app instance and recovery state on a switch. */
+.nelvi-single-surface {position:absolute;inset:var(--nelvi-topbar-height) 0 0;isolation:isolate;overflow:hidden;background:var(--nelvi-surface-content);}
+.nelvi-single-surface .app-window:not([data-single-assigned="true"]) {display:none!important;}
+.nelvi-single-surface .app-window[data-single-assigned="true"]:not(.is-active) {display:none!important;}
+.nelvi-single-surface .app-window[data-single-assigned="true"].is-active:not(.is-minimized) {inset:0!important;width:100%!important;height:100%!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;transition:none!important;}
+.nelvi-single-surface .window-titlebar,.nelvi-single-surface .window-controls,.nelvi-single-surface .window-resize-zone {display:none!important;}
+.nelvi-single-surface .window-content {flex:1;}
+.nelvi-single-unavailable {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:25px;text-align:center;color:var(--nelvi-text);background:var(--nelvi-surface-content);}
+.nelvi-single-unavailable strong {font-size:17px;}.nelvi-single-unavailable p {max-width:420px;color:var(--nelvi-text-secondary);font-size:13px;}

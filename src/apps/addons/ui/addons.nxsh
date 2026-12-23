@@ -1,0 +1,302 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+struct NarRow {
+	string key;
+	string name;
+	string addonId;
+	string runtime;
+	string protocol;
+	string subscriptions;
+	string workers;
+	string supported;
+}
+
+struct LegacyRow {
+	string key;
+	string name;
+	string runtime;
+	string protocol;
+	string bundle;
+}
+
+struct RunRow {
+	string id;
+	string time;
+	string addonId;
+	string commandId;
+	string outcome;
+	string duration;
+}
+
+/** Installed addons, their runtime and the executed actions. **/
+component Main() {
+	state bool ready = false;
+	state bool busy = false;
+	state string tab = "overview";
+	state string invocations = "";
+	state string failures = "";
+	state string legacyActive = "";
+	state string auditRecords = "";
+	state string legacyCompleted = "";
+	state string legacyFailed = "";
+	state NarRow[] narRows = NarRow[]{};
+	state LegacyRow[] legacyRows = LegacyRow[]{};
+	state RunRow[] runs = RunRow[]{};
+	state string tabItems = "";
+	state string titleText = "";
+	state string descriptionText = "";
+	state string refreshText = "";
+	state string refreshCommandText = "";
+	state string categoryText = "";
+	state string overviewText = "";
+	state string narText = "";
+	state string legacyText = "";
+	state string auditText = "";
+	state string runtimeTitleText = "";
+	state string runtimeTextText = "";
+	state string invocationsText = "";
+	state string failuresText = "";
+	state string legacyActiveText = "";
+	state string auditRecordsText = "";
+	state string installedTitleText = "";
+	state string installedTextText = "";
+	state string noNarTitleText = "";
+	state string noNarTextText = "";
+	state string idText = "";
+	state string runtimeText = "";
+	state string protocolText = "";
+	state string eventsText = "";
+	state string workersText = "";
+	state string supportedText = "";
+	state string yesText = "";
+	state string noText = "";
+	state string legacyTitleText = "";
+	state string legacyTextText = "";
+	state string activeText = "";
+	state string completedText = "";
+	state string failedText = "";
+	state string legacyListText = "";
+	state string noLegacyTitleText = "";
+	state string noLegacyTextText = "";
+	state string bundleText = "";
+	state string runsTitleText = "";
+	state string runsTextText = "";
+	state string noRunsTitleText = "";
+	state string noRunsTextText = "";
+	state string addonText = "";
+	state string commandText = "";
+	state string outcomeText = "";
+	state string durationText = "";
+
+	timer after 1 {
+		HostSubscription commandSub = subscribeHost(nelvi::CommandInvoked, onCommand);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, loadTexts);
+		await loadTexts();
+		ready = true;
+		await refresh();
+	}
+
+	/** All texts and the command label; runs again when the Shell changes its language. **/
+	async fn loadTexts() {
+		titleText = await nelvi::Translate("add.title", "");
+		descriptionText = await nelvi::Translate("add.description", "");
+		refreshText = await nelvi::Translate("add.refresh", "");
+		refreshCommandText = await nelvi::Translate("add.refreshCommand", "");
+		categoryText = await nelvi::Translate("add.category", "");
+		overviewText = await nelvi::Translate("add.overview", "");
+		narText = await nelvi::Translate("add.nar", "");
+		legacyText = await nelvi::Translate("add.legacy", "");
+		auditText = await nelvi::Translate("add.audit", "");
+		runtimeTitleText = await nelvi::Translate("add.runtimeTitle", "");
+		runtimeTextText = await nelvi::Translate("add.runtimeText", "");
+		invocationsText = await nelvi::Translate("add.invocations", "");
+		failuresText = await nelvi::Translate("add.failures", "");
+		legacyActiveText = await nelvi::Translate("add.legacyActive", "");
+		auditRecordsText = await nelvi::Translate("add.auditRecords", "");
+		installedTitleText = await nelvi::Translate("add.installedTitle", "");
+		installedTextText = await nelvi::Translate("add.installedText", "");
+		noNarTitleText = await nelvi::Translate("add.noNarTitle", "");
+		noNarTextText = await nelvi::Translate("add.noNarText", "");
+		idText = await nelvi::Translate("add.id", "");
+		runtimeText = await nelvi::Translate("add.runtime", "");
+		protocolText = await nelvi::Translate("add.protocol", "");
+		eventsText = await nelvi::Translate("add.events", "");
+		workersText = await nelvi::Translate("add.workers", "");
+		supportedText = await nelvi::Translate("add.supported", "");
+		yesText = await nelvi::Translate("add.yes", "");
+		noText = await nelvi::Translate("add.no", "");
+		legacyTitleText = await nelvi::Translate("add.legacyTitle", "");
+		legacyTextText = await nelvi::Translate("add.legacyText", "");
+		activeText = await nelvi::Translate("add.active", "");
+		completedText = await nelvi::Translate("add.completed", "");
+		failedText = await nelvi::Translate("add.failed", "");
+		legacyListText = await nelvi::Translate("add.legacyList", "");
+		noLegacyTitleText = await nelvi::Translate("add.noLegacyTitle", "");
+		noLegacyTextText = await nelvi::Translate("add.noLegacyText", "");
+		bundleText = await nelvi::Translate("add.bundle", "");
+		runsTitleText = await nelvi::Translate("add.runsTitle", "");
+		runsTextText = await nelvi::Translate("add.runsText", "");
+		noRunsTitleText = await nelvi::Translate("add.noRunsTitle", "");
+		noRunsTextText = await nelvi::Translate("add.noRunsText", "");
+		addonText = await nelvi::Translate("add.addon", "");
+		commandText = await nelvi::Translate("add.command", "");
+		outcomeText = await nelvi::Translate("add.outcome", "");
+		durationText = await nelvi::Translate("add.duration", "");
+		tabItems = strings::Join(string[]{strings::Join(string[]{"overview", overviewText, "info"}, "|"), strings::Join(string[]{"nar", narText, "addons"}, "|"), strings::Join(string[]{"legacy", legacyText, "boxes"}, "|"), strings::Join(string[]{"audit", auditText, "recent"}, "|")}, "\n");
+		await nelvi::SetCommand("addons.refresh", refreshCommandText, "", "refresh", categoryText, "Ctrl+R", true);
+	}
+
+	async fn onCommand(string id) {
+		if id == "addons.refresh" {
+			await refresh();
+		}
+	}
+
+	async fn refresh() {
+		busy = true;
+		await loadLegacy();
+		await loadPackages();
+		await loadRuns();
+		busy = false;
+	}
+
+	async fn loadLegacy() {
+		AddonStatusResult status, error problem = await nelvi::TryAddonStatus();
+		if problem != nil {
+			await nelvi::Notify(errorMessage(problem), "danger");
+			return;
+		}
+		legacyActive = convert::IntToString(status.runtime.active);
+		legacyCompleted = convert::IntToString(status.runtime.completed);
+		legacyFailed = convert::IntToString(status.runtime.failed);
+		auditRecords = convert::IntToString(status.auditRecords);
+		LegacyRow[] next = LegacyRow[]{};
+		for int i = range status.addons {
+			RegisteredAddon item = status.addons[i];
+			next = append(next, LegacyRow{key: convert::IntToString(i), name: item.definition.name, runtime: item.definition.runtime, protocol: item.definition.protocol, bundle: item.source.id});
+		}
+		legacyRows = next;
+	}
+
+	async fn loadPackages() {
+		ListPackageAddonsResult found, error problem = await nelvi::TryListPackageAddons();
+		if problem != nil {
+			await nelvi::Notify(errorMessage(problem), "danger");
+			return;
+		}
+		invocations = convert::IntToString(found.runtime.invocations);
+		failures = convert::IntToString(found.runtime.failures);
+		NarRow[] next = NarRow[]{};
+		for int i = range found.runtime.definitions {
+			Definition item = found.runtime.definitions[i];
+			string supported = noText;
+			if item.supported {
+				supported = yesText;
+			}
+			next = append(next, NarRow{key: convert::IntToString(i), name: item.name, addonId: item.addonId, runtime: item.runtime, protocol: item.protocol, subscriptions: convert::IntToString(item.subscriptions), workers: convert::IntToString(item.workers), supported: supported});
+		}
+		narRows = next;
+	}
+
+	/** The audit log needs its own permission; without it the list stays empty. **/
+	async fn loadRuns() {
+		ListAddonAuditResult log, error problem = await nelvi::TryListAddonAudit(100);
+		if problem != nil {
+			runs = RunRow[]{};
+			return;
+		}
+		RunRow[] next = RunRow[]{};
+		for int i = range log.items {
+			AddonAuditEntry item = log.items[i];
+			string time = await nelvi::FormatDateTime(item.time);
+			next = append(next, RunRow{id: item.id, time: time, addonId: item.addonId, commandId: item.commandId, outcome: item.outcome, duration: convert::IntToString(item.durationMs)});
+		}
+		runs = next;
+	}
+
+	fn selectTab(string next) {
+		tab = next;
+	}
+
+	viewnml {
+		<page layout="" chrome="" title={titleText} description={descriptionText} icon="addons">
+			<if when={ready}>
+				<toolbar align="end" variant="">
+					<button label={refreshText} icon="refresh" tone="default" presentation="normal" active={false} disabled={false} busy={busy} on:click={refresh} />
+				</toolbar>
+				<tabs items={tabItems} selected={tab} layout="bar" on:change={selectTab} />
+				<if when={tab == "overview"}>
+					<section title={runtimeTitleText} description={runtimeTextText} icon="cpu" variant="">
+						<stack direction="row" gap="10" variant="">
+							<status label={invocationsText} value={invocations} tone="default" />
+							<status label={failuresText} value={failures} tone="default" />
+							<status label={legacyActiveText} value={legacyActive} tone="default" />
+							<status label={auditRecordsText} value={auditRecords} tone="default" />
+						</stack>
+					</section>
+				</if>
+				<if when={tab == "nar"}>
+					<section title={installedTitleText} description={installedTextText} icon="addons" variant="">
+						<if when={len(narRows) == 0}>
+							<empty title={noNarTitleText} description={noNarTextText} icon="addons" />
+						</if>
+						<list variant="records">
+							<for each={narRows} as="row" key={row.key}>
+								<record primary={row.name} icon="file">
+									<property label={idText} value={row.addonId} tone="default" />
+									<property label={runtimeText} value={row.runtime} tone="default" />
+									<property label={protocolText} value={row.protocol} tone="default" />
+									<property label={eventsText} value={row.subscriptions} tone="default" />
+									<property label={workersText} value={row.workers} tone="default" />
+									<property label={supportedText} value={row.supported} tone="default" />
+								</record>
+							</for>
+						</list>
+					</section>
+				</if>
+				<if when={tab == "legacy"}>
+					<section title={legacyTitleText} description={legacyTextText} icon="boxes" variant="">
+						<stack direction="row" gap="10" variant="">
+							<status label={activeText} value={legacyActive} tone="default" />
+							<status label={completedText} value={legacyCompleted} tone="default" />
+							<status label={failedText} value={legacyFailed} tone="default" />
+						</stack>
+					</section>
+					<section title={legacyListText} description="" icon="" variant="">
+						<if when={len(legacyRows) == 0}>
+							<empty title={noLegacyTitleText} description={noLegacyTextText} icon="check" />
+						</if>
+						<list variant="records">
+							<for each={legacyRows} as="row" key={row.key}>
+								<record primary={row.name} icon="file">
+									<property label={runtimeText} value={row.runtime} tone="default" />
+									<property label={protocolText} value={row.protocol} tone="default" />
+									<property label={bundleText} value={row.bundle} tone="default" />
+								</record>
+							</for>
+						</list>
+					</section>
+				</if>
+				<if when={tab == "audit"}>
+					<section title={runsTitleText} description={runsTextText} icon="" variant="">
+						<if when={len(runs) == 0}>
+							<empty title={noRunsTitleText} description={noRunsTextText} icon="recent" />
+						</if>
+						<list variant="records">
+							<for each={runs} as="run" key={run.id}>
+								<record primary={run.time} icon="file">
+									<property label={addonText} value={run.addonId} tone="default" />
+									<property label={commandText} value={run.commandId} tone="default" />
+									<property label={outcomeText} value={run.outcome} tone="default" />
+									<property label={durationText} value={run.duration} tone="default" />
+								</record>
+							</for>
+						</list>
+					</section>
+				</if>
+			</if>
+		</page>
+	}
+}

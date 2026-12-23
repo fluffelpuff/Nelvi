@@ -1,0 +1,86 @@
+# Stable managed release runtime overlay for the sole DinD deployment path.
+# All regular Nelvi binaries follow the same immutable release pointer.
+# Use docker compose --no-build (base graph declares compiler builds).
+services:
+  nelvi-core:
+    image: nelvi-core-host-runtime:bookworm-v2
+    volumes:
+      - ${NELVI_ENGINE_SHARED_RELEASES_DIR:?shared engine releases path required}:/nelvi/releases:ro
+      - ${NELVI_ENGINE_INSTANCE_DIR:?host instance path required}/runtime:/nelvi/instance/runtime:ro
+      - ${NELVI_ENGINE_INSTANCE_DIR:?host instance path required}/artifacts/distributions/active:/app/distribution:ro
+      # The canonical NAR store, including NAPP packages, is private to this instance.
+      # Never bind another instance's store or shadow it with a shared Docker volume.
+      - ${NELVI_ENGINE_INSTANCE_DIR:?host instance path required}/artifacts/nar-store:/data/nar-store:rw
+      # Read-only per-instance staging; files never activate without admin approval.
+      - ${NELVI_ENGINE_INSTANCE_DIR:?host instance path required}/inbox/apps:/app/inbox/apps:ro
+    environment:
+      NELVI_NAR_INBOX_DIR: /app/inbox/apps
+  nelvi-frontend:
+    image: ${NELVI_FRONTEND_RUNTIME_IMAGE:-nelvi-frontend-host-runtime:nginx-1.27-v3}
+    # Compose merges ports by (ip,target,published,protocol). For Basic and
+    # existing admin-only deployments this repeats the primary binding; only
+    # an explicitly configured consumer mapping adds an inner publication.
+    ports:
+      - "${NELVI_FRONTEND_CONSUMER_MAPPING:-${NELVI_FRONTEND_BIND:-127.0.0.1}:${NELVI_HTTP_PORT:-8080}:${NELVI_FRONTEND_WORKSPACE_PORT:-8080}}"
+    volumes:
+      - ${NELVI_ENGINE_SHARED_RELEASES_DIR:?shared engine releases path required}:/nelvi/releases:ro
+      - ${NELVI_ENGINE_INSTANCE_DIR:?host instance path required}/runtime:/nelvi/instance/runtime:ro
+  nelvi-service-controller:
+    image: nelvi-service-controller-runtime:docker28-v1
+    volumes:
+      - ${NELVI_ENGINE_SHARED_RELEASES_DIR:?shared engine releases path required}:/nelvi/releases:ro
+      - ${NELVI_ENGINE_INSTANCE_DIR:?host instance path required}/runtime:/nelvi/instance/runtime:ro
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/nelvi-controller-start", "healthcheck"]
+  nelvi-file-service:
+    image: nelvi-managed-service-runtime:bookworm-v2
+    command: ["nelvi-file-service"]
+    user: "65532:65532"
+    volumes:
+      - ${NELVI_ENGINE_SHARED_RELEASES_DIR:?shared engine releases path required}:/nelvi/releases:ro
+      - ${NELVI_ENGINE_INSTANCE_DIR:?host instance path required}/runtime:/nelvi/instance/runtime:ro
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/nelvi-service-start", "nelvi-file-service", "healthcheck"]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+      start_period: 10s
+  nelvi-compose:
+    image: nelvi-managed-service-runtime:bookworm-v2
+    command: ["nelvi-compose"]
+    user: "65532:65532"
+    volumes:
+      - ${NELVI_ENGINE_SHARED_RELEASES_DIR:?shared engine releases path required}:/nelvi/releases:ro
+      - ${NELVI_ENGINE_INSTANCE_DIR:?host instance path required}/runtime:/nelvi/instance/runtime:ro
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/nelvi-service-start", "nelvi-compose", "healthcheck"]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+      start_period: 10s
+  nelvi-metrics-agent:
+    image: nelvi-managed-service-runtime:bookworm-v2
+    command: ["nelvi-metrics-agent"]
+    user: "0:0"
+    volumes:
+      - ${NELVI_ENGINE_SHARED_RELEASES_DIR:?shared engine releases path required}:/nelvi/releases:ro
+      - ${NELVI_ENGINE_INSTANCE_DIR:?host instance path required}/runtime:/nelvi/instance/runtime:ro
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/nelvi-service-start", "nelvi-metrics-agent", "healthcheck"]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+      start_period: 10s
+  nelvi-docker-read-proxy:
+    image: nelvi-managed-service-runtime:bookworm-v2
+    command: ["nelvi-docker-read-proxy"]
+    user: "0:0"
+    volumes:
+      - ${NELVI_ENGINE_SHARED_RELEASES_DIR:?shared engine releases path required}:/nelvi/releases:ro
+      - ${NELVI_ENGINE_INSTANCE_DIR:?host instance path required}/runtime:/nelvi/instance/runtime:ro
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/nelvi-service-start", "nelvi-docker-read-proxy", "healthcheck"]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+      start_period: 10s

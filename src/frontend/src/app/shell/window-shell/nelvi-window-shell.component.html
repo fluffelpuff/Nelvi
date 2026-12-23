@@ -1,0 +1,28 @@
+@if (!modes.launcher()) {
+<header class="window-titlebar" data-nelvi-window-drag-handle="true" [class.is-integrated-sidebar]="integratedSidebarChrome()" [class.is-window-frame]="windowFrameChrome()" [class.is-unified-window]="unifiedChrome()" [class.is-seamless-window]="seamlessChrome()" [style.--nelvi-integrated-sidebar-width]="integratedSidebarWidth()" (pointerdown)="drag($event)" (dblclick)="canMaximize() && manager.toggleMaximize(windowId)">
+  <div class="window-controls" (pointerdown)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()" [attr.aria-label]="locale.t('common.windowControls')">
+    <button type="button" class="window-control is-close" [title]="locale.t('common.close')" [attr.aria-label]="locale.t('common.close')" (click)="close.emit(); $event.stopPropagation()"><svg class="window-control-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5" /></svg></button>
+    @if (controls !== 'close-only') {<button type="button" class="window-control is-minimize" [title]="locale.t('common.minimize')" [attr.aria-label]="locale.t('common.minimize')" (click)="manager.minimize(windowId); $event.stopPropagation()"><svg class="window-control-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" /></svg></button>
+    <button type="button" class="window-control is-maximize" [disabled]="!canMaximize()" [title]="locale.t('common.maximize')" [attr.aria-label]="locale.t('common.maximize')" (click)="manager.toggleMaximize(windowId); $event.stopPropagation()"><svg class="window-control-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y="4.25" width="7.5" height="7.5" rx="0.6" /></svg></button>}
+  </div>
+  <div class="window-heading">
+    <span class="window-icon"><nelvi-icon [name]="icon" variant="app" size="sm"></nelvi-icon></span>
+    <span class="window-heading-copy"><strong>{{ title }}</strong>@if (subtitle) {<small>{{ subtitle }}</small>}</span>
+  </div>
+  <span class="window-titlebar-balance" aria-hidden="true"></span>
+</header>
+}
+
+@if (ui.ribbon(windowId)) {<nelvi-ribbon [windowId]="windowId"></nelvi-ribbon>}
+<div class="window-body window-content" [class.has-sidebar-status]="!modes.launcher() && statusSidebarVisible() && !!effectiveStatus()" (contextmenu)="openContextMenu($event)"><ng-content></ng-content></div>
+@if (effectiveStatus() && !modes.launcher()) {<footer class="window-statusbar tone-{{effectiveTone()}}" [class.is-content-only]="statusSidebarVisible()" [style.--nelvi-statusbar-sidebar-width]="statusSidebarWidth()">{{ effectiveStatus() }}</footer>}
+@if (!modes.launcher() && (canResizeWidth() || canResizeHeight())) {
+  @if (canResizeHeight()) {<span class="window-resize-zone edge-n" aria-hidden="true" (pointerdown)="resize($event, 'n')"></span>}
+  @if (canResizeWidth() && canResizeHeight()) {<span class="window-resize-zone edge-ne" aria-hidden="true" (pointerdown)="resize($event, 'ne')"></span>}
+  @if (canResizeWidth()) {<span class="window-resize-zone edge-e" aria-hidden="true" (pointerdown)="resize($event, 'e')"></span>}
+  @if (canResizeWidth() && canResizeHeight()) {<span class="window-resize-zone edge-se" aria-hidden="true" (pointerdown)="resize($event, 'se')"></span>}
+  @if (canResizeHeight()) {<span class="window-resize-zone edge-s" aria-hidden="true" (pointerdown)="resize($event, 's')"></span>}
+  @if (canResizeWidth() && canResizeHeight()) {<span class="window-resize-zone edge-sw" aria-hidden="true" (pointerdown)="resize($event, 'sw')"></span>}
+  @if (canResizeWidth()) {<span class="window-resize-zone edge-w" aria-hidden="true" (pointerdown)="resize($event, 'w')"></span>}
+  @if (canResizeWidth() && canResizeHeight()) {<span class="window-resize-zone edge-nw" aria-hidden="true" (pointerdown)="resize($event, 'nw')"></span>}
+}

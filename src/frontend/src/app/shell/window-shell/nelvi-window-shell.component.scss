@@ -1,0 +1,153 @@
+:host { position:relative; isolation:isolate; display:flex; flex-direction:column; height:100%; min-height:0; container-type:inline-size; }
+
+.window-titlebar {
+  position:relative;
+  flex:0 0 48px;
+  display:flex;
+  align-items:center;
+  padding:0 14px;
+  border-bottom:1px solid color-mix(in srgb,var(--nelvi-border-strong) 58%,var(--nelvi-border-subtle));
+  background:var(--nelvi-surface-chrome);
+  user-select:none;
+  cursor:default;
+}
+
+.window-heading {
+  position:absolute;
+  z-index:2;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  max-width:min(54%,520px);
+  min-width:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  pointer-events:none;
+}
+.window-icon {
+  width:22px;
+  height:22px;
+  flex:0 0 22px;
+  display:grid;
+  place-items:center;
+  border-radius:6px;
+  background:color-mix(in srgb,var(--nelvi-accent) 9%,var(--nelvi-surface));
+  color:var(--nelvi-accent);
+  font-size:.75rem;
+  transition:opacity .12s ease,filter .12s ease;
+}
+.window-heading-copy { min-width:0; display:grid; text-align:center; line-height:1.05; }
+.window-heading-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.78rem; font-weight:650; letter-spacing:.005em; }
+.window-heading-copy small { margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--nelvi-text-secondary); font-size:.75rem; }
+.window-titlebar-balance { margin-left:auto; height:1px; }
+
+.window-content {
+  flex:1 1 auto;
+  min-width:0;
+  min-height:0;
+  display:flex;
+  overflow:hidden;
+  background:var(--nelvi-surface-content);
+}
+.window-statusbar { flex:0 0 28px; display:flex; align-items:center; padding:0 10px; border-top:1px solid color-mix(in srgb,var(--nelvi-border-strong) 46%,var(--nelvi-border-subtle)); background:var(--nelvi-surface-chrome); color:var(--nelvi-text-secondary); font-size:.75rem; }
+.window-statusbar.tone-error,.window-statusbar.tone-danger { color:var(--nelvi-danger-strong); }
+.window-statusbar.tone-success { color:var(--nelvi-success-strong); }
+
+/* Eight invisible resize zones reproduce desktop-window behavior on every edge/corner. */
+.window-resize-zone { position:absolute; z-index:100; display:block; pointer-events:auto; touch-action:none; }
+.window-resize-zone.edge-n { left:12px; right:12px; top:0; height:6px; cursor:ns-resize!important; }
+.window-resize-zone.edge-e { top:12px; right:0; bottom:12px; width:6px; cursor:ew-resize!important; }
+.window-resize-zone.edge-s { left:12px; right:12px; bottom:0; height:6px; cursor:ns-resize!important; }
+.window-resize-zone.edge-w { top:12px; left:0; bottom:12px; width:6px; cursor:ew-resize!important; }
+.window-resize-zone.edge-ne { top:0; right:0; width:14px; height:14px; cursor:nesw-resize!important; }
+.window-resize-zone.edge-se { right:0; bottom:0; width:14px; height:14px; cursor:nwse-resize!important; }
+.window-resize-zone.edge-sw { left:0; bottom:0; width:14px; height:14px; cursor:nesw-resize!important; }
+.window-resize-zone.edge-nw { top:0; left:0; width:14px; height:14px; cursor:nwse-resize!important; }
+
+/* Inactive windows keep their content readable but chrome recedes, as on desktop OSes. */
+:host-context(.app-window:not(.is-active)) .window-titlebar { background:color-mix(in srgb,var(--nelvi-surface-chrome) 88%,var(--nelvi-surface-raised)); }
+:host-context(.app-window:not(.is-active)) .window-heading-copy { color:var(--nelvi-text-secondary); }
+:host-context(.app-window:not(.is-active)) .window-icon { opacity:.62; filter:saturate(.55); }
+:host-context(.is-active) .window-titlebar { border-bottom-color:color-mix(in srgb,var(--nelvi-border-strong) 62%,var(--nelvi-border-subtle)); }
+
+/* RC7.23: maximized windows stay edge-to-edge but retain the normal rounded outer window corners. */
+:host-context(.maximized) .window-resize-zone { display:none; }
+
+@container (max-width: 420px) {
+  .window-titlebar { padding:0 10px; }
+  .window-heading { max-width:48%; gap:5px; }
+  .window-icon { width:19px; height:19px; flex-basis:19px; }
+  .window-heading-copy small { display:none; }
+}
+
+@container (max-width: 360px) {
+  .window-heading { max-width:44%; }
+  .window-icon { display:none; }
+}
+
+/* Integrated frame chrome for non-unified frame apps. */
+.window-titlebar.is-integrated-sidebar{
+  position:absolute;z-index:25;left:0;top:0;width:var(--nelvi-integrated-sidebar-width,248px);height:54px;min-height:54px;flex-basis:auto;
+  padding:0 14px;border-bottom:0;border-right:1px solid color-mix(in srgb,var(--nelvi-border-strong) 42%,var(--nelvi-border-subtle));background:var(--nelvi-surface-sidebar);backdrop-filter:blur(18px) saturate(1.08);
+}
+.window-titlebar.is-integrated-sidebar .window-heading,.window-titlebar.is-integrated-sidebar .window-titlebar-balance{display:none}
+.window-titlebar.is-integrated-sidebar~.window-content{height:100%;flex:1 1 auto;background:var(--nelvi-surface-content)}
+
+
+.window-titlebar.is-integrated-sidebar.is-window-frame{
+  width:var(--nelvi-integrated-sidebar-width,0px);height:54px;min-height:54px;
+  border:0;
+  background:var(--nelvi-window-frame-current,var(--nelvi-window-frame));backdrop-filter:none;
+}
+.window-titlebar.is-integrated-sidebar.is-window-frame~.window-body{
+  height:100%;flex:1 1 auto;background:var(--nelvi-window-frame-current,var(--nelvi-window-frame));
+}
+/* A statusbar on a sidebar window occupies only the content column.
+   Overlaying the body (rather than shortening it with an extra flex row) lets
+   the actual sidebar pane extend from the top to the bottom of the window. */
+.window-statusbar.is-content-only{
+  position:absolute;
+  z-index:3;
+  inset-inline-start:var(--nelvi-statusbar-sidebar-width,0px);
+  inset-inline-end:0;
+  bottom:0;
+  height:28px;
+  margin:0;
+  box-sizing:border-box;
+}
+:host:has(.window-titlebar.is-window-frame) .window-statusbar{
+  border:0;
+  background:var(--nelvi-window-frame-current,var(--nelvi-window-frame));
+}
+@container (max-width:560px){
+  .window-titlebar.is-integrated-sidebar.is-window-frame{width:100%}
+  /* The app collapses the sidebar at the same window-width breakpoint. */
+  .window-statusbar.is-content-only{inset-inline-start:0}
+}
+
+
+
+@container (max-width:560px) {
+  .window-titlebar.is-integrated-sidebar.is-window-frame:not(.is-unified-window) {
+    width:var(--nelvi-window-controls-safe-inline-start,108px);
+  }
+}
+
+/* RC11.10: touch-action must be set before the first touch, not after
+ * pointerdown changes the input profile. Scrolling remains inside window-content. */
+.window-titlebar[data-nelvi-window-drag-handle="true"] {
+  touch-action:none;
+  overscroll-behavior:contain;
+}
+
+/* RC12.6: Shared window-shell must not isolate the Desktop inset-card blur.
+   This is limited to frame applications with a genuine sidebar pane. */
+:host:has(.window-titlebar.is-window-frame.is-unified-window) {
+  isolation:auto;
+}
+
+/* Frame controls overlay the continuous sidebar. */
+:host:has(.nx-page.is-window-frame>.nx-split-view>.nx-pane:is(.role-sidebar,.variant-navigation)) .window-titlebar.is-window-frame.is-integrated-sidebar{background:transparent;border-right:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+

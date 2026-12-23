@@ -1,0 +1,7 @@
+# Stable trusted Docker CLI runtime. The controller executable is release-owned.
+FROM docker:28-cli
+LABEL org.nelvi.component="service-controller" org.nelvi.artifact-reference="v1"
+COPY docker/host-runtime/nelvi-controller-start.sh /usr/local/bin/nelvi-controller-start
+RUN chmod 0555 /usr/local/bin/nelvi-controller-start
+USER root
+ENTRYPOINT ["/usr/local/bin/nelvi-controller-start"]

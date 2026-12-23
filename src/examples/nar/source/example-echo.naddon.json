@@ -1,0 +1,85 @@
+{
+  "document": {
+    "Format": "nelvi.addon",
+    "FormatVersion": 1,
+    "ID": "com.example.echo.addon",
+    "Version": "1.0.0",
+    "Metadata": {
+      "Name": "Example Echo Addon",
+      "Description": "",
+      "Publisher": "",
+      "IconResource": ""
+    },
+    "Permissions": [
+      "nelvi.network.request",
+      "nelvi.notifications.create"
+    ],
+    "Resources": null,
+    "App": null,
+    "Service": null,
+    "Addon": {
+      "Runtime": "php",
+      "Entry": "addon.main",
+      "Protocol": "nelvi.naddon/1",
+      "MemoryMB": 128,
+      "TimeoutMs": 30000,
+      "Commands": [
+        {
+          "ID": "echo",
+          "Handler": "echo",
+          "Permission": ""
+        }
+      ],
+      "APIs": [
+        {
+          "ID": "info",
+          "Handler": "info",
+          "Permission": "nelvi.addons.read"
+        }
+      ],
+      "Subscriptions": [
+        {
+          "Event": "com.example.product.changed",
+          "Handler": "onProductChanged"
+        }
+      ],
+      "Workers": [
+        {
+          "id": "echo",
+          "runtime": "php",
+          "entry": "worker.echo",
+          "idempotent": true,
+          "timeoutMs": 10000,
+          "retry": {
+            "maxAttempts": 2,
+            "strategy": "fixed"
+          }
+        }
+      ],
+      "Schedules": [],
+      "WorkerSubscriptions": [
+        {
+          "event": "com.example.echo.run",
+          "workerId": "echo",
+          "scope": "organization"
+        }
+      ]
+    },
+    "Bundle": null,
+    "Signature": null
+  },
+  "resources": [
+    {
+      "ID": "addon.main",
+      "Type": "php",
+      "MediaType": "application/x-httpd-php",
+      "Text": "\u003c?php\n$req = json_decode(trim(fgets(STDIN)), true, 64, JSON_THROW_ON_ERROR);\nif (($req['protocol'] ?? '') !== 'nelvi.naddon/1' || ($req['type'] ?? '') !== 'invoke') { exit(2); }\n$handler = $req['handler'] ?? '';\nif ($handler === 'echo') {\n  echo json_encode(['protocol'=\u003e'nelvi.naddon/1','type'=\u003e'result','result'=\u003e['echo'=\u003e$req['input'] ?? null,'kind'=\u003e$req['kind'] ?? null]], JSON_THROW_ON_ERROR), \"\\n\";\n  exit(0);\n}\nif ($handler === 'info') {\n  echo json_encode(['protocol'=\u003e'nelvi.naddon/1','type'=\u003e'result','result'=\u003e['addon'=\u003e'com.example.echo.addon','version'=\u003e'1.0.0']], JSON_THROW_ON_ERROR), \"\\n\";\n  exit(0);\n}\nif ($handler === 'onProductChanged') {\n  echo json_encode(['protocol'=\u003e'nelvi.naddon/1','type'=\u003e'host.call','id'=\u003e'save','method'=\u003e'data.set','params'=\u003e['key'=\u003e'last-event','value'=\u003e$req['event'] ?? null]], JSON_THROW_ON_ERROR), \"\\n\";\n  $host = json_decode(trim(fgets(STDIN)), true, 64, JSON_THROW_ON_ERROR);\n  echo json_encode(['protocol'=\u003e'nelvi.naddon/1','type'=\u003e'result','result'=\u003e['handled'=\u003etrue,'host'=\u003e$host['result'] ?? null]], JSON_THROW_ON_ERROR), \"\\n\";\n  exit(0);\n}\necho json_encode(['protocol'=\u003e'nelvi.naddon/1','type'=\u003e'result','error'=\u003e['code'=\u003e'HANDLER_NOT_FOUND','message'=\u003e'unknown handler']], JSON_THROW_ON_ERROR), \"\\n\";\n"
+    },
+    {
+      "ID": "worker.echo",
+      "Type": "php",
+      "MediaType": "application/x-httpd-php",
+      "Text": "\u003c?php\n$job = json_decode(trim(fgets(STDIN)), true, 64, JSON_THROW_ON_ERROR);\necho json_encode(['protocol'=\u003e'nelvi.worker/1','type'=\u003e'progress','progress'=\u003e['percent'=\u003e50,'phase'=\u003e'echo','message'=\u003e'Echo worker running']], JSON_THROW_ON_ERROR), \"\\n\";\necho json_encode(['protocol'=\u003e'nelvi.worker/1','type'=\u003e'result','result'=\u003e['echo'=\u003e$job['input'] ?? null]], JSON_THROW_ON_ERROR), \"\\n\";\n"
+    }
+  ]
+}

@@ -1,0 +1,938 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Organization lifecycle, direct memberships, organization groups and app access. **/
+
+struct OrgRow {
+	string id;
+	string name;
+	string meta;
+	string badge;
+	string search;
+}
+
+struct MemberRow {
+	string id;
+	string name;
+	string username;
+	string role;
+	string meta;
+	string badge;
+	string[] groupIds;
+}
+
+struct TeamRow {
+	string id;
+	string name;
+	string description;
+	string badge;
+	bool system;
+	string[] permissions;
+	string[] memberGroupIds;
+}
+
+struct OrgAppRow {
+	string installationId;
+	string name;
+	string version;
+	string meta;
+	string badge;
+	bool selected;
+	string[] userIds;
+	string[] groupIds;
+}
+
+async fn organizationTexts() map[string, string] {
+	return await adminLabels(string[]{"Organisation", "Organisationen", "Organisationsübersicht", "Hierarchie, direkte Benutzerzuordnungen und organisationsbezogene Gruppen verwalten.", "Organisationsbaum", "Keine Organisationen", "Mitglieder und Berechtigungsgruppen dieser Organisation.", "Übersicht", "Benutzer", "Gruppen", "Apps", "Bearbeiten …", "Benutzer zuordnen …", "Gruppe hinzufügen …", "App zuordnen …", "Organisation verschieben …", "Freigaben bearbeiten …", "Organisation hinzufügen", "Übergeordnete Organisation", "Pfad", "Organisations-ID", "Unterorganisationen", "Direkt zugeordnete Benutzer", "Status", "Archivieren", "Wiederherstellen", "Endgültig löschen", "Organisation wirklich archivieren? Direkte Benutzer und Unterorganisationen müssen vorher verschoben sein.", "Archivierte Organisation endgültig löschen? Dies funktioniert nur, wenn keine Ressourcen mehr zugeordnet sind.", "Direkte Benutzerzuordnung", "Keine Einträge", "Apps & Freigaben", "Keine App-Installationen zugeordnet", "Ordne eine vorhandene Installation zu, um ihren Zugriff zu verwalten.", "Direkte Organisation, Rolle und vererbte Zugriffsrechte dieses Benutzers.", "Organisationsrolle", "Mitglied", "Organisationsadministrator", "Organisationsgruppen", "Zuordnung speichern", "Tenant-sichere Berechtigungen verwalten.", "Name", "Beschreibung", "Berechtigungen", "Enthaltene Gruppen", "Gruppe speichern", "Gruppe löschen", "Organisationsgruppe wirklich löschen?", "Organisation erstellen", "Kurzname", "Optional. Stabile technische Kurzbezeichnung.", "Aktive Organisation verwenden", "Abbrechen", "Benutzer zuordnen", "Benutzer wird verschoben: Ein Benutzer kann nur einer Organisation direkt zugeordnet sein. Eine bestehende Zuordnung wird durch diese Aktion ersetzt; Zugriff auf Unterorganisationen bleibt über den Organisationsbaum möglich.", "Organisationsgruppe hinzufügen", "Gruppe erstellen", "Organisation bearbeiten", "Organisation speichern", "Organisation verschieben", "Neuer Parent", "Teilbaum verschieben", "App zuordnen", "Vorhandene Installation", "App-Freigaben bearbeiten", "Zugeordnete App", "Zugriff", "Alle Mitglieder", "Nur ausgewählte Benutzer und Gruppen", "Erlaubte Benutzer", "Erlaubte Gruppen", "Zugriff einschränken: Bei „Nur ausgewählte“ ohne ausgewählte Benutzer oder Gruppen kann niemand außer einem technischen Administrator die App öffnen. Die Core-Berechtigungen gelten weiterhin.", "App-Freigabe speichern", "Gespeichert."}, string[]{"users.orgRole.admin", "users.orgRole.member", "users.active", "users.archived", "users.system", "users.disabled", "users.rootOrganization", "users.organization", "users.organizationGroup", "users.member", "users.appAudience.all", "users.appAudience.selected"});
+}
+
+fn organizationBadge(map[string, string] t, bool enabled, bool system) string {
+	if !enabled {
+		return unwrap(t["users.archived"]);
+	}
+	if system {
+		return unwrap(t["users.system"]);
+	}
+	return unwrap(t["users.active"]);
+}
+
+/** The options of a select: an id per line and the matching names. **/
+struct Choices {
+	string ids;
+	string labels;
+}
+
+fn choicesOf(PickOption[] options) Choices {
+	return Choices{ids: pickIds(options), labels: pickLabels(options)};
+}
+
+fn checkedOptions(PickOption[] options, string[] ids) PickOption[] {
+	PickOption[] next = PickOption[]{};
+	for int i = range options {
+		bool checked = false;
+		for int j = range ids {
+			if ids[j] == options[i].id {
+				checked = true;
+			}
+		}
+		next = append(next, PickOption{id: options[i].id, label: options[i].label, checked: checked});
+	}
+	return next;
+}
+
+component MemberLine(string id, string primary, string secondary, string status, string icon) {
+	event choose(string id);
+	viewnml {
+		<listRow primary={primary} secondary={secondary} status={status} icon={icon} variant="grouped" clickable={true} on:click={press} />
+	}
+	fn press() {
+		emit choose(id);
+	}
+}
+
+component PlatformPage(AdminNav nav, string search) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state string problem = "";
+	state string screen = "list";
+	state string tab = "overview";
+	state string dialog = "";
+	state string confirm = "";
+	state string confirmMessage = "";
+	state string confirmLabel = "";
+	state string edition = "";
+	state bool canCreate = false;
+	state OrganizationHierarchyItemView[] tree = OrganizationHierarchyItemView[]{};
+	state OrgRow[] rows = OrgRow[]{};
+	state string orgId = "";
+	state string orgName = "";
+	state string slug = "";
+	state string parentName = "";
+	state string pathLabel = "";
+	state string crumbs = "";
+	state string descendants = "";
+	state string badge = "";
+	state bool canManage = false;
+	state bool canMove = false;
+	state bool canArchive = false;
+	state bool canRestore = false;
+	state bool canDelete = false;
+	state MemberRow[] members = MemberRow[]{};
+	state TeamRow[] teams = TeamRow[]{};
+	state OrgAppRow[] apps = OrgAppRow[]{};
+	state PickOption[] available = PickOption[]{};
+	state PickOption[] permissions = PickOption[]{};
+	state string memberCount = "0";
+	state string teamCount = "0";
+	state string memberId = "";
+	state string memberName = "";
+	state string memberUser = "";
+	state string role = "member";
+	state PickOption[] rolePicks = PickOption[]{};
+	state string teamId = "";
+	state string name = "";
+	state string description = "";
+	state PickOption[] permissionPicks = PickOption[]{};
+	state PickOption[] childPicks = PickOption[]{};
+	state PickOption[] userPicks = PickOption[]{};
+	state PickOption[] groupPicks = PickOption[]{};
+	state string newSlug = "";
+	state string choice = "";
+	state string choiceIds = "";
+	state string choiceLabels = "";
+	state string mode = "all";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Organisationen"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<if when={screen == "detail"}>
+							<stack direction="row" gap="0" variant="segmented">
+								<Segment label={unwrap(t["Übersicht"])} value="overview" current={tab} on:choose={pickTab} />
+								<Segment label={unwrap(t["Benutzer"])} value="users" current={tab} on:choose={pickTab} />
+								<Segment label={unwrap(t["Gruppen"])} value="groups" current={tab} on:choose={pickTab} />
+								<Segment label={unwrap(t["Apps"])} value="apps" current={tab} on:choose={pickTab} />
+							</stack>
+							<if when={tab == "overview" && canManage}>
+								<Btn label={unwrap(t["Bearbeiten …"])} icon="settings" tone="default" busy={false} disabled={false} on:click={openEdit} />
+							</if>
+							<if when={tab == "overview" && canMove}>
+								<Btn label={unwrap(t["Organisation verschieben …"])} icon="" tone="default" busy={false} disabled={false} on:click={openMove} />
+							</if>
+							<if when={tab == "users" && canManage}>
+								<Btn label={unwrap(t["Benutzer zuordnen …"])} icon="add" tone="default" busy={false} disabled={false} on:click={openAddMember} />
+							</if>
+							<if when={tab == "groups" && canManage}>
+								<Btn label={unwrap(t["Gruppe hinzufügen …"])} icon="add" tone="default" busy={false} disabled={false} on:click={openAddGroup} />
+							</if>
+							<if when={tab == "apps" && canManage}>
+								<Btn label={unwrap(t["App zuordnen …"])} icon="add" tone="default" busy={false} disabled={false} on:click={openAssign} />
+								<Btn label={unwrap(t["Freigaben bearbeiten …"])} icon="users" tone="default" busy={false} disabled={len(apps) == 0} on:click={openAccess} />
+							</if>
+						</if>
+						<if when={canCreate}>
+							<Btn label={unwrap(t["Organisation hinzufügen"])} icon="add" tone="default" busy={false} disabled={false} on:click={openCreate} />
+						</if>
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<if when={screen == "member" || screen == "group" || (screen == "detail" && edition != "basic")}>
+							<toolbar align="between" variant="">
+								<Btn label={unwrap(t["Organisationsübersicht"])} icon="chevronLeft" tone="default" busy={false} disabled={false} on:click={back} />
+							</toolbar>
+						</if>
+						<if when={screen == "list"}>
+							<text value={unwrap(t["Hierarchie, direkte Benutzerzuordnungen und organisationsbezogene Gruppen verwalten."])} tone="muted" />
+							<heading value={unwrap(t["Organisationsbaum"])} level={3} />
+							<list variant="grouped">
+								<for each={rows} as="r" key={r.id}>
+									<if when={strings::Contains(r.search, search)}>
+										<AdminRow id={r.id} primary={r.name} secondary={r.meta} status={r.badge} icon="building" on:choose={selectOrg} />
+									</if>
+								</for>
+							</list>
+							<if when={len(rows) == 0}>
+								<empty title={unwrap(t["Keine Organisationen"])} description="" icon="building" />
+							</if>
+						</if>
+						<if when={screen == "detail"}>
+							<text value={unwrap(t["Mitglieder und Berechtigungsgruppen dieser Organisation."])} tone="muted" />
+							<if when={tab == "overview"}>
+								<text value={crumbs} tone="muted" />
+								<heading value={orgName} level={1} />
+								<text value={slug} tone="muted" />
+								<propertyList variant="rows">
+									<property label={unwrap(t["Übergeordnete Organisation"])} value={parentName} tone="default" />
+									<property label={unwrap(t["Pfad"])} value={pathLabel} tone="default" />
+									<property label={unwrap(t["Organisations-ID"])} value={orgId} tone="default" />
+									<property label={unwrap(t["Unterorganisationen"])} value={descendants} tone="default" />
+								</propertyList>
+								<propertyList variant="rows">
+									<property label={unwrap(t["Direkt zugeordnete Benutzer"])} value={memberCount} tone="default" />
+									<property label={unwrap(t["Gruppen"])} value={teamCount} tone="default" />
+									<property label={unwrap(t["Status"])} value={badge} tone="default" />
+								</propertyList>
+								<toolbar align="end" variant="">
+									<if when={canArchive}>
+										<Btn label={unwrap(t["Archivieren"])} icon="" tone="default" busy={false} disabled={busy} on:click={askArchive} />
+									</if>
+									<if when={canRestore}>
+										<Btn label={unwrap(t["Wiederherstellen"])} icon="" tone="default" busy={false} disabled={busy} on:click={restore} />
+									</if>
+									<if when={canDelete}>
+										<Btn label={unwrap(t["Endgültig löschen"])} icon="" tone="danger" busy={false} disabled={busy} on:click={askDelete} />
+									</if>
+								</toolbar>
+							</if>
+							<if when={tab == "users"}>
+								<heading value={unwrap(t["Direkte Benutzerzuordnung"])} level={3} />
+								<list variant="grouped">
+									<for each={members} as="m" key={m.id}>
+										<MemberLine id={m.id} primary={m.name} secondary={m.meta} status={m.badge} icon="users" on:choose={selectMember} />
+									</for>
+								</list>
+								<if when={len(members) == 0}>
+									<empty title={unwrap(t["Keine Einträge"])} description="" icon="users" />
+								</if>
+							</if>
+							<if when={tab == "groups"}>
+								<heading value={unwrap(t["Gruppen"])} level={3} />
+								<list variant="grouped">
+									<for each={teams} as="g" key={g.id}>
+										<MemberLine id={g.id} primary={g.name} secondary={unwrap(t["users.organizationGroup"])} status={g.badge} icon="groups" on:choose={selectTeam} />
+									</for>
+								</list>
+								<if when={len(teams) == 0}>
+									<empty title={unwrap(t["Keine Einträge"])} description="" icon="groups" />
+								</if>
+							</if>
+							<if when={tab == "apps"}>
+								<heading value={unwrap(t["Apps & Freigaben"])} level={3} />
+								<list variant="grouped">
+									<for each={apps} as="a" key={a.installationId}>
+										<listRow primary={a.name} secondary={a.meta} status={a.badge} icon="app" variant="grouped" clickable={false} />
+									</for>
+								</list>
+								<if when={len(apps) == 0}>
+									<empty title={unwrap(t["Keine App-Installationen zugeordnet"])} description={unwrap(t["Ordne eine vorhandene Installation zu, um ihren Zugriff zu verwalten."])} icon="app" />
+								</if>
+							</if>
+						</if>
+						<if when={screen == "member"}>
+							<text value={unwrap(t["Direkte Organisation, Rolle und vererbte Zugriffsrechte dieses Benutzers."])} tone="muted" />
+							<section title={memberName} description={memberUser} icon="user" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<SelectInput label={unwrap(t["Organisationsrolle"])} value={role} options={"member\nadmin"} optionLabels={strings::Join(string[]{unwrap(t["Mitglied"]), unwrap(t["Organisationsadministrator"])}, "\n")} on:change={setRole} />
+									<MultiSelect label={unwrap(t["Organisationsgruppen"])} options={rolePicks} emptyText="" on:toggle={flipRole} />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["Zuordnung speichern"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveMember} />
+									</toolbar>
+								</stack>
+							</section>
+						</if>
+						<if when={screen == "group"}>
+							<text value={unwrap(t["Tenant-sichere Berechtigungen verwalten."])} tone="muted" />
+							<section title={name} description={description} icon="groups" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<TextInput label={unwrap(t["Name"])} value={name} placeholder="" kind="text" on:change={setName} />
+									<TextInput label={unwrap(t["Beschreibung"])} value={description} placeholder="" kind="text" on:change={setDescription} />
+									<MultiSelect label={unwrap(t["Berechtigungen"])} options={permissionPicks} emptyText="" on:toggle={flipPermission} />
+									<MultiSelect label={unwrap(t["Enthaltene Gruppen"])} options={childPicks} emptyText="" on:toggle={flipChild} />
+									<toolbar align="between" variant="">
+										<Btn label={unwrap(t["Gruppe löschen"])} icon="" tone="danger" busy={false} disabled={busy} on:click={askDeleteGroup} />
+										<Btn label={unwrap(t["Gruppe speichern"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveGroup} />
+									</toolbar>
+								</stack>
+							</section>
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Organisationen"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<ConfirmDialog open={confirm != ""} title={confirmLabel} message={confirmMessage} confirmLabel={confirmLabel} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={accept} on:cancel={cancelConfirm} />
+				<FormDialog open={dialog == "create"} title={unwrap(t["Organisation hinzufügen"])} submitLabel={unwrap(t["Organisation erstellen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={create} on:cancel={closeDialog}>
+					<TextInput label={unwrap(t["Name"])} value={name} placeholder="" kind="text" on:change={setName} />
+					<TextInput label={unwrap(t["Kurzname"])} value={newSlug} placeholder={unwrap(t["Optional. Stabile technische Kurzbezeichnung."])} kind="text" on:change={setSlug} />
+					<if when={dialog == "create"}>
+						<SelectInput label={unwrap(t["Übergeordnete Organisation"])} value={choice} options={choiceIds} optionLabels={choiceLabels} on:change={setChoice} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "add-member"} title={unwrap(t["Benutzer zuordnen"])} submitLabel={unwrap(t["Benutzer zuordnen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={addMember} on:cancel={closeDialog}>
+					<status label="" value={unwrap(t["Benutzer wird verschoben: Ein Benutzer kann nur einer Organisation direkt zugeordnet sein. Eine bestehende Zuordnung wird durch diese Aktion ersetzt; Zugriff auf Unterorganisationen bleibt über den Organisationsbaum möglich."])} tone="warning" />
+					<if when={dialog == "add-member"}>
+						<SelectInput label={unwrap(t["Benutzer"])} value={choice} options={choiceIds} optionLabels={choiceLabels} on:change={setChoice} />
+						<SelectInput label={unwrap(t["Organisationsrolle"])} value={role} options={"member\nadmin"} optionLabels={strings::Join(string[]{unwrap(t["Mitglied"]), unwrap(t["Organisationsadministrator"])}, "\n")} on:change={setRole} />
+						<MultiSelect label={unwrap(t["Gruppen"])} options={groupPicks} emptyText="" on:toggle={flipGroup} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "add-group"} title={unwrap(t["Organisationsgruppe hinzufügen"])} submitLabel={unwrap(t["Gruppe erstellen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={addGroup} on:cancel={closeDialog}>
+					<TextInput label={unwrap(t["Name"])} value={name} placeholder="" kind="text" on:change={setName} />
+					<TextInput label={unwrap(t["Beschreibung"])} value={description} placeholder="" kind="text" on:change={setDescription} />
+					<if when={dialog == "add-group"}>
+						<MultiSelect label={unwrap(t["Berechtigungen"])} options={permissionPicks} emptyText="" on:toggle={flipPermission} />
+						<MultiSelect label={unwrap(t["Enthaltene Gruppen"])} options={childPicks} emptyText="" on:toggle={flipChild} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "edit"} title={unwrap(t["Organisation bearbeiten"])} submitLabel={unwrap(t["Organisation speichern"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={saveOrg} on:cancel={closeDialog}>
+					<TextInput label={unwrap(t["Name"])} value={name} placeholder="" kind="text" on:change={setName} />
+				</FormDialog>
+				<FormDialog open={dialog == "move"} title={unwrap(t["Organisation verschieben"])} submitLabel={unwrap(t["Teilbaum verschieben"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={move} on:cancel={closeDialog}>
+					<if when={dialog == "move"}>
+						<SelectInput label={unwrap(t["Neuer Parent"])} value={choice} options={choiceIds} optionLabels={choiceLabels} on:change={setChoice} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "assign"} title={unwrap(t["App zuordnen"])} submitLabel={unwrap(t["App zuordnen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={assignApp} on:cancel={closeDialog}>
+					<if when={dialog == "assign"}>
+						<SelectInput label={unwrap(t["Vorhandene Installation"])} value={choice} options={choiceIds} optionLabels={choiceLabels} on:change={setChoice} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "access"} title={unwrap(t["App-Freigaben bearbeiten"])} submitLabel={unwrap(t["App-Freigabe speichern"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={saveAccess} on:cancel={closeDialog}>
+					<if when={dialog == "access"}>
+						<SelectInput label={unwrap(t["Zugeordnete App"])} value={choice} options={choiceIds} optionLabels={choiceLabels} on:change={setAccessApp} />
+						<SelectInput label={unwrap(t["Zugriff"])} value={mode} options={"all\nselected"} optionLabels={strings::Join(string[]{unwrap(t["Alle Mitglieder"]), unwrap(t["Nur ausgewählte Benutzer und Gruppen"])}, "\n")} on:change={setMode} />
+						<MultiSelect label={unwrap(t["Erlaubte Benutzer"])} options={userPicks} emptyText="" on:toggle={flipUser} />
+						<MultiSelect label={unwrap(t["Erlaubte Gruppen"])} options={groupPicks} emptyText="" on:toggle={flipGroup} />
+						<text value={unwrap(t["Zugriff einschränken: Bei „Nur ausgewählte“ ohne ausgewählte Benutzer oder Gruppen kann niemand außer einem technischen Administrator die App öffnen. Die Core-Berechtigungen gelten weiterhin."])} tone="muted" />
+					</if>
+				</FormDialog>
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn pickTab(string value) {
+		tab = value;
+	}
+
+	fn closeDialog() {
+		dialog = "";
+	}
+
+	fn setName(string value) {
+		name = value;
+	}
+
+	fn setDescription(string value) {
+		description = value;
+	}
+
+	fn setSlug(string value) {
+		newSlug = value;
+	}
+
+	fn setChoice(string value) {
+		choice = value;
+	}
+
+	fn setRole(string value) {
+		role = value;
+	}
+
+	fn setMode(string value) {
+		mode = value;
+	}
+
+	fn flipRole(string id, bool checked) {
+		rolePicks = pickToggle(rolePicks, id, checked);
+	}
+
+	fn flipPermission(string id, bool checked) {
+		permissionPicks = pickToggle(permissionPicks, id, checked);
+	}
+
+	fn flipChild(string id, bool checked) {
+		childPicks = pickToggle(childPicks, id, checked);
+	}
+
+	fn flipUser(string id, bool checked) {
+		userPicks = pickToggle(userPicks, id, checked);
+	}
+
+	fn flipGroup(string id, bool checked) {
+		groupPicks = pickToggle(groupPicks, id, checked);
+	}
+
+	/** Groups that may be members of a group: not the built-in ones and not the group itself. **/
+	fn childOptions(string except) PickOption[] {
+		PickOption[] options = PickOption[]{};
+		for int i = range teams {
+			if !teams[i].system && teams[i].id != except {
+				options = append(options, PickOption{id: teams[i].id, label: teams[i].name, checked: false});
+			}
+		}
+		return options;
+	}
+
+	fn teamOptions() PickOption[] {
+		PickOption[] options = PickOption[]{};
+		for int i = range teams {
+			options = append(options, PickOption{id: teams[i].id, label: teams[i].name, checked: false});
+		}
+		return options;
+	}
+
+	fn choose(PickOption[] options) {
+		Choices found = choicesOf(options);
+		choiceIds = found.ids;
+		choiceLabels = found.labels;
+		choice = "";
+		if len(options) > 0 {
+			choice = options[0].id;
+		}
+	}
+
+	fn open(string next) {
+		problem = "";
+		dialog = next;
+	}
+
+	fn openCreate() {
+		PickOption[] options = PickOption[]{PickOption{id: "", label: unwrap(t["Aktive Organisation verwenden"]), checked: false}};
+		for int i = range tree {
+			if tree[i].canManage {
+				options = append(options, PickOption{id: tree[i].id, label: tree[i].name, checked: false});
+			}
+		}
+		choose(options);
+		name = "";
+		newSlug = "";
+		open("create");
+	}
+
+	async fn openAddMember() {
+		PublicUserPage found, error failure = await nelvi::TryListUsers(ListUsersRequest{limit: 200, cursor: "", query: ""});
+		PickOption[] options = PickOption[]{};
+		if failure == nil {
+			PublicUser[] items = found.items;
+			for int i = range items {
+				string label = items[i].displayName;
+				if label == "" {
+					label = items[i].username;
+				}
+				options = append(options, PickOption{id: items[i].id, label: label, checked: false});
+			}
+		}
+		choose(options);
+		role = "member";
+		groupPicks = teamOptions();
+		open("add-member");
+	}
+
+	fn openAddGroup() {
+		name = "";
+		description = "";
+		permissionPicks = pickClear(permissions);
+		childPicks = childOptions("");
+		open("add-group");
+	}
+
+	fn openEdit() {
+		name = orgName;
+		open("edit");
+	}
+
+	/** Every active organization outside the moved subtree can become the parent. **/
+	fn openMove() {
+		PickOption[] options = PickOption[]{};
+		for int i = range tree {
+			bool inside = tree[i].id == orgId;
+			Organization[] path = tree[i].path;
+			for int j = range path {
+				if path[j].id == orgId {
+					inside = true;
+				}
+			}
+			if !inside && tree[i].enabled {
+				options = append(options, PickOption{id: tree[i].id, label: tree[i].pathLabel, checked: false});
+			}
+		}
+		choose(options);
+		open("move");
+	}
+
+	fn openAssign() {
+		choose(available);
+		open("assign");
+	}
+
+	fn openAccess() {
+		PickOption[] options = PickOption[]{};
+		for int i = range apps {
+			options = append(options, PickOption{id: apps[i].installationId, label: apps[i].name, checked: false});
+		}
+		choose(options);
+		setAccessApp(choice);
+		open("access");
+	}
+
+	/** Shows the stored access of the chosen app, so that saving does not drop it. **/
+	fn setAccessApp(string value) {
+		choice = value;
+		PickOption[] people = PickOption[]{};
+		for int i = range members {
+			people = append(people, PickOption{id: members[i].id, label: members[i].name, checked: false});
+		}
+		mode = "all";
+		userPicks = people;
+		groupPicks = teamOptions();
+		for int i = range apps {
+			if apps[i].installationId == value {
+				if apps[i].selected {
+					mode = "selected";
+				}
+				userPicks = checkedOptions(people, apps[i].userIds);
+				groupPicks = checkedOptions(teamOptions(), apps[i].groupIds);
+			}
+		}
+	}
+
+	fn selectMember(string id) {
+		for int i = range members {
+			if members[i].id == id {
+				memberId = id;
+				memberName = members[i].name;
+				memberUser = strings::Join(string[]{"@", members[i].username}, "");
+				role = members[i].role;
+				rolePicks = checkedOptions(teamOptions(), members[i].groupIds);
+				screen = "member";
+			}
+		}
+	}
+
+	fn selectTeam(string id) {
+		for int i = range teams {
+			if teams[i].id == id {
+				teamId = id;
+				name = teams[i].name;
+				description = teams[i].description;
+				permissionPicks = checkedOptions(permissions, teams[i].permissions);
+				childPicks = checkedOptions(childOptions(id), teams[i].memberGroupIds);
+				screen = "group";
+			}
+		}
+	}
+
+	async fn selectOrg(string id) {
+		await show(id);
+		tab = "overview";
+		screen = "detail";
+	}
+
+	async fn back() {
+		if screen == "member" || screen == "group" {
+			string next = "users";
+			if screen == "group" {
+				next = "groups";
+			}
+			await refresh();
+			screen = "detail";
+			tab = next;
+			return;
+		}
+		screen = "list";
+		orgId = "";
+		await refresh();
+	}
+
+	async fn show(string id) {
+		orgId = id;
+		for int i = range tree {
+			if tree[i].id == id {
+				OrganizationHierarchyItemView x = tree[i];
+				orgName = x.name;
+				slug = x.slug;
+				parentName = x.parentName;
+				if parentName == "" {
+					parentName = unwrap(t["users.rootOrganization"]);
+				}
+				pathLabel = x.pathLabel;
+				descendants = convert::IntToString(x.descendantCount);
+				badge = organizationBadge(t, x.enabled, x.system);
+				canManage = x.canManage;
+				canMove = x.canMove;
+				canArchive = x.canArchive;
+				canRestore = x.canRestore;
+				canDelete = x.canDelete;
+			}
+		}
+		OrganizationAssignmentListView assigned, error assignedProblem = await nelvi::TryListOrganizationAssignments(id);
+		MemberRow[] people = MemberRow[]{};
+		if assignedProblem == nil {
+			OrganizationAssignmentView[] items = assigned.items;
+			for int i = range items {
+				PublicUser user = items[i].user;
+				string label = user.displayName;
+				if label == "" {
+					label = user.username;
+				}
+				string roleLabel = unwrap(t["users.orgRole.member"]);
+				if items[i].assignment.role == "admin" {
+					roleLabel = unwrap(t["users.orgRole.admin"]);
+				}
+				string meta = user.username;
+				if meta == "" {
+					meta = unwrap(t["users.member"]);
+				}
+				people = append(people, MemberRow{id: user.id, name: label, username: user.username, role: items[i].assignment.role, meta: meta, badge: roleLabel, groupIds: items[i].assignment.groupIds});
+			}
+		}
+		members = people;
+		memberCount = convert::IntToString(len(people));
+		ListOrganizationGroupsResult found, error groupsProblem = await nelvi::TryListOrganizationGroups(id);
+		TeamRow[] next = TeamRow[]{};
+		if groupsProblem == nil {
+			Group[] items = found.items;
+			for int i = range items {
+				Group g = items[i];
+				string[] rights = g.permissions;
+				string count = await nelvi::Translate("users.permissions.count", strings::Join(string[]{"{\"count\":", convert::IntToString(len(rights)), "}"}, ""));
+				next = append(next, TeamRow{id: g.id, name: g.name, description: g.description, badge: count, system: g.system, permissions: rights, memberGroupIds: g.memberGroupIds});
+			}
+		}
+		teams = next;
+		teamCount = convert::IntToString(len(next));
+		PermissionOptionListView rights, error rightsProblem = await nelvi::TryListOrganizationPermissions(id);
+		PickOption[] options = PickOption[]{};
+		if rightsProblem == nil {
+			PermissionOptionView[] items = rights.items;
+			for int i = range items {
+				string label = items[i].label;
+				if label == "" {
+					label = items[i].id;
+				}
+				options = append(options, PickOption{id: items[i].id, label: label, checked: false});
+			}
+		}
+		permissions = options;
+		OrganizationPathView route_, error pathProblem = await nelvi::TryOrganizationPath(id);
+		crumbs = "";
+		if pathProblem == nil {
+			Organization[] parts = route_.items;
+			string[] names = string[]{};
+			for int i = range parts {
+				names = append(names, parts[i].name);
+			}
+			crumbs = strings::Join(names, " / ");
+		}
+		OrganizationBundleListView bundles, error bundlesProblem = await nelvi::TryListOrganizationBundles(id);
+		OrgAppRow[] list = OrgAppRow[]{};
+		PickOption[] free = PickOption[]{};
+		if bundlesProblem == nil {
+			OrganizationBundleView[] items = bundles.items;
+			for int i = range items {
+				OrganizationBundle grant = items[i].assignment;
+				string label = grant.bundleId;
+				string version = "";
+				string kind = "App";
+				if isSome(items[i].installation) {
+					InstallationData installation = unwrap(items[i].installation);
+					label = installation.name;
+					version = installation.version;
+					kind = installation.artifactKind;
+				}
+				string state_ = unwrap(t["users.active"]);
+				if !grant.enabled {
+					state_ = unwrap(t["users.disabled"]);
+				}
+				list = append(list, OrgAppRow{installationId: grant.installationId, name: label, version: version, meta: strings::Join(string[]{kind, " · Version ", version}, ""), badge: state_, selected: grant.audienceMode == "selected", userIds: grant.allowedUserIds, groupIds: grant.allowedGroupIds});
+			}
+			InstallationData[] waiting = bundles.available;
+			for int i = range waiting {
+				free = append(free, PickOption{id: waiting[i].id, label: strings::Join(string[]{waiting[i].name, waiting[i].version}, " "), checked: false});
+			}
+		}
+		apps = list;
+		available = free;
+	}
+
+	async fn refresh() {
+		OrganizationHierarchyView found, error failure = await nelvi::TryOrganizationHierarchy("");
+		OrganizationHierarchyItemView[] items = OrganizationHierarchyItemView[]{};
+		if failure == nil {
+			items = found.items;
+			edition = found.edition;
+		}
+		OrganizationHierarchyItemView[] sorted = OrganizationHierarchyItemView[]{};
+		for int i = range items {
+			OrganizationHierarchyItemView[] next = OrganizationHierarchyItemView[]{};
+			bool placed = false;
+			for int j = range sorted {
+				if !placed && nelviBefore(items[i].pathLabel, sorted[j].pathLabel) {
+					next = append(next, items[i]);
+					placed = true;
+				}
+				next = append(next, sorted[j]);
+			}
+			if !placed {
+				next = append(next, items[i]);
+			}
+			sorted = next;
+		}
+		tree = sorted;
+		OrgRow[] list = OrgRow[]{};
+		bool manages = false;
+		for int i = range sorted {
+			OrganizationHierarchyItemView x = sorted[i];
+			string meta = x.pathLabel;
+			if meta == "" {
+				meta = x.slug;
+			}
+			list = append(list, OrgRow{id: x.id, name: x.name, meta: meta, badge: organizationBadge(t, x.enabled, x.system), search: strings::ToLower(strings::Join(string[]{x.name, x.slug, x.pathLabel}, " "))});
+			if x.canManage {
+				manages = true;
+			}
+		}
+		rows = list;
+		canCreate = edition == "enterprise" && manages;
+		if orgId != "" {
+			bool present = false;
+			for int i = range sorted {
+				if sorted[i].id == orgId {
+					present = true;
+				}
+			}
+			if present {
+				await show(orgId);
+			}
+			if !present {
+				orgId = "";
+				screen = "list";
+			}
+		}
+	}
+
+	async fn finish(string failure) {
+		busy = false;
+		if failure != "" {
+			problem = failure;
+			await nelvi::Notify(failure, "error");
+			return;
+		}
+		dialog = "";
+		await refresh();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn create() {
+		busy = true;
+		Organization made, error failure = await nelvi::TryCreateOrganization(CreateOrganizationRequest{name: name, slug: newSlug, parentOrganizationId: choice});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn saveOrg() {
+		busy = true;
+		Organization made, error failure = await nelvi::TryUpdateOrganization(UpdateOrganizationRequest{id: orgId, name: name, enabled: none(bool)});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn move() {
+		if choice == "" {
+			return;
+		}
+		busy = true;
+		Organization made, error failure = await nelvi::TryMoveOrganization(MoveOrganizationRequest{id: orgId, parentOrganizationId: choice});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn moveUser(string userId, string[] groupIds) {
+		busy = true;
+		MoveUserToOrganizationResult made, error failure = await nelvi::TryMoveUserToOrganization(MoveUserToOrganizationRequest{userId: userId, username: "", organizationId: orgId, role: role, groupIds: some(groupIds), groupIdsText: ""});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn addMember() {
+		if choice == "" {
+			return;
+		}
+		await moveUser(choice, pickedIds(groupPicks));
+	}
+
+	async fn saveMember() {
+		await moveUser(memberId, pickedIds(rolePicks));
+	}
+
+	async fn addGroup() {
+		busy = true;
+		Group made, error failure = await nelvi::TryCreateOrganizationGroup(CreateOrganizationGroupRequest{organizationId: orgId, name: name, description: description, permissions: pickedIds(permissionPicks), permissionsText: "", memberGroupIds: pickedIds(childPicks)});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn saveGroup() {
+		busy = true;
+		Group made, error failure = await nelvi::TryUpdateOrganizationGroup(UpdateOrganizationGroupRequest{organizationId: orgId, id: teamId, name: name, description: description, permissions: pickedIds(permissionPicks), permissionsText: "", memberGroupIds: some(pickedIds(childPicks))});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn assignApp() {
+		if choice == "" {
+			return;
+		}
+		busy = true;
+		OrganizationBundle made, error failure = await nelvi::TryAssignOrganizationBundle(AssignOrganizationBundleRequest{organizationId: orgId, installationId: choice, enabled: none(bool)});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn saveAccess() {
+		if choice == "" {
+			return;
+		}
+		busy = true;
+		OrganizationBundle made, error failure = await nelvi::TrySetBundleAudience(SetBundleAudienceRequest{organizationId: orgId, installationId: choice, audienceMode: mode, allowedUserIds: pickedIds(userPicks), allowedGroupIds: pickedIds(groupPicks), allowedUserIdsText: "", allowedGroupIdsText: ""});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	fn ask(string next, string label, string message) {
+		confirm = next;
+		confirmLabel = label;
+		confirmMessage = message;
+	}
+
+	fn askArchive() {
+		ask("archive", unwrap(t["Archivieren"]), unwrap(t["Organisation wirklich archivieren? Direkte Benutzer und Unterorganisationen müssen vorher verschoben sein."]));
+	}
+
+	fn askDelete() {
+		ask("delete", unwrap(t["Endgültig löschen"]), unwrap(t["Archivierte Organisation endgültig löschen? Dies funktioniert nur, wenn keine Ressourcen mehr zugeordnet sind."]));
+	}
+
+	fn askDeleteGroup() {
+		ask("delete-group", unwrap(t["Gruppe löschen"]), unwrap(t["Organisationsgruppe wirklich löschen?"]));
+	}
+
+	fn cancelConfirm() {
+		confirm = "";
+	}
+
+	async fn accept() {
+		string wanted = confirm;
+		confirm = "";
+		busy = true;
+		string failure = "";
+		if wanted == "archive" {
+			Organization done, error problem_ = await nelvi::TryArchiveOrganization(ArchiveOrganizationRequest{id: orgId});
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		if wanted == "delete" {
+			DeleteOrganizationResult done, error problem_ = await nelvi::TryDeleteOrganization(DeleteOrganizationRequest{id: orgId});
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		if wanted == "delete-group" {
+			DeleteOrganizationGroupResult done, error problem_ = await nelvi::TryDeleteOrganizationGroup(DeleteOrganizationGroupRequest{organizationId: orgId, id: teamId});
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+			if problem_ == nil {
+				screen = "detail";
+				tab = "groups";
+			}
+		}
+		await finish(failure);
+	}
+
+	async fn restore() {
+		busy = true;
+		Organization done, error failure = await nelvi::TryRestoreOrganization(RestoreOrganizationRequest{id: orgId});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn onIdentity() {
+		await refresh();
+	}
+
+	timer after 1 {
+		HostSubscription sub = subscribeHost(nelvi::IdentityUpdated, onIdentity);
+		t = await organizationTexts();
+		await refresh();
+		if edition == "basic" && len(tree) == 1 {
+			await selectOrg(tree[0].id);
+		}
+		ready = true;
+	}
+}

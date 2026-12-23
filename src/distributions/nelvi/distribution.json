@@ -1,0 +1,70 @@
+{
+  "schema": "nelvi.distribution/v1",
+  "id": "nelvi",
+  "name": "Nelvi Workspace",
+  "version": "26.12.0.26122316",
+  "branding": {
+    "productName": "Nelvi Workspace",
+    "logo": "branding/logo.png",
+    "icon": "branding/icon.png",
+    "accentColor": "#6673ee"
+  },
+  "defaults": {
+    "theme": "system",
+    "backgroundColor": "#dfe6ee",
+    "wallpaper": "silk",
+    "minimumLoadingMs": 1500
+  },
+  "artifacts": [
+    {
+      "path": "artifacts/nelvi.preview.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.secrets.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.compose.napp",
+      "policy": {
+        "required": false,
+        "removable": true,
+        "disableable": true,
+        "replaceable": true,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.music.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    },
+    {
+      "path": "artifacts/nelvi.video.napp",
+      "policy": {
+        "required": true,
+        "removable": false,
+        "disableable": false,
+        "replaceable": false,
+        "managed": true
+      }
+    }
+  ]
+}

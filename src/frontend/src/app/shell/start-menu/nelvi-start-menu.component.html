@@ -1,0 +1,74 @@
+<aside class="start-menu" [class.is-open]="shell.startMenuOpen()" (click)="stop($event)" [attr.aria-label]="runtime.locale.t('start.menuAria',{product:runtime.branding().productName})">
+  <header class="start-menu-header">
+    <div class="start-menu-brand">
+      <span class="start-menu-brand-icon"><nelvi-icon name="grid"></nelvi-icon></span>
+      <span class="start-menu-brand-title"><strong>{{runtime.branding().productName}}</strong><small>{{runtime.locale.t('start.appLauncher')}}</small></span>
+    </div>
+    <label class="start-menu-search">
+      <nelvi-icon name="search" aria-hidden="true"></nelvi-icon>
+      <input type="search" maxlength="120" autocomplete="off" [value]="searchTerm()" (input)="search($event)" [attr.placeholder]="runtime.locale.t('start.searchApps')" [attr.aria-label]="runtime.locale.t('start.searchApps')">
+    </label>
+    @if(runtime.organizations().length>1){
+      <button type="button" class="start-menu-organization" [title]="runtime.locale.t('start.switchOrganization')" (click)="switchOrganization($event)">
+        <nelvi-icon name="building"></nelvi-icon>
+        <span>{{runtime.organization()?.name||runtime.locale.t('start.chooseOrganization')}}</span>
+        <nelvi-icon name="chevronRight"></nelvi-icon>
+      </button>
+    }
+  </header>
+
+  <div class="start-menu-main">
+    <nav class="start-menu-categories" [attr.aria-label]="runtime.locale.t('start.categories')">
+      <button type="button" class="start-menu-category" [class.is-selected]="selected()==='favorites' && !searchTerm().trim()" [attr.aria-current]="selected()==='favorites' && !searchTerm().trim()?'page':null" (click)="selectSection('favorites',$event)"><nelvi-icon name="pin"></nelvi-icon><span>{{runtime.locale.t('start.favorites')}}</span></button>
+      <button type="button" class="start-menu-category" [class.is-selected]="selected()==='all' && !searchTerm().trim()" [attr.aria-current]="selected()==='all' && !searchTerm().trim()?'page':null" (click)="selectSection('all',$event)"><nelvi-icon name="grid"></nelvi-icon><span>{{runtime.locale.t('start.allApps')}}</span></button>
+      <button type="button" class="start-menu-category" [class.is-selected]="selected()==='recent' && !searchTerm().trim()" [attr.aria-current]="selected()==='recent' && !searchTerm().trim()?'page':null" (click)="selectSection('recent',$event)"><nelvi-icon name="recent"></nelvi-icon><span>{{runtime.locale.t('start.recent')}}</span></button>
+      @if(availableCategories().length){
+        <div class="start-menu-category-divider" aria-hidden="true"></div>
+        @for(item of availableCategories();track item.id){
+          <button type="button" class="start-menu-category" [class.is-selected]="selected()==='category:'+item.id && !searchTerm().trim()" [attr.aria-current]="selected()==='category:'+item.id && !searchTerm().trim()?'page':null" (click)="selectCategory(item.id,$event)">
+            <nelvi-icon [name]="item.icon"></nelvi-icon><span>{{runtime.locale.t(item.label)}}</span>
+          </button>
+        }
+      }
+    </nav>
+
+    <section class="start-menu-results" [attr.aria-label]="selectedTitle()">
+      <div class="start-menu-results-heading"><strong>{{selectedTitle()}}</strong><small>{{searchTerm().trim()?runtime.locale.t('start.searchResultsHint'):runtime.locale.t('start.alphabetical')}}</small></div>
+      <div class="start-menu-results-scroll">
+        @if(apps.catalogLoading() && !apps.apps().length){
+          <div class="launcher-status"><span class="nelvi-spinner is-small"></span><span><strong>{{runtime.locale.t('start.appsLoading')}}</strong><small>{{runtime.locale.t('start.catalogPreparing')}}</small></span></div>
+        }
+        @if(apps.catalogError()){
+          <div class="launcher-status is-error"><nelvi-icon name="warning"></nelvi-icon><span><strong>{{runtime.locale.t('start.appsRefreshFailed')}}</strong><small>{{runtime.locale.t('start.appsRemain')}}</small></span><button type="button" (click)="retryApps($event)">{{runtime.locale.t('start.retry')}}</button></div>
+        }
+        @for(app of visibleApps();track app.id){
+          <div class="start-menu-app-row" (contextmenu)="openFavoriteMenu(app,$event)">
+            <button type="button" class="start-menu-app-main" [title]="app.name" (click)="openApp(app,$event)">
+              <span class="start-menu-app-icon"><nelvi-icon [name]="app.icon||'app'" variant="app"></nelvi-icon></span>
+              <span class="start-menu-app-copy"><strong>{{app.name}}</strong><small>{{listDescription(app)}}</small></span>
+            </button>
+            <button type="button" class="start-menu-pin" [class.is-pinned]="launcher.isFavorite(app.id)" [title]="launcher.isFavorite(app.id)?runtime.locale.t('start.removeFavorite'):runtime.locale.t('start.addFavorite')" [attr.aria-label]="launcher.isFavorite(app.id)?runtime.locale.t('start.removeFavorite'):runtime.locale.t('start.addFavorite')" (click)="toggleFavorite(app,$event)"><nelvi-icon name="pin"></nelvi-icon></button>
+          </div>
+        }@empty{
+          @if(!apps.catalogLoading()){
+            <div class="start-menu-empty"><nelvi-icon name="grid"></nelvi-icon><strong>{{searchTerm().trim()?runtime.locale.t('start.searchEmpty'):(selected()==='favorites'?runtime.locale.t('start.noFavorites'):runtime.locale.t('start.noApps'))}}</strong><span>{{selected()==='favorites' && !searchTerm().trim()?runtime.locale.t('start.noFavoritesDescription'):runtime.locale.t('start.noAppsDescription')}}</span></div>
+          }
+        }
+      </div>
+    </section>
+  </div>
+
+  <footer class="start-menu-footer">
+    @if(can('nelvi.terminal.execute') && apps.apps().some(app => app.id==='nelvi.terminal')){<button type="button" class="start-menu-footer-action" (click)="openTerminal($event)"><nelvi-icon name="terminal"></nelvi-icon><span>{{runtime.locale.t('terminal.title')}}</span></button>}
+    <span class="start-menu-spacer"></span>
+    <span class="start-menu-version">{{runtime.branding().productName}} {{versionLabel()}}</span>
+    <button type="button" class="start-menu-footer-action is-power" (click)="logout($event)" [attr.aria-label]="runtime.locale.t('start.logout')" [title]="runtime.locale.t('start.logout')"><nelvi-icon name="logout"></nelvi-icon><span>{{runtime.locale.t('start.logout')}}</span></button>
+  </footer>
+
+  @if(favoriteMenu();as menu){
+    <div class="launcher-context-menu" role="menu" [style.left.px]="menu.x" [style.top.px]="menu.y" (click)="$event.stopPropagation()">
+      <button type="button" role="menuitem" (click)="openFavoriteFromMenu(menu.app,$event)"><nelvi-icon name="app"></nelvi-icon><span>{{runtime.locale.t('common.open')}}</span></button>
+      <button type="button" role="menuitem" (click)="toggleFavorite(menu.app,$event)"><nelvi-icon name="pin"></nelvi-icon><span>{{launcher.isFavorite(menu.app.id)?runtime.locale.t('start.removeFavorite'):runtime.locale.t('start.addFavorite')}}</span></button>
+    </div>
+  }
+</aside>

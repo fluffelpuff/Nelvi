@@ -1,0 +1,12 @@
+/* RC11.10: presentation-specific styles; does not mutate native desktop geometry. */
+/* Sidebar Mode uses its own navigation chrome and content surface. The desktop geometry
+   is never rewritten, so switching back restores each window's previous layout. */
+.nelvi-sidebar-surface {position:absolute;inset:var(--nelvi-topbar-height) 0 0 var(--nelvi-sidebar-workspace-width,248px);overflow:hidden;isolation:isolate;background:var(--nelvi-surface-content)}
+.nelvi-sidebar-surface .app-window:not(.is-active),.nelvi-sidebar-surface .app-window.is-minimized {visibility:hidden!important;pointer-events:none!important}
+.nelvi-sidebar-surface .app-window.is-active:not(.is-minimized){inset:0!important;width:100%!important;height:100%!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;transition:none!important}
+.nelvi-sidebar-surface .window-titlebar,.nelvi-sidebar-surface .window-controls,.nelvi-sidebar-surface .window-resize-zone{display:none!important}
+.nelvi-sidebar-surface .window-content{flex:1;min-height:0}
+.nelvi-sidebar-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:var(--nelvi-text)}
+.nelvi-sidebar-empty strong{font-size:18px}.nelvi-sidebar-empty p{max-width:340px;margin:0;font-size:13px;color:var(--nelvi-text-secondary)}
+@media(max-width:720px){.nelvi-sidebar-surface{left:0}}
+

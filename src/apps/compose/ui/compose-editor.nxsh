@@ -1,0 +1,898 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+@use json "std/json"
+
+/** The page editor: elements on the left, the page in the middle, the chosen element on the right. It saves by itself. **/
+
+/** One element in the list of layers. **/
+struct Layer {
+	string id;
+	int index;
+	string label;
+	string detail;
+	string icon;
+}
+
+fn layerList(map[string, string] t, ComposeNode[] nodes) Layer[] {
+	Layer[] found = Layer[]{};
+	for int i = range nodes {
+		string label = typeLabel(t, nodes[i]);
+		for int level = 0; level < nodes[i].depth; level++ {
+			label = fuse("·  ", label);
+		}
+		found = append(found, Layer{id: convert::IntToString(i), index: i, label: label, detail: nodeSummary(nodes[i]), icon: typeIcon(nodes[i].type_)});
+	}
+	return found;
+}
+
+/** One entry of the insert menu. **/
+struct Insertable {
+	string id;
+	string icon;
+	string label;
+}
+
+component PaletteItem(string name, string label, string icon) {
+	event press(string name);
+	viewnml {
+		<button label={label} icon={icon} tone="default" presentation="sidebar" active={false} disabled={false} busy={false} on:click={forward} />
+	}
+	fn forward() {
+		emit press(name);
+	}
+}
+
+component BlockItem(map[string, string] t, string id, string label) {
+	event insert(string id, bool linked);
+	viewnml {
+		<stack direction="column" gap="2" variant="">
+			<text value={label} tone="default" />
+			<stack direction="row" gap="6" variant="">
+				<Btn label={unwrap(t["Linked"])} icon="link" tone="default" busy={false} disabled={false} on:click={linked} />
+				<Btn label={unwrap(t["As a copy"])} icon="add" tone="default" busy={false} disabled={false} on:click={copied} />
+			</stack>
+		</stack>
+	}
+	fn linked() {
+		emit insert(id, true);
+	}
+	fn copied() {
+		emit insert(id, false);
+	}
+}
+
+/** Chooses an image of the media library. **/
+component ImageDialog(map[string, string] t, bool open, ComposeMediaAsset[] media) {
+	event pick(string url);
+	event cancel();
+	viewnml {
+		<dialog open={open} title={unwrap(t["Choose image"])} size="medium" closeLabel={unwrap(t["Close"])} on:close={abort}>
+			<if when={len(media) == 0}>
+				<empty title={unwrap(t["No images yet"])} description={unwrap(t["Add images under Media first."])} icon="image" />
+				<else>
+					<tileGrid variant="" compact={true}>
+						<for each={media} as="m" key={m.url}>
+							<NamedTile name={m.url} primary={m.label} secondary="" description="" icon="image" imageUrl={m.url} selected={false} variant="" on:press={choose} />
+						</for>
+					</tileGrid>
+				</else>
+			</if>
+			<Btn slot="actions" label={unwrap(t["Cancel"])} icon="" tone="default" busy={false} disabled={false} on:click={abort} />
+		</dialog>
+	}
+	fn choose(string name) {
+		emit pick(name);
+	}
+	fn abort() {
+		emit cancel();
+	}
+}
+
+/** What the drawing of a page takes from the website, as JSON. **/
+struct ComposeLook {
+	string fragments;
+	string theme;
+	string primary;
+}
+
+fn composeLook(ComposeTheme theme, ComposeTemplates templates) ComposeLook {
+	string fragments, error a = json::Encode(templates.fragments);
+	string colors, error b = json::Encode(theme);
+	string primary = "";
+	if isSome(templates.buttonPrimary) {
+		string button, error c = json::Encode(unwrap(templates.buttonPrimary));
+		primary = button;
+	}
+	return ComposeLook{fragments: fragments, theme: colors, primary: primary};
+}
+
+component PageEditor(map[string, string] t, ComposeSite site, ComposeTemplates templates, PickOption[] apps, string pageId, ComposeLook look) {
+	event saved(ComposePage page);
+	event siteChanged(ComposeSite site);
+	event dirtyChanged(bool dirty);
+	event archived(string pageId);
+	state ComposePage[] page = ComposePage[]{};
+	state ComposeDocument document = ComposeDocument{nodes: ComposeNode[]{}, state_: ComposeStateEntry[]{}, steps: ComposeActionStep[]{}};
+	state string title = "";
+	state string documentJson = "";
+	state int selected = -1;
+	state string selectedLabel = "";
+	state string device = "desktop";
+	state string side = "insert";
+	state string tab = "content";
+	state bool preview = false;
+	state Layer[] layers = Layer[]{};
+	state Insertable[] palette = Insertable[]{};
+	state string[] undoList = string[]{};
+	state string[] redoList = string[]{};
+	state string lastField = "";
+	state int[] epoch = int[]{0};
+	state int[] saves = int[]{};
+	state int saveCount = 0;
+	state bool dirty = false;
+	state bool saving = false;
+	state bool conflict = false;
+	state string statusText = "";
+	state string statusTone = "muted";
+	state string hint = "";
+	state string seoTitle = "";
+	state string seoDescription = "";
+	state bool seoHidden = false;
+	state bool seoBusy = false;
+	state ComposePageRevision[] revisions = ComposePageRevision[]{};
+	state string dialog_ = "";
+	state string dialogProblem = "";
+	state bool dialogBusy = false;
+	state string blockName = "";
+	state string blockId = "";
+	state string appId = "";
+	state string appIds = "";
+	state string appNames = "";
+	state ComposePublicCollection draft = ComposePublicCollection{entityType: "", title: "", titleField: "title", summaryField: "", layout: "cards", recordIds: string[]{}};
+	state bool ready = false;
+	state bool missing = false;
+
+	timer after 1 {
+		await commands(true);
+		await reload();
+	}
+
+	viewnml {
+		<stack direction="column" gap="0" variant="workbench-page">
+			<hostEvent name="nelvi::CommandInvoked" on:raised={onCommand} />
+			<if when={missing}>
+				<empty title={unwrap(t["This page is not available"])} description={hint} icon="warning" />
+			</if>
+			<if when={ready}>
+				<stack direction="row" gap="6" variant="workbench-controls">
+					<NamedIcon name="undo" label={unwrap(t["Undo"])} icon="rotateLeft" disabled={len(undoList) == 0} on:press={act} />
+					<NamedIcon name="redo" label={unwrap(t["Redo"])} icon="rotateRight" disabled={len(redoList) == 0} on:press={act} />
+					<stack direction="row" gap="1" variant="segmented">
+						<NamedSegment name="desktop" label={unwrap(t["Desktop"])} current={device} on:press={setDevice} />
+						<NamedSegment name="tablet" label={unwrap(t["Tablet"])} current={device} on:press={setDevice} />
+						<NamedSegment name="mobile" label={unwrap(t["Phone"])} current={device} on:press={setDevice} />
+					</stack>
+					<button label={unwrap(t["Preview"])} icon="globe" tone="default" presentation="normal" active={preview} disabled={false} busy={false} on:click={togglePreview} />
+					<NamedBtn name="save" label={unwrap(t["Save"])} icon="save" tone="default" disabled={!dirty || saving || conflict} on:press={act} />
+					<NamedBtn name="discard" label={unwrap(t["Reload"])} icon="refresh" tone="default" disabled={saving} on:press={act} />
+					<status label="" value={statusText} tone={statusTone} />
+				</stack>
+			</if>
+			<if when={ready && hint != ""}>
+				<status label="" value={hint} tone="warning" />
+			</if>
+			<if when={ready}>
+				<splitView variant="workbench" sidebarWidth="">
+					<if when={!preview}>
+						<pane role="sidebar" variant="" title="" icon="" material="" selectionTone="" sidebarLayout="">
+							<stack direction="column" gap="8" variant="workbench-nav">
+								<stack direction="row" gap="1" variant="segmented">
+									<NamedSegment name="insert" label={unwrap(t["Insert"])} current={side} on:press={setSide} />
+									<NamedSegment name="layers" label={unwrap(t["Layers"])} current={side} on:press={setSide} />
+								</stack>
+								<if when={side == "insert"}>
+									<stack direction="column" gap="1" variant="">
+										<for each={palette} as="p" key={p.id}>
+											<PaletteItem name={p.id} label={p.label} icon={p.icon} on:press={insert} />
+										</for>
+										<if when={len(templates.fragments) > 0}>
+											<heading value={unwrap(t["Building blocks"])} level={4} />
+										</if>
+										<for each={templates.fragments} as="f" key={f.id}>
+											<BlockItem t={t} id={f.id} label={f.name} on:insert={insertBlock} />
+										</for>
+									</stack>
+								</if>
+								<if when={side == "layers"}>
+									<tileGrid variant="workbench-list" compact={true}>
+										<for each={layers} as="l" key={l.id}>
+											<NamedTile name={l.id} primary={l.label} secondary={l.detail} description="" icon={l.icon} imageUrl="" selected={l.index == selected} variant="" on:press={selectLayer} />
+										</for>
+									</tileGrid>
+								</if>
+							</stack>
+						</pane>
+					</if>
+					<pane role="content" variant="" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<stack direction="column" gap="0" variant="workbench-stage">
+							<composeVisual document={documentJson} fragments={look.fragments} theme={look.theme} primary={look.primary} device={device} selected={selected} editable={!preview} on:select={select} on:move={moveTo} on:nudge={nudge} on:edit={editText} on:image={changeImage} />
+						</stack>
+					</pane>
+					<if when={!preview}>
+						<pane role="inspector" variant="" title="" icon="" material="" selectionTone="" sidebarLayout="">
+							<stack direction="column" gap="0" variant="inspector-shell">
+								<stack direction="column" gap="6" variant="inspector-header">
+									<text value={selectedLabel} tone="default" />
+									<stack direction="row" gap="1" variant="segmented">
+										<NamedSegment name="content" label={unwrap(t["Content"])} current={tab} on:press={setTab} />
+										<NamedSegment name="design" label={unwrap(t["Design"])} current={tab} on:press={setTab} />
+										<NamedSegment name="logic" label={unwrap(t["Logic"])} current={tab} on:press={setTab} />
+										<NamedSegment name="page" label={unwrap(t["Page"])} current={tab} on:press={setTab} />
+									</stack>
+								</stack>
+								<stack direction="column" gap="10" variant="inspector-scroll">
+									<if when={tab != "page" && selected < 0}>
+										<text value={unwrap(t["Choose an element on the page or insert a new one."])} tone="muted" />
+									</if>
+									<if when={tab != "page" && selected >= 0}>
+										<stack direction="column" gap="0" variant="">
+											<for each={epoch} as="round" key={round}>
+												<Inspector t={t} document={document} selected={selected} tab={tab} templates={templates} media={site.media} apps={apps} on:changed={nodeChanged} on:act={elementAct} />
+											</for>
+										</stack>
+									</if>
+									<if when={tab == "logic"}>
+										<stack direction="column" gap="0" variant="">
+											<for each={epoch} as="turn" key={turn}>
+												<LogicPanel t={t} source={document} on:changed={logicChanged} />
+											</for>
+										</stack>
+									</if>
+									<if when={tab == "page"}>
+										<stack direction="column" gap="10" variant="">
+											<TextInput label={unwrap(t["Page title"])} value={title} placeholder="" kind="text" on:change={setTitle} />
+											<propertyList>
+												<property slot="content" label={unwrap(t["Path"])} value={page[0].path} tone="default" />
+											</propertyList>
+											<Area title={unwrap(t["Search engines"])} description="">
+												<stack slot="content" direction="column" gap="8" variant="">
+													<TextInput label={unwrap(t["Title in search results"])} value={seoTitle} placeholder={title} kind="text" on:change={setSeoTitle} />
+													<TextInput label={unwrap(t["Description"])} value={seoDescription} placeholder="" kind="textarea" on:change={setSeoDescription} />
+													<Toggle label={unwrap(t["Hide from search engines"])} checked={seoHidden} on:change={setSeoHidden} />
+													<Btn label={unwrap(t["Save search settings"])} icon="save" tone="default" busy={seoBusy} disabled={dirty || saving} on:click={saveSeo} />
+												</stack>
+											</Area>
+											<Area title={unwrap(t["Saved versions"])} description="">
+												<stack slot="content" direction="column" gap="4" variant="">
+													<if when={len(revisions) == 0}>
+														<text value={unwrap(t["There are no earlier versions yet."])} tone="muted" />
+													</if>
+													<propertyList>
+														<for each={revisions} as="r" key={r.id}>
+															<property label={convert::IntToString(r.revision)} value={r.savedAt} tone="default" />
+														</for>
+													</propertyList>
+												</stack>
+											</Area>
+											<NamedBtn name="archive" label={unwrap(t["Archive page"])} icon="delete" tone="danger" disabled={saving} on:press={act} />
+										</stack>
+									</if>
+								</stack>
+							</stack>
+						</pane>
+					</if>
+				</splitView>
+			</if>
+			<for each={saves} as="save_" key={save_}>
+				<SaveDelay on:due={autosave} />
+			</for>
+			<ImageDialog t={t} open={dialog_ == "image" || dialog_ == "replace"} media={site.media} on:pick={pickImage} on:cancel={closeDialog} />
+			<FormDialog open={dialog_ == "app" || dialog_ == "appPage"} title={unwrap(t["Insert app"])} submitLabel={unwrap(t["Insert"])} cancelLabel={unwrap(t["Cancel"])} busy={false} problem={dialogProblem} on:submit={insertApp} on:cancel={closeDialog}>
+				<stack slot="content" direction="column" gap="10" variant="">
+					<text value={unwrap(t["The Nelvi Core decides which visitors may use the app."])} tone="muted" />
+					<SelectInput label={unwrap(t["App"])} value={appId} options={appIds} optionLabels={appNames} on:change={setAppId} />
+				</stack>
+			</FormDialog>
+			<FormDialog open={dialog_ == "collection"} title={unwrap(t["Insert public collection"])} submitLabel={unwrap(t["Insert"])} cancelLabel={unwrap(t["Cancel"])} busy={false} problem={dialogProblem} on:submit={insertCollection} on:cancel={closeDialog}>
+				<CollectionFields slot="content" t={t} collection={draft} on:change={setDraft} />
+			</FormDialog>
+			<FormDialog open={dialog_ == "block"} title={unwrap(t["Save as building block"])} submitLabel={unwrap(t["Save"])} cancelLabel={unwrap(t["Cancel"])} busy={dialogBusy} problem={dialogProblem} on:submit={saveBlock} on:cancel={closeDialog}>
+				<stack slot="content" direction="column" gap="10" variant="">
+					<text value={unwrap(t["The building block belongs to this website and can be inserted on every page."])} tone="muted" />
+					<TextInput label={unwrap(t["Name"])} value={blockName} placeholder="" kind="text" on:change={setBlockName} />
+					<TextInput label={unwrap(t["Identifier"])} value={blockId} placeholder="fragment.contact" kind="text" on:change={setBlockId} />
+				</stack>
+			</FormDialog>
+			<ConfirmDialog open={dialog_ == "delete"} title={unwrap(t["Delete element"])} message={unwrap(t["Delete this element and everything inside it? You can undo this."])} confirmLabel={unwrap(t["Delete"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="danger" on:confirm={removeElement} on:cancel={closeDialog} />
+			<ConfirmDialog open={dialog_ == "discard"} title={unwrap(t["Reload page"])} message={unwrap(t["Changes that are not saved yet are lost."])} confirmLabel={unwrap(t["Reload"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="danger" on:confirm={discard} on:cancel={closeDialog} />
+			<ConfirmDialog open={dialog_ == "archive"} title={unwrap(t["Archive page"])} message={unwrap(t["The page disappears from the list. It stays public until the website is published again."])} confirmLabel={unwrap(t["Archive"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="danger" on:confirm={archivePage} on:cancel={closeDialog} />
+		</stack>
+	}
+
+	fn tr(string key) string {
+		return say(t, key);
+	}
+
+	async fn commands(bool shown) {
+		string category = tr("Page");
+		await nelvi::SetCommand("compose.page.undo", tr("Undo"), "", "rotateLeft", category, "Ctrl+Z", false);
+		await nelvi::SetCommand("compose.page.redo", tr("Redo"), "", "rotateRight", category, "Ctrl+Shift+Z", false);
+		await nelvi::SetCommand("compose.page.save", tr("Save"), "", "save", category, "Ctrl+S", false);
+	}
+
+	async fn onCommand(string id) {
+		if !ready || dialog_ != "" {
+			return;
+		}
+		if id == "compose.page.undo" {
+			stepBack();
+		}
+		if id == "compose.page.redo" {
+			stepForward();
+		}
+		if id == "compose.page.save" && dirty && !conflict {
+			await send();
+		}
+	}
+
+	async fn reload() {
+		ComposePage found, error problem = await nelvi::TryGetComposePage(ComposePageRequest{siteId: site.id, pageId: pageId});
+		if problem != nil {
+			hint = failure(t, problem);
+			missing = !ready;
+			return;
+		}
+		if len(palette) == 0 {
+			palette = insertables();
+			appIds = pickIds(apps);
+			appNames = pickLabels(apps);
+		}
+		page = ComposePage[]{found};
+		document = found.document;
+		title = found.title;
+		seoTitle = found.seo.title;
+		seoDescription = found.seo.description;
+		seoHidden = found.seo.noIndex;
+		undoList = string[]{};
+		redoList = string[]{};
+		lastField = "";
+		saves = int[]{};
+		conflict = false;
+		hint = "";
+		selected = -1;
+		draw();
+		setDirty(false);
+		note("Saved", "muted");
+		missing = false;
+		ready = true;
+		await loadRevisions();
+	}
+
+	async fn loadRevisions() {
+		ComposePageRevisionList list, error problem = await nelvi::TryListComposePageRevisions(ComposePageRequest{siteId: site.id, pageId: pageId});
+		if problem != nil {
+			return;
+		}
+		ComposePageRevision[] shown = ComposePageRevision[]{};
+		for int i = range list.items {
+			if i < 12 {
+				ComposePageRevision item = list.items[i];
+				item.savedAt = await nelvi::FormatDateTime(item.savedAt);
+				shown = append(shown, item);
+			}
+		}
+		revisions = shown;
+	}
+
+	fn insertables() Insertable[] {
+		string[] ids = string[]{"heading", "text", "button", "link", "image", "section", "layout.grid", "layout.stack", "card", "container", "divider", "navigation", "submission-form", "form", "input", "interactive", "collection", "app"};
+		string[] icons = string[]{"fileDocument", "fileDocument", "command", "link", "image", "grid", "grid", "boxes", "boxes", "boxes", "minimize", "menu", "inbox", "inbox", "edit", "folder", "table", "apps"};
+		string[] names = string[]{"Heading", "Text", "Button", "Link", "Image", "Section", "Columns", "Stack", "Card", "Container", "Divider", "Navigation", "Form", "Local form", "Input field", "Interaction", "Public collection", "App"};
+		Insertable[] found = Insertable[]{};
+		for int i = range ids {
+			found = append(found, Insertable{id: ids[i], icon: icons[i], label: tr(names[i])});
+		}
+		return found;
+	}
+
+	fn draw() {
+		string text, error problem = json::Encode(document);
+		documentJson = text;
+		layers = layerList(t, document.nodes);
+		nameSelected();
+	}
+
+	fn nameSelected() {
+		selectedLabel = title;
+		if selected >= 0 && selected < len(document.nodes) {
+			selectedLabel = typeLabel(t, document.nodes[selected]);
+		}
+	}
+
+	/** The inspector starts afresh with the current element. **/
+	fn renew() {
+		epoch = int[]{epoch[0] + 1};
+	}
+
+	fn setDirty(bool next) {
+		if dirty != next {
+			dirty = next;
+			emit dirtyChanged(next);
+		}
+	}
+
+	fn note(string key, string tone) {
+		statusText = tr(key);
+		statusTone = tone;
+	}
+
+	/** Every change of the page goes through here. The same field in a row is one step for undo. **/
+	fn commit(ComposeDocument next, string field, int nextSelected) {
+		string problem = logicProblem(next);
+		if problem != "" {
+			hint = tr(problem);
+			return;
+		}
+		hint = "";
+		if field == "" || field != lastField {
+			undoList = append(undoList, documentJson);
+			if len(undoList) > 40 {
+				undoList = slice(undoList, 1, len(undoList));
+			}
+		}
+		redoList = string[]{};
+		lastField = field;
+		document = next;
+		selected = nextSelected;
+		draw();
+		changed();
+	}
+
+	fn changed() {
+		setDirty(true);
+		if conflict {
+			return;
+		}
+		note("Not saved yet", "muted");
+		saveCount++;
+		saves = int[]{saveCount};
+	}
+
+	fn applyEdit(NodeEdit edit, string field) {
+		if edit.problem != "" {
+			hint = tr(edit.problem);
+			return;
+		}
+		if edit.nodes == document.nodes {
+			return;
+		}
+		ComposeDocument next = document;
+		next.nodes = edit.nodes;
+		commit(next, field, edit.selected);
+		renew();
+	}
+
+	fn travel(string target) {
+		ComposeDocument old, error problem = json::Decode[ComposeDocument](target);
+		if problem != nil {
+			hint = errorMessage(problem);
+			return;
+		}
+		document = old;
+		if selected >= len(old.nodes) {
+			selected = -1;
+		}
+		lastField = "";
+		hint = "";
+		draw();
+		renew();
+		changed();
+	}
+
+	fn stepBack() {
+		if len(undoList) == 0 {
+			return;
+		}
+		string target = undoList[len(undoList) - 1];
+		undoList = slice(undoList, 0, len(undoList) - 1);
+		redoList = append(redoList, documentJson);
+		travel(target);
+	}
+
+	fn stepForward() {
+		if len(redoList) == 0 {
+			return;
+		}
+		string target = redoList[len(redoList) - 1];
+		redoList = slice(redoList, 0, len(redoList) - 1);
+		undoList = append(undoList, documentJson);
+		travel(target);
+	}
+
+	async fn act(string name) {
+		if name == "undo" {
+			stepBack();
+		}
+		if name == "redo" {
+			stepForward();
+		}
+		if name == "save" {
+			await send();
+		}
+		if name == "discard" && !dirty {
+			await reload();
+		}
+		if name == "discard" && dirty || name == "archive" {
+			dialog_ = name;
+		}
+	}
+
+	async fn autosave() {
+		if dirty && !conflict {
+			await send();
+		}
+	}
+
+	async fn send() {
+		saves = int[]{};
+		if saving {
+			return;
+		}
+		if !plainText(title, 160) {
+			note("Enter a page title.", "warning");
+			return;
+		}
+		saving = true;
+		note("Saving…", "muted");
+		string sent = documentJson;
+		string sentTitle = title;
+		ComposePage result, error problem = await nelvi::TryUpdateComposePage(UpdateComposePageRequest{siteId: site.id, pageId: pageId, title: title, document: document, expectedRevision: page[0].revision});
+		if problem != nil {
+			await explain(problem);
+			saving = false;
+			return;
+		}
+		page = ComposePage[]{result};
+		saving = false;
+		emit saved(result);
+		if documentJson == sent && title == sentTitle {
+			setDirty(false);
+			note("Saved", "muted");
+			await loadRevisions();
+		} else {
+			changed();
+		}
+	}
+
+	/** Tells a change by someone else apart from a refused or failed request. **/
+	async fn explain(error problem) {
+		ComposePage latest, error second = await nelvi::TryGetComposePage(ComposePageRequest{siteId: site.id, pageId: pageId});
+		if second == nil && latest.revision != page[0].revision {
+			conflict = true;
+			note("Changed elsewhere", "danger");
+			hint = tr("Someone else changed this page. Your changes are not saved. Reload to continue with the current version.");
+			return;
+		}
+		note("Not saved", "danger");
+		hint = errorMessage(problem);
+	}
+
+	fn select(int index) {
+		if index != selected {
+			selected = index;
+			lastField = "";
+			nameSelected();
+			renew();
+		}
+		if tab == "page" {
+			tab = "content";
+		}
+	}
+
+	fn selectLayer(string name) {
+		select(wholeNumber(name, 0, len(document.nodes) - 1, -1));
+	}
+
+	fn setDevice(string name) {
+		device = name;
+	}
+
+	fn setSide(string name) {
+		side = name;
+	}
+
+	fn setTab(string name) {
+		tab = name;
+		renew();
+	}
+
+	fn togglePreview() {
+		preview = !preview;
+	}
+
+	fn moveTo(int source, int target, string placement) {
+		applyEdit(moveNodes(document.nodes, source, target, placement), "");
+	}
+
+	fn nudge(int index, string direction) {
+		applyEdit(nudgeNodes(document.nodes, index, direction), "");
+	}
+
+	fn editText(int index, string text) {
+		if index < 0 || index >= len(document.nodes) {
+			return;
+		}
+		string field = "text";
+		if document.nodes[index].type_ == "button" || document.nodes[index].type_ == "link" {
+			field = "label";
+		}
+		ComposeNode node = setNode(t, document.nodes[index], field, text);
+		string problem = nodeProblem(node);
+		if problem != "" {
+			hint = tr(problem);
+			return;
+		}
+		ComposeDocument next = document;
+		next.nodes[index] = node;
+		commit(next, "", index);
+		renew();
+	}
+
+	fn changeImage(int index) {
+		select(index);
+		dialog_ = "replace";
+	}
+
+	fn nodeChanged(ComposeNode node, string field) {
+		if selected < 0 || selected >= len(document.nodes) || document.nodes[selected] == node {
+			return;
+		}
+		ComposeDocument next = document;
+		next.nodes[selected] = node;
+		commit(next, field, selected);
+	}
+
+	fn logicChanged(ComposeDocument source, string field) {
+		ComposeDocument next = document;
+		next.state_ = source.state_;
+		next.steps = source.steps;
+		commit(next, field, selected);
+	}
+
+	fn elementAct(string name) {
+		if selected < 0 {
+			return;
+		}
+		ComposeNode[] nodes = document.nodes;
+		dialogProblem = "";
+		switch name {
+			case "up", "down":
+			applyEdit(nudgeNodes(nodes, selected, name), "");
+			case "copy":
+			applyEdit(insertNodes(nodes, selected, partOf(nodes, selected, nodeEnd(nodes, selected)), "after"), "");
+			case "delete":
+			dialog_ = "delete";
+			case "detach":
+			applyEdit(detachFragment(nodes, selected, templates.fragments), "");
+			case "image":
+			dialog_ = "replace";
+			case "columns2":
+			applyEdit(NodeEdit{nodes: resizeGrid(nodes, selected, 2), selected: selected, problem: structureProblem(resizeGrid(nodes, selected, 2))}, "");
+			case "columns3":
+			applyEdit(NodeEdit{nodes: resizeGrid(nodes, selected, 3), selected: selected, problem: structureProblem(resizeGrid(nodes, selected, 3))}, "");
+			case "block":
+			string problem = fragmentProblem(partOf(nodes, selected, nodeEnd(nodes, selected)));
+			if problem != "" {
+				hint = tr(problem);
+				return;
+			}
+			blockName = "";
+			blockId = "fragment.";
+			dialog_ = "block";
+			default:
+			return;
+		}
+	}
+
+	fn removeElement() {
+		dialog_ = "";
+		applyEdit(removeNodes(document.nodes, selected), "");
+	}
+
+	fn applyPage(PageEdit edit) {
+		if edit.problem != "" {
+			hint = tr(edit.problem);
+			return;
+		}
+		commit(edit.document, "", edit.selected);
+		renew();
+	}
+
+	fn insert(string name) {
+		dialogProblem = "";
+		switch name {
+			case "image":
+			dialog_ = "image";
+			case "app":
+			appId = "";
+			dialog_ = "app";
+			case "collection":
+			draft = ComposePublicCollection{entityType: "", title: tr("Entries"), titleField: "title", summaryField: "", layout: "cards", recordIds: string[]{}};
+			dialog_ = "collection";
+			case "form":
+			applyPage(insertLocalForm(t, document, selected, ""));
+			case "input":
+			applyPage(insertInput(t, document, selected, ""));
+			default:
+			applyEdit(insertNodes(document.nodes, selected, newNodes(t, name), ""), "");
+		}
+		tab = "content";
+	}
+
+	fn insertBlock(string id, bool linked) {
+		int found = fragmentIndex(templates.fragments, id);
+		if found < 0 {
+			return;
+		}
+		if linked {
+			applyEdit(insertNodes(document.nodes, selected, ComposeNode[]{fragmentNode(id)}, ""), "");
+		} else {
+			applyEdit(insertNodes(document.nodes, selected, templates.fragments[found].nodes, ""), "");
+		}
+	}
+
+	fn pickImage(string url) {
+		bool replace = dialog_ == "replace";
+		dialog_ = "";
+		for int i = range site.media {
+			if site.media[i].url == url {
+				if replace {
+					ComposeDocument next = document;
+					next.nodes[selected].src = url;
+					next.nodes[selected].alt = site.media[i].alt;
+					commit(next, "", selected);
+					renew();
+				} else {
+					applyEdit(insertNodes(document.nodes, selected, ComposeNode[]{imageNode(site.media[i])}, ""), "");
+				}
+				return;
+			}
+		}
+	}
+
+	fn setAppId(string value) {
+		appId = value;
+	}
+
+	fn insertApp() {
+		if !validTypeId(appId) {
+			dialogProblem = tr("Choose an app.");
+			return;
+		}
+		dialog_ = "";
+		applyEdit(insertNodes(document.nodes, selected, ComposeNode[]{appNode(appId, false)}, ""), "");
+	}
+
+	fn setDraft(string name, string value) {
+		draft = setPublicCollection(draft, strings::Split(name, "/")[1], value);
+	}
+
+	fn insertCollection() {
+		string problem = collectionProblem(draft);
+		if problem != "" {
+			dialogProblem = tr(problem);
+			return;
+		}
+		dialog_ = "";
+		ComposeNode node = blankNode("public-collection", "public-collection.curated");
+		node.publicCollection = some(draft);
+		applyEdit(insertNodes(document.nodes, selected, ComposeNode[]{node}, ""), "");
+	}
+
+	fn setBlockName(string value) {
+		blockName = value;
+	}
+
+	fn setBlockId(string value) {
+		blockId = value;
+	}
+
+	async fn saveBlock() {
+		if dialogBusy {
+			return;
+		}
+		if !plainText(blockName, 80) || !matches("^fragment\\.[a-z][a-z0-9-]{0,39}$", blockId) {
+			dialogProblem = tr("Enter a name and an identifier such as fragment.contact.");
+			return;
+		}
+		if fragmentIndex(templates.fragments, blockId) >= 0 {
+			dialogProblem = tr("This identifier is already in use.");
+			return;
+		}
+		if len(site.templates.fragments) >= 24 {
+			dialogProblem = tr("A website holds at most 24 building blocks.");
+			return;
+		}
+		dialogBusy = true;
+		ComposeNode[] part = spliceNodes(ComposeNode[]{}, 0, partOf(document.nodes, selected, nodeEnd(document.nodes, selected)), 0);
+		ComposeTemplates next = site.templates;
+		next.fragments = append(next.fragments, ComposeFragment{id: blockId, name: blockName, nodes: part});
+		ComposeSite result, error problem = await nelvi::TryUpdateComposeSiteTemplates(UpdateComposeSiteTemplatesRequest{siteId: site.id, templates: next, expectedRevision: site.revision});
+		dialogBusy = false;
+		if problem != nil {
+			dialogProblem = failure(t, problem);
+			return;
+		}
+		dialog_ = "";
+		emit siteChanged(result);
+		await nelvi::Notify(tr("The building block is saved."), "success");
+	}
+
+	fn setTitle(string value) {
+		if value != title {
+			title = value;
+			nameSelected();
+			changed();
+		}
+	}
+
+	fn setSeoTitle(string value) {
+		seoTitle = value;
+	}
+
+	fn setSeoDescription(string value) {
+		seoDescription = value;
+	}
+
+	fn setSeoHidden(bool value) {
+		seoHidden = value;
+	}
+
+	async fn saveSeo() {
+		if seoBusy || dirty {
+			return;
+		}
+		if seoTitle != "" && !plainText(seoTitle, 160) || seoDescription != "" && !plainText(seoDescription, 320) {
+			hint = tr("The title holds up to 160 and the description up to 320 characters, without line breaks.");
+			return;
+		}
+		seoBusy = true;
+		ComposePage result, error problem = await nelvi::TryUpdateComposeSeo(UpdateComposeSeoRequest{siteId: site.id, pageId: pageId, seo: ComposeSeo{title: seoTitle, description: seoDescription, noIndex: seoHidden}, expectedRevision: page[0].revision});
+		seoBusy = false;
+		if problem != nil {
+			hint = failure(t, problem);
+			return;
+		}
+		hint = "";
+		page = ComposePage[]{result};
+		emit saved(result);
+		await nelvi::Notify(tr("Search settings saved."), "success");
+	}
+
+	fn closeDialog() {
+		dialog_ = "";
+		dialogProblem = "";
+	}
+
+	async fn discard() {
+		dialog_ = "";
+		await reload();
+		renew();
+		if len(page) == 1 {
+			emit saved(page[0]);
+		}
+	}
+
+	async fn archivePage() {
+		dialog_ = "";
+		ComposePage result, error problem = await nelvi::TryArchiveComposePage(ArchiveComposePageRequest{siteId: site.id, pageId: pageId, expectedRevision: page[0].revision});
+		if problem != nil {
+			hint = failure(t, problem);
+			return;
+		}
+		saves = int[]{};
+		setDirty(false);
+		emit archived(pageId);
+	}
+}

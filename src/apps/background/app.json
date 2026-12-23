@@ -1,0 +1,35 @@
+{
+  "schema": "nelvi.app-source/v1",
+  "id": "nelvi.background",
+  "name": "Background Management",
+  "version": "26.12.0.26122316",
+  "publisher": "Nelvi",
+  "description": "Worker queue and Core runtime.",
+  "icon": "background",
+  "entry": "ui/background.nxsh",
+  "launchPermission": "nelvi.background.read",
+  "permissions": [
+    "nelvi.background.read",
+    "nelvi.jobs.read",
+    "nelvi.jobs.manage"
+  ],
+  "singleInstance": true,
+  "windows": [
+    {
+      "id": "main",
+      "title": "Background Management",
+      "initial": true,
+      "singleton": true,
+      "width": 980,
+      "height": 700,
+      "minWidth": 620,
+      "minHeight": 420
+    }
+  ],
+  "delivery": "prebuilt",
+  "defaultLocale": "en-US",
+  "locales": {
+    "de-DE": "locales/de-DE.json",
+    "en-US": "locales/en-US.json"
+  }
+}

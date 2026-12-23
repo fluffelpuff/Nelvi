@@ -1,0 +1,38 @@
+/** Tags of published Compose pages. Each is an Angular component (compose/src/app/compose-page-tags.ts). Keep both in step. **/
+#registry
+	component pageRoot() {
+		slot content;
+	}
+	component pageSection(string width) {
+		slot content;
+	}
+	component pageLayout(int columns, string gap, string collapse) {
+		slot content;
+	}
+	component pageCard() {
+		slot content;
+	}
+	component pageContainer(string width, bool muted) {
+		slot content;
+	}
+	component pageHeading(int level, bool hero, string value) {}
+	component pageText(string value, bool muted) {}
+	component pageButton(string label, string href, bool active, bool secondary, string look) {
+		event press();
+	}
+	component pageLink(string label, string href) {}
+	component pageImage(string src, string alt, string caption, string fit, string aspect) {}
+	component pageDivider() {}
+	component pageNavigation() {}
+	component pageForm(string label) {
+		event submit();
+		slot content;
+	}
+	component pageInput(string label, string kind, string placeholder, bool required, string value) {
+		event change(string value);
+	}
+	component pageSubmissionForm(string config, string position) {}
+	component pageInteractive(string config, string position) {}
+	component pageCollection(string title, bool cards, string items) {}
+	component pageApp(string position, string display, string visitorEntry, string entityForm, string entityCollection) {}
+#end

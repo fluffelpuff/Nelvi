@@ -1,0 +1,40 @@
+# Bash is the interpreter. All Nelvi filesystem navigation is logical; no
+# Nelvi file store is mounted into the container.
+export NELVI_CWD=/
+PS1='nelvi:${NELVI_DISPLAY_CWD}\$ '
+NELVI_DISPLAY_CWD=/
+_nelvi_prompt() {
+  local previous_status=$?
+  local display
+  display="$(/nelvi/adapter pwd 2>/dev/null)" && NELVI_DISPLAY_CWD="$display"
+  return "$previous_status"
+}
+PROMPT_COMMAND=_nelvi_prompt
+cd() {
+  local target
+  target="$(/nelvi/adapter cd "$@")" || return $?
+  export NELVI_CWD="$target"
+}
+# Allow ordinary Bash history, expansion, pipelines and builtins.
+pwd() { /nelvi/adapter pwd "$@"; }
+kill() { /nelvi/adapter kill "$@"; }
+help() { /nelvi/adapter help "$@"; }
+clear() { printf '\033[H\033[2J\033[3J'; }
+
+# Never complete from the container filesystem for Nelvi file commands.
+_nelvi_complete_paths() {
+  local current=${COMP_WORDS[COMP_CWORD]} candidate
+  if [[ $current == '~/'* ]]; then
+    current=/${current:2}
+  fi
+  COMPREPLY=()
+  while IFS= read -r candidate; do
+    [[ -n $candidate ]] && COMPREPLY+=("$candidate")
+  done < <(/nelvi/adapter complete "${COMP_WORDS[0]}" "$current" 2>/dev/null)
+  compopt -o filenames
+  if [[ ${#COMPREPLY[@]} -eq 1 && ${COMPREPLY[0]} == */ ]]; then
+    compopt -o nospace
+  fi
+}
+complete -F _nelvi_complete_paths ls cd cat mkdir rm cp mv
+complete -W 'ls cd pwd cat mkdir rm cp mv whoami apps ps kill org help clear' pwd whoami apps ps kill org help

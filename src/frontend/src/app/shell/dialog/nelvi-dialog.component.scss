@@ -1,0 +1,67 @@
+:host{display:contents}
+.nelvi-modal-backdrop{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;padding:24px;background:rgba(8,11,17,.34);animation:nelvi-modal-backdrop-in .14s ease-out}
+.nelvi-modal{width:min(480px,calc(100vw - 32px));max-height:min(720px,calc(100vh - 48px));max-height:min(720px,calc(100dvh - 48px));overflow:auto;outline:none;border:1px solid color-mix(in srgb,var(--nelvi-border) 80%,transparent);border-radius:22px;background:var(--nelvi-surface);color:var(--nelvi-text);box-shadow:0 14px 42px rgba(5,10,20,.16),0 2px 10px rgba(5,10,20,.08);padding:24px;animation:nelvi-modal-in .16s cubic-bezier(.2,.78,.25,1)}
+.nelvi-modal-symbol{display:grid;place-items:center;width:42px;height:42px;margin-bottom:16px;border-radius:13px;background:color-mix(in srgb,var(--nelvi-accent) 13%,var(--nelvi-surface));color:var(--nelvi-accent-strong);font-size:18px}.nelvi-modal-symbol.is-danger{background:color-mix(in srgb,var(--nelvi-danger) 13%,var(--nelvi-surface));color:var(--nelvi-danger-strong)}
+.nelvi-modal-copy h2{margin:0;color:var(--nelvi-text);font-size:19px;line-height:1.2;letter-spacing:-.015em}.nelvi-modal-copy p{margin:8px 0 0;color:var(--nelvi-text-secondary);font-size:13px;line-height:1.55}
+.nelvi-modal-choices{display:grid;gap:8px;margin-top:20px}.nelvi-modal-choice{width:100%;min-height:62px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--nelvi-border);border-radius:14px;background:var(--nelvi-surface-raised);color:var(--nelvi-text);text-align:left;cursor:default;outline:none;transition:border-color .12s,background .12s,box-shadow .12s,transform .12s}.nelvi-modal-choice:hover{background:var(--nelvi-surface-hover)}.nelvi-modal-choice:focus-visible{border-color:var(--nelvi-accent);box-shadow:0 0 0 3px var(--nelvi-focus-ring)}.nelvi-modal-choice.is-selected{border-color:color-mix(in srgb,var(--nelvi-accent) 72%,var(--nelvi-border));background:color-mix(in srgb,var(--nelvi-accent) 8%,var(--nelvi-surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nelvi-accent) 18%,transparent)}.nelvi-modal-choice-mark{display:grid;place-items:center;width:21px;height:21px;border:1.5px solid var(--nelvi-border);border-radius:50%;background:var(--nelvi-surface)}.nelvi-modal-choice.is-selected .nelvi-modal-choice-mark{border-color:var(--nelvi-accent);background:var(--nelvi-accent)}.nelvi-modal-choice-mark span{width:7px;height:7px;border-radius:50%;background:#fff;opacity:0}.nelvi-modal-choice.is-selected .nelvi-modal-choice-mark span{opacity:1}.nelvi-modal-choice-copy{display:grid;gap:3px;min-width:0}.nelvi-modal-choice-copy strong{font-size:13px}.nelvi-modal-choice-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--nelvi-text-secondary);font-size:12px}
+.nelvi-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:24px}.nelvi-modal-button{min-height:40px;padding:8px 16px;border:1px solid transparent;border-radius:11px;font-size:12px;font-weight:700;cursor:default;outline:none;transition:background .12s,border-color .12s,box-shadow .12s,transform .12s}.nelvi-modal-button:active:not(:disabled){transform:scale(.985)}.nelvi-modal-button:disabled{opacity:.45;cursor:default}.nelvi-modal-button:focus-visible{box-shadow:0 0 0 3px var(--nelvi-focus-ring)}.nelvi-modal-button.is-secondary{border-color:var(--nelvi-border);background:var(--nelvi-surface-raised);color:var(--nelvi-text)}.nelvi-modal-button.is-secondary:hover{background:var(--nelvi-surface-hover)}.nelvi-modal-button.is-primary{background:var(--nelvi-accent);color:#fff}.nelvi-modal-button.is-primary:hover{background:var(--nelvi-accent-strong)}.nelvi-modal-button.is-primary.is-danger{background:var(--nelvi-danger);color:#fff}.nelvi-modal-button.is-primary.is-danger:hover{background:var(--nelvi-danger-strong)}
+@keyframes nelvi-modal-backdrop-in{from{opacity:0}to{opacity:1}}@keyframes nelvi-modal-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:560px){.nelvi-modal-backdrop{align-items:end;padding:12px}.nelvi-modal{width:100%;border-radius:22px 22px 16px 16px;padding:20px}.nelvi-modal-actions{display:grid;grid-template-columns:1fr 1fr}.nelvi-modal-button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.nelvi-modal-backdrop,.nelvi-modal{animation:none}}
+
+/* RC4.6 dialog consistency */
+.nelvi-modal{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--nelvi-text-tertiary) 38%,transparent) transparent}
+.nelvi-modal-button{min-height:var(--nelvi-control-height);border-radius:12px;transition:background var(--nelvi-transition-fast),border-color var(--nelvi-transition-fast),box-shadow var(--nelvi-transition-fast),transform var(--nelvi-transition-fast)}
+.nelvi-modal-choice{transition:border-color var(--nelvi-transition-fast),background var(--nelvi-transition-fast),box-shadow var(--nelvi-transition-fast),transform var(--nelvi-transition-fast)}
+@media(max-width:420px){.nelvi-modal-backdrop{padding:8px}.nelvi-modal{padding:18px;border-radius:20px 20px 14px 14px}.nelvi-modal-actions{grid-template-columns:1fr}.nelvi-modal-button{width:100%}}
+
+/* System FileDialog: same overlay and same modal host as all Shell dialogs. */
+.nelvi-modal.is-file-picker{width:min(880px,calc(100vw - 32px));height:min(610px,calc(100dvh - 40px));max-height:calc(100dvh - 40px);display:flex;flex-direction:column;padding:0;overflow:hidden}
+.nelvi-file-dialog-header{padding:17px 22px;border-bottom:1px solid var(--nelvi-border)}
+.nelvi-file-dialog-header h2{font-size:17px;margin:0}
+.nelvi-file-dialog-layout{display:grid;grid-template-columns:180px minmax(0,1fr);flex:1;min-height:0}
+.nelvi-file-dialog-sidebar{padding:19px 11px;background:color-mix(in srgb,var(--nelvi-surface) 85%,var(--nelvi-accent) 5%);border-right:1px solid var(--nelvi-border);display:flex;flex-direction:column;gap:5px}
+.nelvi-file-dialog-sidebar strong{font-size:10px;letter-spacing:.07em;color:var(--nelvi-text-secondary);padding:4px 8px 10px}
+.nelvi-file-dialog-sidebar button{border:0;background:none;color:inherit;display:flex;align-items:center;gap:9px;padding:9px;border-radius:9px;font:inherit;font-size:12px;text-align:left}
+.nelvi-file-dialog-sidebar button.active,.nelvi-file-dialog-item.selected{background:color-mix(in srgb,var(--nelvi-accent) 16%,transparent)}
+.nelvi-file-dialog-main{min-width:0;min-height:0;display:flex;flex-direction:column;padding:13px;gap:10px}
+.nelvi-file-dialog-navigation{display:flex;align-items:center;gap:7px;min-width:0}
+.nelvi-file-dialog-navigation button,.nelvi-file-dialog-item button{border:0;background:transparent;color:inherit;padding:6px;border-radius:7px;cursor:default}
+.nelvi-file-dialog-navigation button[aria-pressed=true]{background:color-mix(in srgb,var(--nelvi-accent) 12%,transparent)}
+.nelvi-file-dialog-navigation button:disabled,.nelvi-file-dialog-item.ineligible{opacity:.42}
+.nelvi-file-dialog-navigation strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.nelvi-file-dialog-spacer{flex:1}
+.nelvi-file-dialog-search{display:flex;align-items:center;gap:8px;border:1px solid var(--nelvi-border);border-radius:9px;padding:6px 9px}
+.nelvi-file-dialog-search input{flex:1;min-width:0;background:transparent;color:inherit;border:0;outline:none;font:inherit}
+.nelvi-file-dialog-list{flex:1;min-height:0;overflow:auto;border:1px solid var(--nelvi-border);border-radius:9px;padding:5px}
+.nelvi-file-dialog-list.columns{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));align-content:start;gap:3px}
+.nelvi-file-dialog-item{display:flex;align-items:center;gap:9px;border-radius:6px;min-height:35px;padding:6px 9px;cursor:default;font-size:12px;user-select:none}
+.nelvi-file-dialog-item:hover{background:var(--nelvi-surface-hover)}
+.nelvi-file-dialog-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nelvi-file-dialog-item:focus-visible{outline:2px solid var(--nelvi-accent)}
+.nelvi-file-dialog-error{color:var(--nelvi-danger);font-size:12px}.nelvi-file-dialog-progress,.nelvi-file-dialog-empty{padding:30px;text-align:center;font-size:12px;color:var(--nelvi-text-secondary)}
+.nelvi-file-dialog-actions{margin:0;padding:14px 20px;border-top:1px solid var(--nelvi-border);align-items:center}
+.nelvi-file-dialog-actions>span{margin-right:auto;color:var(--nelvi-text-secondary);font-size:12px}
+.nelvi-modal.is-app-dialog{width:min(720px,calc(100vw - 32px));max-height:calc(100dvh - 40px)}
+/* Shared app dialogs: content scrolls independently while final actions remain in
+   one stable footer. The Shell remains the single modal/focus host. */
+.nelvi-modal.is-app-dialog{display:flex;flex-direction:column;overflow:hidden}
+.nelvi-app-dialog-content{flex:1 1 auto;min-height:0;overflow:auto;margin-top:15px}
+.nelvi-app-dialog-actions{flex:0 0 auto;margin-top:15px;padding-top:14px;border-top:1px solid var(--nelvi-border-subtle)}
+.nelvi-app-dialog-actions .nx-button{min-height:var(--nelvi-control-height)}
+@media(max-width:620px){.nelvi-file-dialog-layout{grid-template-columns:115px minmax(0,1fr)}.nelvi-file-dialog-sidebar{padding:9px 5px}.nelvi-file-dialog-sidebar button{font-size:11px;padding:7px 5px}.nelvi-file-dialog-actions{flex-wrap:wrap}}
+
+/* Browser file chooser is an implementation detail of the single Shell dialog, never an app control. */
+.nelvi-file-dialog-native-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
+
+/* Build 022: opaque, non-dismissible language transition in the existing host. */
+.nelvi-modal.is-language-update{width:min(420px,calc(100vw - 32px))}
+.nelvi-language-update{display:flex;flex-direction:column;align-items:center;gap:13px;text-align:center}
+.nelvi-language-update .nelvi-modal-copy p{margin-top:8px}
+.nelvi-language-spinner{display:block;width:35px;height:35px;border-radius:50%;border:3px solid var(--nelvi-border);border-top-color:var(--nelvi-accent);animation:nelvi-language-spin .9s linear infinite}
+.nelvi-language-phase,.nelvi-language-count{margin:0;color:var(--nelvi-text-secondary);font-size:12px}
+.nelvi-language-meter{height:5px;width:100%;border-radius:4px;background:var(--nelvi-border);overflow:hidden}
+.nelvi-language-meter span{display:block;height:100%;background:var(--nelvi-accent);transition:width .16s ease}
+.nelvi-language-error{margin:0;color:var(--nelvi-danger);font-size:12px;overflow-wrap:anywhere}
+@keyframes nelvi-language-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.nelvi-language-spinner{animation-duration:2.5s}}

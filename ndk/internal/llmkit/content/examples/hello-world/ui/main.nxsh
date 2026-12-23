@@ -1,0 +1,9 @@
+@use nelvi "nelvi"
+
+component Main() {
+	viewnml {
+		<section title="Welcome" description="" icon="" variant="">
+			<text value="Hello from Nelvi." tone="" />
+		</section>
+	}
+}

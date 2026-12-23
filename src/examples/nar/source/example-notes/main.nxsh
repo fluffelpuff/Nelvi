@@ -1,0 +1,25 @@
+/** Program of all three windows of the reference package Example Notes. **/
+@use nelvi "nelvi"
+
+component Main() {
+	state int clicks = 0;
+	state bool help = true;
+
+	fn count() {
+		clicks = clicks + 1;
+		nelvi::Notify("Nexa command executed", "success");
+	}
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<checkbox label="Show help" bind:checked={help} required={false} disabled={false} />
+			<if when={help}>
+				<text value="One app instance can own several windows." tone="info" />
+			</if>
+			<button label="Count" icon="" tone="primary" presentation="normal" active={false} disabled={false} busy={false} on:click={count} />
+			<if when={clicks > 0}>
+				<text value="Counted." tone="default" />
+			</if>
+		</stack>
+	}
+}

@@ -1,0 +1,121 @@
+/** Tags of Nelvi applications. Each is an Angular component (frontend/src/app/apps/nexa/nelvi-nexa-components.ts). Keep both in step. **/
+#registry
+	component propertyList(string variant) {
+		slot content;
+	}
+	component page(string layout, string chrome, string title, string description, string icon) {
+		slot content;
+	}
+	component stack(string direction, string gap, string variant) {
+		slot content;
+	}
+	component section(string title, string description, string icon, string variant) {
+		slot content;
+	}
+	component toolbar(string align, string variant) {
+		slot content;
+	}
+	component text(string value, string tone) {}
+	component heading(string value, int level) {}
+	component metricCard(string label, string value, string detail, string icon, float64 progress, string series, bool compact) {}
+	component status(string label, string value, string tone) {}
+	component button(string label, string icon, string tone, string presentation, bool active, bool disabled, bool busy) {
+		event click();
+	}
+	component list(string variant) {
+		slot content;
+	}
+	component empty(string title, string description, string icon) {}
+	component record(string primary, string icon) {
+		slot content;
+		slot actions;
+	}
+	component property(string label, string value, string tone) {}
+	component field(string label, string value, string kind, string placeholder, bool required, bool disabled, string layout, int rows, string min, string max, string step, string options, string optionLabels, string help) {
+		event change(string value);
+	}
+	component form(string variant) {
+		slot content;
+		slot actions;
+	}
+	component wallpaperPicker(string library, string selected, bool unsplashEnabled, bool disabled) {
+		event libraryChange(string library);
+		event select(string id);
+		slot content;
+	}
+	component photoSearch(string query, string placeholder, string searchLabel, bool busy, string emptyText) {
+		event queryChange(string query);
+		event search();
+		slot content;
+	}
+	component photoCard(string thumbUrl, string label, string author, string authorUrl, string sourceUrl, bool disabled) {
+		event select();
+	}
+	component checkbox(string label, bool checked, bool required, bool disabled) {
+		event change(bool checked);
+	}
+	component tileGrid(string variant, bool compact) {
+		slot content;
+	}
+	component tile(string primary, string secondary, string description, string badge, string icon, string imageUrl, bool selected, string variant, string contextKind, bool draggable, bool dropTarget, bool acceptsDrop) {
+		event select();
+		event click();
+		event doubleClick();
+		event dragStart();
+		event dragEnd();
+		event dragLeave();
+		event drop();
+	}
+	component listRow(string primary, string secondary, string status, string icon, string variant, bool clickable) {
+		event click();
+		event doubleClick();
+	}
+	component fileList(string variant, string columns, bool selectable, bool empty, string emptyTitle, string emptyIcon) {
+		slot content;
+	}
+	component fileRow(string cells, string icon, string variant, string widths, bool selected, bool folder, bool draggable, bool dragging, bool dropTarget, bool acceptsDrop, string contextKind) {
+		event select();
+		event click();
+		event doubleClick();
+		event dragStart();
+		event dragEnd();
+		event dragLeave();
+		event drop();
+	}
+	component dropZone(bool acceptsDrop) {
+		event drop();
+		slot content;
+	}
+	component mediaStrip(string urls, string captions) {}
+	component tabs(string items, string selected, string layout) {
+		event change(string value);
+	}
+	component searchField(string value, string placeholder, string variant) {
+		event change(string value);
+	}
+	component filePreview(string file, int revision, string name, string mime, int zoom, int rotation, string emptyTitle, string emptyDescription) {}
+	component terminalView(string output, int scrollback, bool inputEnabled, bool lineMode, string prompt, string completions, bool managed) {
+		event input(string data);
+	}
+	component hostEvent(string name) {
+		event raised(string value);
+	}
+	component composeVisual(string document, string fragments, string theme, string primary, string device, int selected, bool editable) {
+		event select(int index);
+		event move(int source, int target, string placement);
+		event nudge(int index, string direction);
+		event edit(int index, string text);
+		event image(int index);
+	}
+	component dialog(bool open, string title, string size, string closeLabel) {
+		event close();
+		slot content;
+		slot actions;
+	}
+	component splitView(string variant, string sidebarWidth) {
+		slot content;
+	}
+	component pane(string role, string variant, string title, string icon, string material, string selectionTone, string sidebarLayout) {
+		slot content;
+	}
+#end

@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+const fail = message => { throw new Error(`RC7.25 contract failed: ${message}`); };
+const expect = (condition, message) => { if (!condition) fail(message); };
+const html = fs.readFileSync(new URL('../frontend/src/app/shell/topbar/nelvi-topbar.component.html', import.meta.url), 'utf8');
+const ts = fs.readFileSync(new URL('../frontend/src/app/shell/topbar/nelvi-topbar.component.ts', import.meta.url), 'utf8');
+const icons = fs.readFileSync(new URL('../frontend/src/app/ui/icon/nelvi-icon.registry.ts', import.meta.url), 'utf8');
+expect(html.includes("(click)=\"toggleFullscreen()\""), 'fullscreen button missing from topbar');
+expect(html.includes("fullscreen() ? 'compress' : 'expand'"), 'fullscreen button does not switch icon');
+expect(html.includes("fullscreen() ? 'Vollbild verlassen' : 'Vollbild'") || (html.includes("locale.t('topbar.fullscreenExit')") && html.includes("locale.t('topbar.fullscreen')")), 'fullscreen button does not expose dynamic localized title');
+expect(ts.includes("document.documentElement.requestFullscreen()"), 'Fullscreen API request is missing');
+expect(ts.includes("document.exitFullscreen()"), 'Fullscreen API exit is missing');
+expect(ts.includes("@HostListener('document:fullscreenchange')"), 'fullscreenchange synchronization is missing');
+expect(ts.includes("id:'shell.fullscreen.toggle'"), 'global fullscreen command is missing');
+expect(icons.includes('compress: stroke('), 'compress icon is missing');
+console.log('RC7.25 fullscreen switch contract OK');

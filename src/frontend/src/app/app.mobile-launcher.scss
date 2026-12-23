@@ -1,0 +1,45 @@
+/* Mobile Launcher has its own app presentation. The desktop window DOM,
+   layout recovery and app instances remain unchanged and mounted. */
+.nelvi-shell-launcher .nelvi-presentation-launcher{position:absolute;inset:0;background:transparent;box-shadow:none}
+.nelvi-shell-launcher .nelvi-presentation-launcher::before,
+.nelvi-shell-launcher .nelvi-presentation-launcher::after{display:none}
+/* Desktop app hosts retain their position in the same window manager. The
+   launcher only changes how that *one* stable host is presented. */
+.nelvi-workspace-app-surface{display:contents}
+.nelvi-shell-launcher .nelvi-workspace-app-surface{
+  position:absolute;inset:0;display:block;min-width:0;min-height:0;pointer-events:none;
+}
+.nelvi-shell-launcher .nelvi-workspace-app-surface>.app-window{pointer-events:auto}
+.nelvi-presentation-launcher .nelvi-workspace-app-surface>.app-window:not(.is-active){display:none!important}
+.nelvi-presentation-launcher .nelvi-workspace-app-surface>.app-window.is-active:not(.is-minimized){
+  inset:calc(54px + env(safe-area-inset-top)) 0 calc(65px + env(safe-area-inset-bottom))!important;
+  width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:var(--nelvi-surface-content);transform:none!important;transition:none!important;
+}
+.nelvi-presentation-launcher .nelvi-workspace-app-surface>.app-window .window-body{height:auto!important;min-height:0;flex:1 1 auto}
+.nelvi-presentation-launcher .nelvi-workspace-app-surface>.app-window .window-content{min-width:0;min-height:0;flex:1 1 auto}
+.nelvi-shell-launcher .nelvi-mobile-launcher{inset:0 0 calc(65px + env(safe-area-inset-bottom));padding:calc(24px + env(safe-area-inset-top)) 18px 24px;overscroll-behavior:contain}
+.nelvi-shell-launcher .nelvi-mobile-app-grid>button{min-height:106px;padding:5px 2px;border-radius:16px;touch-action:manipulation;align-items:center;text-align:center}
+.nelvi-shell-launcher .nelvi-mobile-app-grid>button:active{background:var(--nelvi-surface-hover)}
+.nelvi-shell-launcher .nelvi-mobile-app-grid>button:focus-visible{outline:2px solid var(--nelvi-accent);outline-offset:2px}
+.nelvi-mobile-appbar{position:absolute;z-index:100000;inset:0 0 auto;min-height:calc(54px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:6px;border-bottom:1px solid var(--nelvi-border-subtle);background:var(--nelvi-surface-chrome);color:var(--nelvi-text)}
+.nelvi-mobile-appbar strong{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;font-size:13px;font-weight:650}
+.nelvi-mobile-appbar strong span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nelvi-mobile-appbar button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:4px 8px;border:0;border-radius:10px;background:transparent;color:var(--nelvi-accent-strong);font-weight:600;font-size:12px}
+.nelvi-mobile-appbar button:active{background:var(--nelvi-surface-hover)}
+.nelvi-mobile-appbar button:focus-visible,.nelvi-mobile-dock button:focus-visible,.nelvi-mobile-switcher button:focus-visible{outline:2px solid var(--nelvi-accent);outline-offset:-2px}
+.nelvi-mobile-back{justify-self:start}.nelvi-mobile-app-switch{justify-self:end}
+.nelvi-shell-launcher .nelvi-mobile-dock{gap:4px;justify-content:space-around;background:var(--nelvi-surface-overlay)}
+.nelvi-shell-launcher .nelvi-mobile-dock button{flex:1;max-width:none;min-width:0;touch-action:manipulation}
+.nelvi-mobile-switcher-backdrop{position:absolute;z-index:109000;inset:0 0 calc(65px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--nelvi-desktop) 48%,transparent)}
+.nelvi-shell-launcher .nelvi-mobile-switcher{z-index:110000;bottom:calc(76px + env(safe-area-inset-bottom));padding:12px;gap:5px;max-height:min(70dvh,540px)}
+.nelvi-mobile-switcher-entry{display:flex;align-items:center;min-width:0;border:1px solid var(--nelvi-border-subtle);border-radius:12px;background:var(--nelvi-surface-raised)}
+.nelvi-mobile-switcher-entry.is-selected{border-color:color-mix(in srgb,var(--nelvi-accent) 35%,var(--nelvi-border-subtle))}
+.nelvi-mobile-switcher-entry .nelvi-mobile-switcher-open{display:flex;align-items:center;gap:12px;min-width:0;min-height:52px;flex:1;border:0;background:transparent;padding:8px 10px;text-align:left}
+.nelvi-mobile-switcher-open span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nelvi-mobile-switcher-close{width:44px;min-width:44px;height:44px;display:grid;place-items:center;margin-right:4px;border:0;border-radius:10px;background:transparent;color:var(--nelvi-text-secondary)}
+.nelvi-mobile-no-windows{padding:12px;color:var(--nelvi-text-secondary);font-size:13px}
+.nelvi-shell-launcher .nelvi-toast-stack{bottom:calc(75px + env(safe-area-inset-bottom));left:12px;right:12px;width:auto}
+@media(max-width:360px){.nelvi-mobile-appbar button span{display:none}}
+@media(prefers-reduced-motion:reduce){.nelvi-shell-launcher .app-window{animation:none!important}}

@@ -1,0 +1,93 @@
+{
+  "name": "nelvi-ndk",
+  "displayName": "Nelvi Developer Kit",
+  "description": "Nelvi NDK build commands",
+  "version": "1.0.15",
+  "publisher": "nelvi",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onCommand:nelvi.ndk.build",
+    "onCommand:nelvi.ndk.validate",
+    "onCommand:nelvi.ndk.verify",
+    "onCommand:nelvi.ndk.dependencies",
+    "onCommand:nelvi.ndk.doctor",
+    "onCommand:nelvi.ndk.preview",
+    "onCommand:nelvi.ndk.openPreview",
+    "onCommand:nelvi.ndk.compatibility"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Running the NDK executes project build commands. Trust this workspace first."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "nelvi.ndk.build",
+        "title": "Nelvi: Build NAR Artifact",
+        "category": "Nelvi NDK"
+      },
+      {
+        "command": "nelvi.ndk.validate",
+        "title": "Nelvi: Validate Project",
+        "category": "Nelvi NDK"
+      },
+      {
+        "command": "nelvi.ndk.verify",
+        "title": "Nelvi: Verify Built Artifact",
+        "category": "Nelvi NDK"
+      },
+      {
+        "command": "nelvi.ndk.dependencies",
+        "title": "Nelvi: Resolve Service Dependencies",
+        "category": "Nelvi NDK"
+      },
+      {
+        "command": "nelvi.ndk.doctor",
+        "title": "Nelvi: Diagnose Project",
+        "category": "Nelvi NDK"
+      },
+      {
+        "command": "nelvi.ndk.preview",
+        "title": "Nelvi: Start Developer Preview",
+        "category": "Nelvi NDK"
+      },
+      {
+        "command": "nelvi.ndk.openPreview",
+        "title": "Nelvi: Open Developer Preview in Browser",
+        "category": "Nelvi NDK"
+      },
+      {
+        "command": "nelvi.ndk.compatibility",
+        "title": "Nelvi: Check App Compatibility",
+        "category": "Nelvi NDK"
+      }
+    ],
+    "configuration": {
+      "title": "Nelvi Developer Kit",
+      "properties": {
+        "nelvi.ndk.executable": {
+          "type": "string",
+          "default": "ndk",
+          "description": "Path to the NDK CLI executable (e.g. ndk, ndk.exe, or an absolute path)."
+        },
+        "nelvi.ndk.previewPort": {
+          "type": "integer",
+          "default": 4173,
+          "minimum": 1024,
+          "maximum": 65535,
+          "description": "Local browser preview port on 127.0.0.1."
+        }
+      }
+    }
+  }
+}

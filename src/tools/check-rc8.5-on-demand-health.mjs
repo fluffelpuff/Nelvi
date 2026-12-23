@@ -1,0 +1,33 @@
+import { readFileSync } from 'node:fs';
+const read=p=>readFileSync(p,'utf8');
+const fail=m=>{throw new Error(m)};
+const need=(s,t,m)=>{if(!s.includes(t))fail(m||`missing ${t}`)};
+const forbid=(s,t,m)=>{if(s.includes(t))fail(m||`forbidden ${t}`)};
+const compose=read('../compose.yml');
+const production=read('../docker/compose.production.yml');
+for(const source of [compose,production]){
+  need(source,'condition: service_started','startup ordering uses service_started');
+  need(source,'condition: service_completed_successfully','file service still waits for one-shot bucket init');
+  need(source,'NELVI_STARTUP_RETRY_MIN_INTERVAL','startup retry min interval is configurable');
+  need(source,'NELVI_STARTUP_RETRY_MAX_INTERVAL','startup retry max interval is configurable');
+  need(source,'RUSTFS_CONSOLE_ENABLE: "false"','unused RustFS console is disabled');
+}
+const main=read('backend/cmd/nelvi/main.go');
+const retry=read('backend/internal/startup/retry.go');
+need(main,'retryStartup(context.Background(), "persistence"','persistence waits with application-level backoff');
+need(main,'retryStartup(context.Background(), "cluster registry"','cluster registry waits with application-level backoff');
+need(main,'retryStartup(context.Background(), "file transfer registry"','file transfer registry waits with application-level backoff');
+need(retry,'time.NewTimer','startup retry sleeps instead of busy polling');
+need(retry,'delay *= 2','startup retry uses exponential backoff');
+const health=read('backend/internal/server/service_health.go');
+const methods=read('backend/internal/server/method_registry.go');
+const server=read('backend/internal/server/server.go');
+need(health,'func (s *Server) probeSystemHealth','explicit on-demand system health probe exists');
+need(methods,'system.health.probe','on-demand health probe is app-callable');
+need(server,'case "system.health.probe"','protocol dispatch exposes on-demand health probe');
+const page=read('apps/admin-center/ui/system.nxsh');
+need(page,'async fn probe()','Admin Center probes services only on command');
+need(page,'nelvi::TryProbeSystemHealth()','Admin Center probes services only on command');
+need(page,'on:click={probe}','Admin Center exposes explicit service status action');
+need(page,'Dienste jetzt prüfen','Admin Center exposes explicit service status action');
+console.log('Nelvi RC8.5 ON-DEMAND HEALTH CHECK OK');

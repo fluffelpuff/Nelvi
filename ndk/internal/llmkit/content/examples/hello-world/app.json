@@ -1,0 +1,26 @@
+{
+  "schema": "nelvi.app-source/v1",
+  "id": "org.example.hello-world",
+  "name": "Hello World",
+  "version": "0.1.0",
+  "publisher": "Example Developer",
+  "description": "Created with Nelvi NDK",
+  "icon": "code",
+  "entry": "ui/main.nxsh",
+  "launchPermission": "org.example.hello-world.launch",
+  "permissions": [
+    "org.example.hello-world.launch"
+  ],
+  "singleInstance": true,
+  "delivery": "prebuilt",
+  "windows": [
+    {
+      "id": "main",
+      "title": "Hello World",
+      "initial": true,
+      "singleton": true,
+      "width": 850,
+      "height": 580
+    }
+  ]
+}

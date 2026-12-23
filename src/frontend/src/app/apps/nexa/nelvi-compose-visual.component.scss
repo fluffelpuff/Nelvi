@@ -1,0 +1,38 @@
+/* The page surface of the Compose editor. Page data never supplies CSS, markup, scripts or navigation. */
+:host{display:block;min-width:0;width:100%;height:auto}
+.compose-surface{display:flex;justify-content:center;min-width:0;padding:18px 8px;overflow:auto;overscroll-behavior:contain;color:var(--compose-preview-text,#1b2430)}
+.compose-page{box-sizing:border-box;width:100%;max-width:1060px;min-height:310px;min-width:0;padding:28px;background:var(--compose-page-background,#fff);border:1px solid #0002;border-radius:8px;display:flex;flex-direction:column;gap:16px;box-shadow:0 2px 16px #0001;transition:max-width .15s ease}
+.device-mobile .compose-page{max-width:390px}
+.device-tablet .compose-page{max-width:740px}
+.is-soft .compose-page{border-radius:10px}
+.is-rounded .compose-page{border-radius:22px}
+.spacing-relaxed .compose-page{gap:28px}
+.spacing-compact .compose-page{gap:8px}
+.compose-item{position:relative;min-width:0;box-sizing:border-box;word-break:break-word}
+.compose-item.is-container{padding:12px;border:1px solid #0002;border-radius:8px;background:var(--compose-preview-surface,#f5f6f9)}
+.compose-item:focus-visible{outline:2px solid var(--compose-preview-accent,#645ec1);outline-offset:3px}
+.is-editable .compose-item{cursor:default}
+.is-editable .compose-item.is-selected{outline:2px solid var(--compose-preview-accent,#645ec1);outline-offset:2px}
+.compose-edit-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-bottom:8px;border-bottom:1px solid #0002;padding-bottom:7px;font-size:.75rem}
+.compose-edit-tools button,.compose-inline-editor button{border:1px solid #0003;border-radius:6px;background:var(--compose-preview-surface,#f5f6f9);color:var(--compose-preview-text,#1b2430);padding:4px 7px;cursor:default}
+.compose-type{margin-right:auto;font-size:.7rem;opacity:.7;text-transform:capitalize}
+.compose-heading{white-space:pre-wrap;font-size:1.8rem;margin:0;line-height:1.25;font-weight:650}
+.compose-heading.is-large{font-size:2.5rem}
+.compose-heading.is-small{font-size:1.2rem}
+.compose-text{font-size:1rem;line-height:1.55;margin:0;white-space:pre-wrap}
+.compose-button{background:var(--compose-primary-background,#2459b5);border:0;border-radius:var(--compose-primary-radius,10px);color:var(--compose-primary-foreground,#fff);font:inherit;font-weight:var(--compose-primary-weight,650);padding:var(--compose-primary-padding-y,10px) var(--compose-primary-padding-x,22px);opacity:1;cursor:default}
+.compose-link{color:var(--compose-preview-accent,#645ec1);text-decoration:underline}
+.compose-image{display:block;max-width:100%;height:auto;border-radius:5px}
+.compose-caption{font-size:.78rem;opacity:.65;margin:5px 0 0}
+.compose-divider{border:0;border-top:1px solid #0003;margin:4px 0}
+.compose-children{display:flex;flex-direction:column;gap:12px;min-width:0;margin-top:8px}
+.compose-children.is-grid{display:grid;grid-template-columns:repeat(var(--compose-columns,2),minmax(0,1fr));gap:12px;min-width:0}
+.compose-inert,.compose-placeholder{background:var(--compose-preview-surface,#f5f6f9);border:1px dashed #0003;border-radius:7px;padding:14px;font-size:.85rem}
+.compose-inert small{display:block;font-size:.7rem;opacity:.6;margin-top:4px}
+.compose-empty{padding:50px 14px;text-align:center;opacity:.65;font-size:.9rem}
+.compose-inline-editor{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.compose-inline-editor textarea{flex:1 1 160px;min-width:0;font:inherit;padding:6px;border:1px solid #0005;border-radius:6px}
+@container (max-width:540px){.compose-page{padding:14px}.compose-children.is-grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.compose-page{transition:none}}
+
+.compose-drop-inside{border:1px dashed var(--compose-preview-accent,#645ec1);border-radius:6px;padding:6px;text-align:center;font-size:.72rem;opacity:.75;margin-bottom:8px}

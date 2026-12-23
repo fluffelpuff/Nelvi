@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const source = file => readFileSync(file, 'utf8');
+const host=source('frontend/src/app/shell/dialog/nelvi-dialog.component.html');
+const service=source('frontend/src/app/shell/dialog/nelvi-dialog.service.ts');
+const hostCss=source('frontend/src/app/shell/dialog/nelvi-dialog.component.scss');
+const need=(haystack,needle,reason)=>assert.ok(haystack.includes(needle),reason);
+need(service,'actionsTemplate?: TemplateRef<unknown>', 'Shell service must transport the footer template');
+need(host,'@if(item.app?.actionsTemplate; as actions)', 'Shell host must render the app-supplied footer');
+need(hostCss,'flex-direction:column;overflow:hidden','Shell modal must keep scroll inside its content');
+need(hostCss,'flex:0 0 auto;margin-top:15px','Shell footer must remain stable during content scrolling');
+assert.equal((host.match(/nelvi-app-dialog-actions/g)||[]).length,1,'Shell must render exactly one app footer');
+console.log('OK shared dialog actions: one host and a fixed footer');

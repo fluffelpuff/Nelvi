@@ -1,0 +1,308 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Network, addon, node and command records of the running system. **/
+
+component SystemNetworkPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state string maxBytes = "";
+	state string rate = "";
+	state string dns = "";
+	state NetworkAuditEntry[] entries = NetworkAuditEntry[]{};
+	state bool open = false;
+	state Fact[] facts = Fact[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Netzwerk"])} on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<heading value="Gateway" level={3} />
+						<propertyList variant="rows">
+							<property label={unwrap(t["Max. Antwortgröße"])} value={maxBytes} tone="default" />
+							<property label={unwrap(t["Rate Limit / Minute"])} value={rate} tone="default" />
+							<property label={unwrap(t["DNS-Prüfung"])} value={dns} tone="default" />
+						</propertyList>
+						<heading value={unwrap(t["Letzte Zugriffe"])} level={3} />
+						<list variant="grouped">
+							<for each={entries} as="e" key={e.id}>
+								<AdminRow id={e.id} primary={e.host} secondary={e.method} status={e.outcome} icon="network" on:choose={show} />
+							</for>
+						</list>
+						<if when={len(entries) == 0}>
+							<empty title={unwrap(t["Noch keine Netzwerkaktivität"])} description="" icon="network" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Netzwerk"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<FactsDialog open={open} title={unwrap(t["Netzwerkzugriff"])} closeLabel={unwrap(t["Schließen"])} facts={facts} on:close={close} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn close() {
+		open = false;
+	}
+
+	fn show(string id) {
+		for int i = range entries {
+			if entries[i].id == id {
+				NetworkAuditEntry e = entries[i];
+				facts = Fact[]{fact(unwrap(t["Zeit"]), e.time), fact(unwrap(t["Methode"]), e.method), fact(unwrap(t["Ziel"]), e.host), fact("HTTP", convert::IntToString(e.statusCode)), fact(unwrap(t["Ergebnis"]), e.outcome), fact(unwrap(t["Dauer (ms)"]), convert::IntToString(e.durationMs))};
+				open = true;
+			}
+		}
+	}
+
+	async fn load() {
+		SystemActivityView found, error failure = await nelvi::TrySystemActivity();
+		if failure != nil {
+			return;
+		}
+		maxBytes = convert::IntToString(found.network.gateway.defaultMaxResponseBytes);
+		rate = convert::IntToString(found.network.gateway.defaultRateLimitPerMinute);
+		dns = found.network.gateway.dnsValidation;
+		entries = found.networkAudit.items;
+	}
+
+	async fn onChange() {
+		if ready {
+			await load();
+		}
+	}
+
+	timer after 1 {
+		HostSubscription auditSub = subscribeHost(nelvi::NetworkAuditCreated, onChange);
+		t = await systemWords(string[]{"Netzwerk", "Max. Antwortgröße", "Rate Limit / Minute", "DNS-Prüfung", "Letzte Zugriffe", "Noch keine Netzwerkaktivität", "Netzwerkzugriff", "Zeit", "Methode", "Ziel", "Ergebnis", "Dauer (ms)"}, string[]{});
+		await load();
+		ready = true;
+	}
+}
+
+component SystemAddonsPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state string registered = "";
+	state string records = "";
+	state AddonAuditEntry[] entries = AddonAuditEntry[]{};
+	state bool open = false;
+	state Fact[] facts = Fact[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title="Addons" on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<heading value="Runtime" level={3} />
+						<propertyList variant="rows">
+							<property label={unwrap(t["Registriert"])} value={registered} tone="default" />
+							<property label={unwrap(t["Audit-Einträge"])} value={records} tone="default" />
+						</propertyList>
+						<heading value={unwrap(t["Letzte Ausführungen"])} level={3} />
+						<list variant="grouped">
+							<for each={entries} as="e" key={e.id}>
+								<AdminRow id={e.id} primary={e.addonId} secondary={e.commandId} status={e.outcome} icon="addons" on:choose={show} />
+							</for>
+						</list>
+						<if when={len(entries) == 0}>
+							<empty title={unwrap(t["Noch keine Addon-Aktivität"])} description="" icon="addons" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title="Addons" workspaceLabel={unwrap(t["Organisation"])} />
+				<FactsDialog open={open} title={unwrap(t["Addon-Ausführung"])} closeLabel={unwrap(t["Schließen"])} facts={facts} on:close={close} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn close() {
+		open = false;
+	}
+
+	fn show(string id) {
+		for int i = range entries {
+			if entries[i].id == id {
+				AddonAuditEntry e = entries[i];
+				facts = Fact[]{fact(unwrap(t["Zeit"]), e.time), fact("Addon", e.addonId), fact(unwrap(t["Befehl"]), e.commandId), fact(unwrap(t["Ergebnis"]), e.outcome), fact(unwrap(t["Dauer (ms)"]), convert::IntToString(e.durationMs)), fact(unwrap(t["Fehler"]), e.errorCode)};
+				open = true;
+			}
+		}
+	}
+
+	async fn load() {
+		SystemActivityView found, error failure = await nelvi::TrySystemActivity();
+		if failure != nil {
+			return;
+		}
+		registered = convert::IntToString(found.runtime.addons);
+		records = convert::IntToString(found.runtime.addonAuditRecords);
+		entries = found.addonAudit.items;
+	}
+
+	async fn onChange() {
+		if ready {
+			await load();
+		}
+	}
+
+	timer after 1 {
+		HostSubscription auditSub = subscribeHost(nelvi::AddonAuditCreated, onChange);
+		t = await systemWords(string[]{"Registriert", "Audit-Einträge", "Letzte Ausführungen", "Noch keine Addon-Aktivität", "Addon-Ausführung", "Zeit", "Befehl", "Ergebnis", "Dauer (ms)", "Fehler"}, string[]{});
+		await load();
+		ready = true;
+	}
+}
+
+component SystemNodesPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state ClusterNodeView[] entries = ClusterNodeView[]{};
+	state bool open = false;
+	state Fact[] facts = Fact[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title="Nodes" on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<list variant="grouped">
+							<for each={entries} as="e" key={e.id}>
+								<AdminRow id={e.id} primary={e.id} secondary={e.address} status={e.kind} icon="network" on:choose={show} />
+							</for>
+						</list>
+						<if when={len(entries) == 0}>
+							<empty title={unwrap(t["Keine Nodes sichtbar"])} description="" icon="network" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title="Nodes" workspaceLabel={unwrap(t["Organisation"])} />
+				<FactsDialog open={open} title={unwrap(t["Cluster-Node"])} closeLabel={unwrap(t["Schließen"])} facts={facts} on:close={close} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn close() {
+		open = false;
+	}
+
+	fn show(string id) {
+		for int i = range entries {
+			if entries[i].id == id {
+				ClusterNodeView e = entries[i];
+				facts = Fact[]{fact("Node", e.id), fact(unwrap(t["Typ"]), e.kind), fact("Version", e.version), fact(unwrap(t["Adresse"]), e.address), fact("Heartbeat", e.lastSeenAt)};
+				open = true;
+			}
+		}
+	}
+
+	async fn load() {
+		SystemActivityView found, error failure = await nelvi::TrySystemActivity();
+		if failure != nil {
+			return;
+		}
+		entries = found.cluster.nodes;
+	}
+
+	async fn onChange() {
+		if ready {
+			await load();
+		}
+	}
+
+	timer after 1 {
+		HostSubscription nodeSub = subscribeHost(nelvi::ClusterNodeUpdated, onChange);
+		t = await systemWords(string[]{"Keine Nodes sichtbar", "Cluster-Node", "Typ", "Adresse"}, string[]{});
+		await load();
+		ready = true;
+	}
+}
+
+component SystemAuditPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state CommandAuditEntry[] entries = CommandAuditEntry[]{};
+	state bool open = false;
+	state Fact[] facts = Fact[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title="Audit" on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<list variant="grouped">
+							<for each={entries} as="e" key={e.id}>
+								<AdminRow id={e.id} primary={e.commandId} secondary={e.username} status={e.clientKind} icon="recent" on:choose={show} />
+							</for>
+						</list>
+						<if when={len(entries) == 0}>
+							<empty title={unwrap(t["Noch keine protokollierten Befehle"])} description="" icon="recent" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title="Audit" workspaceLabel={unwrap(t["Organisation"])} />
+				<FactsDialog open={open} title={unwrap(t["Befehlsprotokoll"])} closeLabel={unwrap(t["Schließen"])} facts={facts} on:close={close} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn close() {
+		open = false;
+	}
+
+	fn show(string id) {
+		for int i = range entries {
+			if entries[i].id == id {
+				CommandAuditEntry e = entries[i];
+				facts = Fact[]{fact(unwrap(t["Zeit"]), e.time), fact(unwrap(t["Befehl"]), e.commandId), fact(unwrap(t["Benutzer"]), e.username), fact("Client", e.clientKind)};
+				open = true;
+			}
+		}
+	}
+
+	async fn load() {
+		SystemActivityView found, error failure = await nelvi::TrySystemActivity();
+		if failure != nil {
+			return;
+		}
+		entries = found.commandAudit.items;
+	}
+
+	async fn onChange() {
+		if ready {
+			await load();
+		}
+	}
+
+	timer after 1 {
+		HostSubscription auditSub = subscribeHost(nelvi::AuditCommandCreated, onChange);
+		t = await systemWords(string[]{"Noch keine protokollierten Befehle", "Befehlsprotokoll", "Zeit", "Befehl", "Benutzer"}, string[]{});
+		await load();
+		ready = true;
+	}
+}

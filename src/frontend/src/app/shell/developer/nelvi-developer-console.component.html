@@ -1,0 +1,45 @@
+<ng-template #content>
+ <section class="developer-workbench">
+  <nav class="developer-tabs" [attr.aria-label]="tr('Diagnostic views','Diagnoseansichten')">
+   @for(tab of views;track tab[0]){
+    <button type="button" [attr.aria-pressed]="view()===tab[0]" (click)="select(tab[0])">{{tr(tab[1],tab[2])}}</button>
+   }
+  </nav>
+  <div class="developer-toolbar">
+   <span>{{tr('Live workspace • DEV • Metadata only','Aktiver Workspace • DEV • Nur Metadaten')}}</span>
+   @if(view()==='commands'&&canRunTests()){
+    <button type="button" [disabled]="busy()" (click)="runDiagnostics()">{{tr('Run quick diagnostics','Schnelldiagnose ausführen')}}</button>
+   }
+   @if(view()==='console'||view()==='events'||view()==='network'||view()==='nexa'){
+    <button type="button" (click)="clear()">{{tr('Clear trace','Protokoll leeren')}}</button>
+   }
+   <button type="button" [disabled]="busy()" (click)="select(view())">{{tr('Refresh','Aktualisieren')}}</button>
+  </div>
+  @if(error()){<p role="alert" class="developer-error">{{error()}}</p>}
+  @if(busy()){<p role="status">{{tr('Loading…','Wird geladen…')}}</p>}
+  @if(result()!==null){<pre class="developer-data">{{result()|json}}</pre>}
+  @if(view()==='console'){
+   @if(backendLogStatus()==='ended'||backendLogStatus()==='unavailable'){<button type="button" (click)="startBackendLogs()">{{tr('Reconnect log stream','Logstream erneut verbinden')}}</button>}
+   <p role="status">Core: {{backendLogStatus()}} @if(droppedLogs()>0){ • {{droppedLogs()}} {{tr('records dropped','Einträge verworfen')}}}</p>
+  }
+  @if(view()==='nexa'){
+   <p>{{tr('Live inspector for open workspace app windows. Values, credentials and source text are not included.','Live-Inspektor für offene Workspace-App-Fenster. Werte, Zugangsdaten und Quelltext werden nicht ausgegeben.')}}</p>
+   @if(inspectorItems().length){
+    <label>{{tr('Window / runtime','Fenster / Runtime')}}
+     <select #runtimeSelect (change)="chooseInspector(runtimeSelect.selectedIndex)">
+      @for(item of inspectorItems();track $index){<option [selected]="$index===inspectorIndex()">{{item.windowId}} • {{$index+1}}</option>}
+     </select>
+    </label>
+     <pre class="developer-data">{{inspector()?.details|json}}</pre>
+   }@else{<p>{{tr('No active inspectable windows.','Keine aktiven inspizierbaren Fenster.')}}</p>}
+  }
+  @if(view()==='console'||view()==='network'||view()==='events'||view()==='nexa'){
+   <div class="developer-trace" role="region" [attr.aria-label]="tr('Recent runtime records','Aktuelle Laufzeitereignisse')" tabindex="0">
+    <table><thead><tr><th>{{tr('Time','Zeit')}}</th><th>{{tr('Operation','Vorgang')}}</th><th>Status</th><th>{{tr('Window','Fenster')}}</th><th>ms</th></tr></thead>
+     <tbody>@for(entry of filtered();track $index){<tr><td>{{entry.at}}</td><td>{{entry.operation}}</td><td>{{entry.status}}</td><td>{{entry.windowId||'—'}}</td><td>{{entry.durationMs??'—'}}</td></tr>}
+     @empty{<tr><td colspan="5">{{tr('No records since opening the console.','Seit Öffnen der Console liegen keine Ereignisse vor.')}}</td></tr>}</tbody>
+    </table>
+   </div>
+  }
+ </section>
+</ng-template>

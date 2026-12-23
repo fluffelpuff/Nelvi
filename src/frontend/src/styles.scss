@@ -1,0 +1,173 @@
+/* Nelvi public UI is provided exclusively by the Nelvi Design System. */
+
+/* RC6.11 semantic window surfaces. Legacy surface tokens remain the palette source. */
+:root{--nelvi-window-frame:var(--nelvi-surface-chrome);--nelvi-window-content:var(--nelvi-surface-content);--nelvi-window-frame-current:var(--nelvi-window-frame);--nelvi-window-frame-hover:color-mix(in srgb,var(--nelvi-text) 5%,var(--nelvi-window-frame));--nelvi-window-frame-active:color-mix(in srgb,var(--nelvi-accent) 18%,var(--nelvi-window-frame));--nelvi-window-sidebar-current:var(--nelvi-window-frame-current);--nelvi-window-sidebar-tint:color-mix(in srgb,var(--nelvi-window-frame-current) 96%,var(--nelvi-accent) 4%);--nelvi-window-sidebar-glass:color-mix(in srgb,var(--nelvi-window-sidebar-tint) 50%,transparent);--nelvi-window-sidebar-sheen:color-mix(in srgb,#fff 7%,transparent);--nelvi-window-sidebar-outline:color-mix(in srgb,#fff 7%,transparent);--nelvi-window-sidebar-shadow:rgba(4,11,23,.14)}
+.app-window{--nelvi-window-frame-current:var(--nelvi-window-frame);--nelvi-window-frame-divider:color-mix(in srgb,var(--nelvi-border-strong) 52%,var(--nelvi-border-subtle))}
+.app-window:not(.is-active){--nelvi-window-frame-current:color-mix(in srgb,var(--nelvi-window-frame) 90%,var(--nelvi-surface-raised));--nelvi-window-sidebar-tint:color-mix(in srgb,var(--nelvi-window-frame-current) 97%,var(--nelvi-accent) 3%);--nelvi-window-sidebar-glass:color-mix(in srgb,var(--nelvi-window-sidebar-tint) 44%,transparent);--nelvi-window-sidebar-outline:color-mix(in srgb,#fff 5%,transparent);--nelvi-window-sidebar-shadow:rgba(4,11,23,.09);--nelvi-window-frame-divider:color-mix(in srgb,var(--nelvi-border) 42%,var(--nelvi-border-subtle))}
+
+/* RC6.16 SVG icon surface: crisp, rounded, macOS-inspired without system-font glyphs. */
+.launcher-app-icon,.nx-tile-grid.variant-store .nx-tile-icon,.nx-page-icon{
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 42%,transparent),0 3px 9px rgba(13,22,38,.09);
+}
+.launcher-app-icon nelvi-icon,.nx-tile-grid.variant-store .nx-tile-icon nelvi-icon,.nx-page-icon nelvi-icon{
+  width:1.08em;height:1.08em;
+}
+
+/* RC6.17 icon/toolbar metrics. Icons stay eager in the shell bundle; these tokens only control optical presentation. */
+:root{--nelvi-icon-xs:14px;--nelvi-icon-sm:16px;--nelvi-icon-md:18px;--nelvi-icon-lg:22px;--nelvi-icon-xl:28px;--nelvi-toolbar-control-size:34px;--nelvi-toolbar-control-height:32px;--nelvi-toolbar-icon-size:18px;--nelvi-toolbar-search-height:34px;--nelvi-window-control-size:12px;--nelvi-window-control-hitbox:20px;--nelvi-window-controls-gap:4px;--nelvi-window-controls-group-width:68px;--nelvi-window-controls-safe-inline-start:108px;--nelvi-app-icon-sm:38px;--nelvi-app-icon-md:46px;--nelvi-app-icon-lg:56px}
+
+/* Built-in app glyphs are still bundled SVGs, but receive a distinct application layer from monochrome shell controls. */
+nelvi-icon.variant-app[data-icon="folder"],nelvi-icon.variant-app[data-icon="fileFolder"]{color:#4d8fe8}
+nelvi-icon.variant-app[data-icon="settings"]{color:#8994a5}
+nelvi-icon.variant-app[data-icon="app"]{color:#786ee8}
+nelvi-icon.variant-app[data-icon="users"]{color:#4e9f91}
+nelvi-icon.variant-app[data-icon="cpu"]{color:#d58a45}
+nelvi-icon.variant-app[data-icon="network"]{color:#4f94ca}
+nelvi-icon.variant-app[data-icon="key"]{color:#d3a33d}
+nelvi-icon.variant-app[data-icon="addons"]{color:#8a76d6}
+nelvi-icon.variant-app[data-icon="background"]{color:#6c849f}
+
+.start-menu .launcher-app-icon{width:var(--nelvi-app-icon-md)!important;height:var(--nelvi-app-icon-md)!important;border-radius:14px!important;background:linear-gradient(145deg,color-mix(in srgb,var(--nelvi-surface-content) 78%,var(--nelvi-accent) 10%),color-mix(in srgb,var(--nelvi-surface-raised) 94%,var(--nelvi-accent)));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 46%,transparent),0 5px 14px rgba(13,22,38,.11)}
+.start-menu .launcher-app-icon.is-small{width:var(--nelvi-app-icon-sm)!important;height:var(--nelvi-app-icon-sm)!important;border-radius:12px!important}
+.start-menu .launcher-app-icon nelvi-icon.variant-app{--nelvi-icon-size:25px}.start-menu .launcher-app-icon.is-small nelvi-icon.variant-app{--nelvi-icon-size:21px}
+.nx-tile-grid.variant-store .nx-tile-icon nelvi-icon.variant-app{--nelvi-icon-size:28px}.nx-page-icon nelvi-icon{--nelvi-icon-size:22px}
+
+/* System controls use optical icon sizes independent from surrounding text. */
+.nx-button.presentation-icon nelvi-icon{--nelvi-icon-size:var(--nelvi-toolbar-icon-size)}
+.nx-search-field>nelvi-icon{--nelvi-icon-size:16px}.nx-button.presentation-sidebar nelvi-icon,.nx-button.presentation-nav nelvi-icon{--nelvi-icon-size:16px}.nx-button.presentation-row nelvi-icon{--nelvi-icon-size:17px}.nx-row-icon nelvi-icon{--nelvi-icon-size:16px}
+.topbar-search-foundation>nelvi-icon{--nelvi-icon-size:18px}.topbar-icon-button>nelvi-icon{--nelvi-icon-size:18px}.start-launcher>nelvi-icon{--nelvi-icon-size:20px}.topbar-task>nelvi-icon{--nelvi-icon-size:18px}
+
+/* Desktop control geometry lives with the application styles (apps/nexa/styles). Global SCSS only owns shared tokens. */
+
+/* SVG migration polish for surfaces whose old glyph selectors targeted <i>. */
+.nx-state-card>nelvi-icon{--nelvi-icon-size:32px}.nx-state.is-error .nx-state-card>nelvi-icon{color:var(--nelvi-danger)}.nx-data-warning>nelvi-icon{--nelvi-icon-size:18px;color:var(--nelvi-warning)}
+.nx-section>header h2 nelvi-icon{color:var(--nelvi-accent)}.nx-tab-button.is-active nelvi-icon{color:var(--nelvi-accent)}.nx-notice>nelvi-icon{flex:0 0 auto;margin-top:1px}.nx-empty>nelvi-icon{--nelvi-icon-size:26px;color:color-mix(in srgb,var(--nelvi-text-secondary) 72%,var(--nelvi-accent))}.nx-empty.is-inline>nelvi-icon{--nelvi-icon-size:20px}
+.nx-section.variant-hero>header h2 nelvi-icon{--nelvi-icon-size:24px;display:grid;place-items:center;color:var(--nelvi-text-secondary)}
+
+/* RC6.18 desktop selection contract: the authenticated shell behaves like a desktop, not a document.
+   Text selection is opt-in via native editable controls or the explicit selectable surface class. */
+html,body,app-root,app-root *{user-select:none!important;-webkit-user-select:none!important}
+app-root :where(input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),textarea,[contenteditable="true"],[contenteditable="true"] *,.nelvi-selectable,.nelvi-selectable *,.nx-selectable,.nx-selectable *){user-select:text!important;-webkit-user-select:text!important}
+app-root :where(.nelvi-selectable,.nx-selectable,[contenteditable="true"]){cursor:text}
+
+/* RC8.8 desktop cursor policy */
+app-root :where(button,a[href],[role="button"],[role="tab"],[role="menuitem"],[role="option"],summary){cursor:default}
+app-root :where(button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"],[aria-busy="true"]){cursor:default!important}
+
+
+/* RC12.21: Finder-like material rather than an opaque color or raw wallpaper.
+   The frame owns 94% of the composition; the remaining 6% carries only
+   blurred/desaturated wallpaper color. The same material follows each window
+   and is used by all shared sidebar panes, not only Files. */
+:root {
+  --nelvi-sidebar-card-material:color-mix(in srgb,var(--nelvi-window-frame-current,var(--nelvi-window-frame)) var(--nelvi-glass-opacity,88%),transparent);
+  --nelvi-sidebar-card-fallback:var(--nelvi-window-frame-current,var(--nelvi-window-frame));
+  --nelvi-sidebar-divider:color-mix(in srgb,var(--nelvi-border-strong) 35%,transparent);
+}
+.desktop nelvi-app-window.app-window {
+  --nelvi-sidebar-card-material:color-mix(in srgb,var(--nelvi-window-frame-current,var(--nelvi-window-frame)) var(--nelvi-glass-opacity,88%),transparent);
+  --nelvi-sidebar-card-fallback:var(--nelvi-window-frame-current,var(--nelvi-window-frame));
+  --nelvi-sidebar-divider:color-mix(in srgb,var(--nelvi-border-strong) 35%,transparent);
+}
+
+/* The Window Chrome and window body must be fully opaque, including behind
+   app sidebars. The inset sidebar already paints its own desktop wallpaper
+   layer and 94%-frame-color glass card; do not make its window ancestors glass. */
+.desktop nelvi-app-window.app-window:has(.nx-page.is-window-frame>.nx-split-view>.nx-pane:is(.role-sidebar,.variant-navigation)) {
+  background:var(--nelvi-window-frame-current,var(--nelvi-window-frame));
+}
+.desktop nelvi-app-window.app-window:has(.nx-page.is-window-frame>.nx-split-view>.nx-pane:is(.role-sidebar,.variant-navigation)) nelvi-window-shell>.window-body.window-content {
+  background:var(--nelvi-window-frame-current,var(--nelvi-window-frame));
+}
+
+/* The full integrated window header has zero transparency and exactly matches
+   the content toolbar. Geometry and traffic lights remain untouched. */
+.app-window:has(.nx-page.is-window-frame>.nx-split-view>.nx-pane:is(.role-sidebar,.variant-navigation)) .window-titlebar.is-integrated-sidebar.is-window-frame {
+  background:transparent;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  border-right:0;
+}
+
+/* RC10.25: a continuous wallpaper behind the translucent desktop taskbar.
+   Do NOT extend .desktop into the topbar: window drag bounds depend on its inset. */
+.nelvi-shell.nelvi-shell {
+  background-color:var(--nelvi-wallpaper-color);
+  background-image:var(--nelvi-wallpaper-image);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+}
+.nelvi-shell .desktop {
+  background-color:transparent;
+  background-image:none;
+}
+
+/* Each bundled vector motif has responsive, independently composed SVG
+   artboards. Media queries choose the artboard for the CURRENT browser area,
+   not the physical monitor. 'cover' only bridges the small ratio gaps between
+   artboards. No fixed-width picture, non-uniform CSS scaling or letterbox bars. */
+html[data-nelvi-wallpaper^="collection-"] {
+  --nelvi-wallpaper-responsive-image:var(--nelvi-wallpaper-image);
+  --nelvi-wallpaper-artboard-width:3840;
+  --nelvi-glass-wallpaper-layers:var(--nelvi-wallpaper-responsive-image),linear-gradient(180deg,var(--nelvi-wallpaper-fill-top),var(--nelvi-wallpaper-fill-bottom));
+}
+@media (min-aspect-ratio: 21/10) and (max-aspect-ratio: 57/20) {
+  html[data-nelvi-wallpaper^="collection-"] { --nelvi-wallpaper-responsive-image:var(--nelvi-wallpaper-image-ultrawide); --nelvi-wallpaper-artboard-width:5160; }
+}
+@media (min-aspect-ratio: 57/20) {
+  html[data-nelvi-wallpaper^="collection-"] { --nelvi-wallpaper-responsive-image:var(--nelvi-wallpaper-image-superwide); --nelvi-wallpaper-artboard-width:7680; }
+}
+@media (min-aspect-ratio: 23/20) and (max-aspect-ratio: 31/20) {
+  html[data-nelvi-wallpaper^="collection-"] { --nelvi-wallpaper-responsive-image:var(--nelvi-wallpaper-image-landscape); --nelvi-wallpaper-artboard-width:2880; }
+}
+@media (min-aspect-ratio: 43/50) and (max-aspect-ratio: 23/20) {
+  html[data-nelvi-wallpaper^="collection-"] { --nelvi-wallpaper-responsive-image:var(--nelvi-wallpaper-image-square); --nelvi-wallpaper-artboard-width:2160; }
+}
+@media (min-aspect-ratio: 13/20) and (max-aspect-ratio: 43/50) {
+  html[data-nelvi-wallpaper^="collection-"] { --nelvi-wallpaper-responsive-image:var(--nelvi-wallpaper-image-portrait); --nelvi-wallpaper-artboard-width:1620; }
+}
+@media (max-aspect-ratio: 13/20) {
+  html[data-nelvi-wallpaper^="collection-"] { --nelvi-wallpaper-responsive-image:var(--nelvi-wallpaper-image-tall); --nelvi-wallpaper-artboard-width:1215; }
+}
+html[data-nelvi-wallpaper^="collection-"] .nelvi-shell.nelvi-shell {
+  background-image:var(--nelvi-wallpaper-responsive-image),linear-gradient(180deg,var(--nelvi-wallpaper-fill-top),var(--nelvi-wallpaper-fill-bottom));
+  background-size:cover,100% 100%;
+  background-position:center,center;
+  background-repeat:no-repeat;
+}
+/* The glass material must sample the SAME selected variant as the
+   desktop; otherwise the sidebar would reveal mismatched landscape geometry. */
+html[data-nelvi-wallpaper="unsplash"] .nelvi-shell.nelvi-shell {
+  background-image:var(--nelvi-wallpaper-image);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+}
+
+/* Optional high-contrast material, preserving the user's accent color. */
+html[data-nelvi-glass-contrast="true"]{--nelvi-glass-opacity:100%;--nelvi-glass-blur:0px}
+html[data-nelvi-glass-contrast="true"] .nx-button.presentation-sidebar.is-active{outline:1px solid color-mix(in srgb,var(--nelvi-accent) 50%,var(--nelvi-border-strong))}
+@media (forced-colors:active){:root{--nelvi-glass-opacity:100%;--nelvi-glass-blur:0px}}
+
+
+/* xterm owns the internal scroll viewport. Keep an unobtrusive VISIBLE
+   scroll thumb (WebKit fallback) and preserve native wheel/trackpad scroll.
+   The property override for modern browsers is applied to the actual
+   generated element by configureXtermScrollbar() before terminal fit. */
+nelvi-terminal-view .terminal-viewport .xterm .xterm-viewport::-webkit-scrollbar {
+  display: block;
+  width: 7px;
+  height: 7px;
+  background: transparent;
+}
+nelvi-terminal-view .terminal-viewport .xterm .xterm-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}
+nelvi-terminal-view .terminal-viewport .xterm .xterm-viewport::-webkit-scrollbar-thumb {
+  background: rgba(175, 189, 210, .55);
+  border-radius: 999px;
+}
+nelvi-terminal-view .terminal-viewport .xterm .xterm-viewport:hover::-webkit-scrollbar-thumb {
+  background: rgba(175, 189, 210, .78);
+}

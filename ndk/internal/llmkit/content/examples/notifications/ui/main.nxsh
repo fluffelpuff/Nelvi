@@ -1,0 +1,13 @@
+@use nelvi "nelvi"
+
+component Main() {
+	fn announce() {
+		nelvi::Notify("Message from the example app", "success");
+	}
+
+	viewnml {
+		<section title="Notifications" description="" icon="" variant="">
+			<button label="Show message" icon="" tone="primary" presentation="normal" active={false} disabled={false} busy={false} on:click={announce} />
+		</section>
+	}
+}

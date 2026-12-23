@@ -1,0 +1,1513 @@
+/** Files: the virtual Nelvi file system with shares, external storage and read-only ZIP views. **/
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+struct Row {
+	string id;
+	string name;
+	string kind;
+	/** `folder` or `file`: the symbol and the context menu. **/
+	string icon;
+	string cells;
+	string search;
+	bool folder;
+	bool draggable;
+}
+
+/** One step of the history: a folder, or a place inside a ZIP file. **/
+struct Place {
+	string scope;
+	string path;
+	string sharedView;
+	string sourceId;
+	string sourceName;
+	string archiveId;
+	string archivePath;
+}
+
+struct ArchiveInfo {
+	string id;
+	string name;
+	Place origin;
+	ArchiveEntryView[] entries;
+}
+
+struct GrantRow {
+	string recipient;
+	string name;
+	string permissions;
+}
+
+/** A text as a JSON string literal. **/
+fn quoted(string value) string {
+	string escaped = strings::ReplaceAll(strings::ReplaceAll(value, "\\", "\\\\"), "\"", "\\\"");
+	escaped = strings::ReplaceAll(strings::ReplaceAll(strings::ReplaceAll(escaped, "\n", "\\n"), "\r", "\\r"), "\t", "\\t");
+	return strings::Join(string[]{"\"", escaped, "\""}, "");
+}
+
+/** A folder path without empty parts, always starting with a slash. **/
+fn normalized(string value) string {
+	string[] parts = strings::Split(strings::Trim(value), "/");
+	string[] kept = string[]{};
+	for int i = range parts {
+		if parts[i] != "" {
+			kept = append(kept, parts[i]);
+		}
+	}
+	return strings::Join(string[]{"/", strings::Join(kept, "/")}, "");
+}
+
+fn childPath(string parent, string name) string {
+	string base = normalized(parent);
+	if base == "/" {
+		base = "";
+	}
+	return normalized(strings::Join(string[]{base, name}, "/"));
+}
+
+fn inside(string path, string root) bool {
+	return path == root || strings::StartsWith(path, strings::Join(string[]{root, "/"}, ""));
+}
+
+/** All but the last part of a `/` separated path without a leading slash. **/
+fn parentOf(string path) string {
+	string[] parts = strings::Split(path, "/");
+	string[] kept = string[]{};
+	for int i = range parts {
+		if i < len(parts) - 1 {
+			kept = append(kept, parts[i]);
+		}
+	}
+	return strings::Join(kept, "/");
+}
+
+fn lastPart(string path) string {
+	string[] parts = strings::Split(path, "/");
+	string last = "";
+	for int i = range parts {
+		if parts[i] != "" {
+			last = parts[i];
+		}
+	}
+	return last;
+}
+
+fn shownName(FileView file) string {
+	if file.displayName != "" {
+		return file.displayName;
+	}
+	return file.name;
+}
+
+component Main() {
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+
+	state Place place = Place{scope: "user", path: "/", sharedView: "", sourceId: "", sourceName: "", archiveId: "", archivePath: ""};
+	state Place[] history = Place[]{Place{scope: "user", path: "/", sharedView: "", sourceId: "", sourceName: "", archiveId: "", archivePath: ""}};
+	state int position = 0;
+
+	state string mode = "list";
+	state bool archiveMode = false;
+	state string query = "";
+	state string title = "";
+	state string location = "";
+	state string countText = "";
+
+	state bool navHome = true;
+	state bool navDocuments = false;
+	state bool navImages = false;
+	state bool navVideos = false;
+	state bool navDownloads = false;
+	state bool navMusic = false;
+	state bool navSharedWith = false;
+	state bool navSharedBy = false;
+	state bool navTemp = false;
+
+	state string usedText = "";
+	state string limitText = "";
+
+	state FileView[] files = FileView[]{};
+	state Row[] allRows = Row[]{};
+	state Row[] rows = Row[]{};
+	state string selectedId = "";
+
+	state string viewerId = "";
+	state bool canManage = false;
+	state bool canShareAny = false;
+	state bool shareEnabled = false;
+
+	/** Column view: the folder opened in the first and in the second column. **/
+	state string firstId = "";
+	state string secondId = "";
+	state string firstPath = "";
+	state string secondPath = "";
+	state FileView[] secondFiles = FileView[]{};
+	state FileView[] thirdFiles = FileView[]{};
+	state Row[] secondAll = Row[]{};
+	state Row[] thirdAll = Row[]{};
+	state Row[] secondRows = Row[]{};
+	state Row[] thirdRows = Row[]{};
+	state int columnRun = 0;
+
+	state string galleryId = "";
+	state string galleryName = "";
+	state string galleryMime = "";
+
+	state ArchiveInfo[] archives = ArchiveInfo[]{};
+	state Row[] archiveAll = Row[]{};
+	state Row[] archiveRows = Row[]{};
+
+	state string dragId = "";
+
+	state bool folderOpen = false;
+	state string folderName = "";
+	state string folderProblem = "";
+
+	state bool shareOpen = false;
+	state FileView shared = FileView{id: "", organizationId: "", sourceId: "", kind: "", name: "", displayName: "", path: "", parentPath: "", scope: "", ownerId: "", ownerUsername: "", bundleId: "", addonId: "", mime: "", size: 0, sha256: "", version: 0, grants: FileGrant[]{}, temporary: false, expiresAt: none(string), standardFolderKey: "", protectedDefaultFolder: false, canMove: false, canDelete: false, canShare: none(bool), storageSourceId: "", provider: "", readOnly: none(bool), available: none(bool), status: "", createdAt: "", updatedAt: ""};
+	state GrantRow[] grants = GrantRow[]{};
+	state string shareIds = "";
+	state string shareLabels = "";
+	state string recipient = "";
+	state string shareMode = "read";
+	state string shareProblem = "";
+
+	state bool confirmDelete = false;
+	state string deleteId = "";
+	state string deleteQuestion = "";
+
+	state bool busy = false;
+	state bool loading = false;
+	state bool stale = false;
+
+	timer after 1 {
+		HostSubscription commandSub = subscribeHost(nelvi::CommandInvoked, onCommand);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		HostSubscription createdSub = subscribeHost(nelvi::FileCreated, onFiles);
+		HostSubscription updatedSub = subscribeHost(nelvi::FileUpdated, onFiles);
+		HostSubscription deletedSub = subscribeHost(nelvi::FileDeleted, onFiles);
+		HostSubscription gapSub = subscribeHost(nelvi::ReplayGap, onFiles);
+		await loadTexts();
+		await nelvi::SetChrome("seamless", "244px", true);
+		ready = true;
+		await refresh();
+	}
+
+	fn tr(string key) string {
+		return unwrap(t[key]);
+	}
+
+	async fn loadTexts() {
+		t = await nelviLabels(string[]{"files.appName", "files.favorites", "files.shared", "files.places", "files.storage", "files.used", "files.limit", "files.myFiles", "files.temp", "files.sharedByMe", "files.sharedWithMe", "files.documents", "files.images", "files.videos", "files.downloads", "files.music", "files.moreStorage", "files.up", "files.view.icons", "files.view.list", "files.view.columns", "files.view.gallery", "files.openSelected", "files.share", "files.shareMenu", "files.newFolder", "files.upload", "files.search", "files.open", "files.delete", "files.col.name", "files.col.changed", "files.col.size", "files.col.kind", "files.empty", "files.emptyDescription", "files.chooseFolder", "files.chooseFile", "files.chooseFileDescription", "files.archiveEmpty", "files.archiveEmptyDescription", "files.archiveListOnly", "files.archiveUnavailable", "files.archiveReadOnly", "files.archiveTruncated", "files.defaultFolderProtected", "files.crossScopeMove", "files.selfMove", "files.folderRequiresStorageSource", "files.folderName", "files.folderCreate", "files.shareTitle", "files.shareSave", "files.shareRecipient", "files.shareRecipientPlaceholder", "files.shareMode", "files.shareRead", "files.shareWrite", "files.shareRemove", "files.shareNone", "files.shareNoneDescription", "files.sharePrevious", "files.deleteTitle", "common.back", "common.forward", "common.cancel", "common.close", "common.folder", "common.file"});
+		string keywords = "finder,dateien,ordner,speicher,files,folders,storage";
+		await register("files.home", "files.myFiles", "home", keywords);
+		await register("files.documents", "files.documents", "fileDocument", "dokumente,texte,documents");
+		await register("files.images", "files.images", "image", "bilder,fotos,images,photos");
+		await register("files.videos", "files.videos", "video", "videos,filme,movies");
+		await register("files.downloads", "files.downloads", "download", "downloads");
+		await register("files.music", "files.music", "music", "musik,audio,music");
+		await register("files.shared", "files.sharedWithMe", "shareReceive", "geteilt,freigaben,shared");
+		await register("files.shared-by-me", "files.sharedByMe", "shareSend", "geteilt,freigaben,shared");
+		await register("files.temp", "files.temp", "clock", "temp");
+		await nelvi::SetCommand("files.up", tr("files.up"), "", "arrowUp", tr("files.appName"), "", true);
+		await nelvi::SetCommandContext("files.up", "background", true);
+		await hidden("files.back", "common.back", "chevronLeft");
+		await hidden("files.forward", "common.forward", "chevronRight");
+		await hidden("files.view.icons", "files.view.icons", "grid");
+		await hidden("files.view.list", "files.view.list", "table");
+		await hidden("files.view.columns", "files.view.columns", "grid-1x2");
+		await hidden("files.view.gallery", "files.view.gallery", "image");
+		await entryCommand("files.open-selection", "files.open", "folderOpen");
+		await entryCommand("files.delete-selection", "files.delete", "delete");
+		await entryCommand("files.share-selection", "files.shareMenu", "shareSend");
+		await states();
+	}
+
+	async fn register(string id, string labelKey, string icon, string keywords) {
+		await nelvi::SetCommand(id, tr(labelKey), "", icon, tr("files.appName"), "", false);
+		await nelvi::SetCommandKind(id, "action", keywords);
+	}
+
+	/** A command for the toolbar and shortcuts that the palette does not list. **/
+	async fn hidden(string id, string labelKey, string icon) {
+		await nelvi::SetCommand(id, tr(labelKey), "", icon, tr("files.appName"), "", false);
+		await nelvi::SetCommandContext(id, "", false);
+	}
+
+	/** A context menu entry of files and folders. **/
+	async fn entryCommand(string id, string labelKey, string icon) {
+		await nelvi::SetCommand(id, tr(labelKey), "", icon, tr("files.appName"), "", true);
+		await nelvi::SetCommandContext(id, "file,folder", false);
+	}
+
+	async fn states() {
+		bool selection = selectedId != "";
+		bool deletable = false;
+		for int i = range files {
+			if files[i].id == selectedId {
+				deletable = files[i].canDelete;
+			}
+		}
+		await nelvi::SetCommandState("files.back", true, position > 0, false, false);
+		await nelvi::SetCommandState("files.forward", true, position < len(history) - 1, false, false);
+		await nelvi::SetCommandState("files.open-selection", true, selection, false, false);
+		await nelvi::SetCommandState("files.delete-selection", !archiveMode, deletable, false, false);
+		await nelvi::SetCommandState("files.share-selection", !archiveMode, shareEnabled, false, false);
+	}
+
+	async fn onLocale() {
+		await loadTexts();
+		await refresh();
+	}
+
+	async fn onFiles() {
+		if archiveMode {
+			return;
+		}
+		await reload();
+	}
+
+	async fn onCommand(string id) {
+		if id == "files.home" {
+			await goHome();
+		}
+		if id == "files.documents" {
+			await goDocuments();
+		}
+		if id == "files.images" {
+			await goImages();
+		}
+		if id == "files.videos" {
+			await goVideos();
+		}
+		if id == "files.downloads" {
+			await goDownloads();
+		}
+		if id == "files.music" {
+			await goMusic();
+		}
+		if id == "files.temp" {
+			await goTemp();
+		}
+		if id == "files.shared" {
+			await goSharedWith();
+		}
+		if id == "files.shared-by-me" {
+			await goSharedBy();
+		}
+		if id == "files.back" {
+			await goBack();
+		}
+		if id == "files.forward" {
+			await goForward();
+		}
+		if id == "files.up" {
+			await goUp();
+		}
+		if id == "files.view.icons" {
+			await viewIcons();
+		}
+		if id == "files.view.list" {
+			await viewList();
+		}
+		if id == "files.view.columns" {
+			await viewColumns();
+		}
+		if id == "files.view.gallery" {
+			await viewGallery();
+		}
+		if id == "files.open-selection" {
+			await openSelected();
+		}
+		if id == "files.delete-selection" {
+			await askDelete();
+		}
+		if id == "files.share-selection" {
+			await openShare();
+		}
+	}
+
+	async fn fail(string message) {
+		await nelvi::Notify(message, "error");
+	}
+
+	async fn failKey(string key) {
+		await nelvi::Notify(tr(key), "error");
+	}
+
+	/** Shows the place from scratch, for example after a navigation. **/
+	async fn refresh() {
+		selectedId = "";
+		shareEnabled = false;
+		clearColumns();
+		clearGallery();
+		if place.archiveId != "" {
+			await showArchive();
+		} else {
+			await reload();
+		}
+		markSidebar();
+		await states();
+		await loadQuota();
+	}
+
+	fn markSidebar() {
+		bool user = place.scope == "user";
+		navDocuments = user && inside(place.path, "/Dokumente");
+		navImages = user && inside(place.path, "/Bilder");
+		navVideos = user && inside(place.path, "/Videos");
+		navDownloads = user && inside(place.path, "/Downloads");
+		navMusic = user && inside(place.path, "/Musik");
+		navHome = user && !navDocuments && !navImages && !navVideos && !navDownloads && !navMusic;
+		navSharedWith = place.scope == "shared" && place.sharedView == "with-me";
+		navSharedBy = place.scope == "shared" && place.sharedView == "by-me";
+		navTemp = place.scope == "temp";
+	}
+
+	async fn loadQuota() {
+		QuotaSummaryView quota, error problem = await nelvi::TryFileQuota();
+		if problem == nil {
+			usedText = await nelvi::FormatBytes(quota.usedBytes);
+			limitText = await nelvi::FormatBytes(quota.limitBytes);
+		}
+	}
+
+	fn request(string scope, string path, string sharedView, string sourceId) ListFilesRequest {
+		string listing = "";
+		if scope == "shared" {
+			listing = sharedView;
+		}
+		string source = "";
+		if scope == "external" || scope == "storage-group" {
+			source = sourceId;
+		}
+		return ListFilesRequest{id: "", scope: scope, sourceID: source, path: path, bundleID: "", addonID: "", view_: listing};
+	}
+
+	fn locationName() string {
+		if place.scope == "temp" {
+			return tr("files.temp");
+		}
+		if place.scope == "shared" {
+			if place.sharedView == "by-me" {
+				return tr("files.sharedByMe");
+			}
+			return tr("files.sharedWithMe");
+		}
+		if place.scope == "external" || place.scope == "storage-group" {
+			if place.sourceName != "" {
+				return place.sourceName;
+			}
+			return tr("files.moreStorage");
+		}
+		return tr("files.myFiles");
+	}
+
+	/** Loads the open folder again and keeps what is selected. Changes that arrive meanwhile run it once more. **/
+	async fn reload() {
+		if loading {
+			stale = true;
+			return;
+		}
+		loading = true;
+		Place wanted = place;
+		FileListView result, error problem = await nelvi::TryListFiles(request(wanted.scope, wanted.path, wanted.sharedView, wanted.sourceId));
+		if problem != nil {
+			await fail(errorMessage(problem));
+		}
+		if problem == nil && wanted.scope == place.scope && wanted.path == place.path && wanted.sourceId == place.sourceId && wanted.sharedView == place.sharedView && place.archiveId == "" {
+			archiveMode = false;
+			files = result.items;
+			viewerId = result.viewerId;
+			canManage = result.viewerCanManageFiles;
+			canShareAny = result.viewerCanShareFiles;
+			allRows = await buildRows(result.items);
+			filterRows();
+			string shownPath = result.displayPath;
+			if shownPath == "" {
+				shownPath = place.path;
+			}
+			string name = locationName();
+			location = strings::Join(string[]{name, shownPath}, " › ");
+			title = lastPart(shownPath);
+			if title == "" {
+				title = name;
+			}
+			await updateCount(len(result.items));
+			await keepSelection();
+		}
+		loading = false;
+		if stale {
+			stale = false;
+			await reload();
+		}
+	}
+
+	async fn updateCount(int count) {
+		countText = await nelvi::Translate("files.objects", strings::Join(string[]{"{\"count\":", convert::IntToString(count), "}"}, ""));
+	}
+
+	async fn buildRows(FileView[] items) Row[] {
+		Row[] next = Row[]{};
+		for int i = range items {
+			FileView file = items[i];
+			string name = shownName(file);
+			string kind = tr("common.folder");
+			if file.kind != "folder" {
+				kind = file.mime;
+				if kind == "" {
+					kind = tr("common.file");
+				}
+			}
+			string changed = "";
+			if file.updatedAt != "" {
+				changed = await nelvi::FormatDateTime(file.updatedAt);
+			}
+			string size = await nelvi::FormatBytes(file.size);
+			string icon = "file";
+			if file.kind == "folder" {
+				icon = "folder";
+			}
+			next = append(next, Row{id: file.id, name: name, kind: kind, icon: icon, cells: strings::Join(string[]{name, changed, size, kind}, "\n"), search: name, folder: file.kind == "folder", draggable: file.canMove && !file.protectedDefaultFolder});
+		}
+		return next;
+	}
+
+	fn matching(Row[] source) Row[] {
+		if query == "" {
+			return source;
+		}
+		string needle = strings::ToLower(query);
+		Row[] found = Row[]{};
+		for int i = range source {
+			if strings::Contains(strings::ToLower(source[i].search), needle) {
+				found = append(found, source[i]);
+			}
+		}
+		return found;
+	}
+
+	fn filterRows() {
+		rows = matching(allRows);
+		secondRows = matching(secondAll);
+		thirdRows = matching(thirdAll);
+		archiveRows = matching(archiveAll);
+	}
+
+	fn setQuery(string value) {
+		query = value;
+		filterRows();
+	}
+
+	/** After a reload: forget a selection that is gone and refresh the open columns. **/
+	async fn keepSelection() {
+		bool selected = false;
+		bool gallery = false;
+		bool first = false;
+		for int i = range files {
+			if files[i].id == selectedId {
+				selected = true;
+				shareEnabled = eligible(files[i]);
+			}
+			if files[i].id == galleryId {
+				gallery = true;
+			}
+			if files[i].id == firstId {
+				first = true;
+			}
+		}
+		if !selected {
+			selectedId = "";
+			shareEnabled = false;
+		}
+		if !gallery {
+			clearGallery();
+		}
+		if !first {
+			clearColumns();
+		} else {
+			await openColumns();
+		}
+		await states();
+	}
+
+	fn eligible(FileView file) bool {
+		return place.scope != "external" && canShareAny && (file.kind == "file" || file.kind == "folder") && (file.scope == "user" || file.scope == "shared") && (file.ownerId == viewerId || canManage);
+	}
+
+	/** The pointer is on a row: it is what commands and the context menu act on. **/
+	async fn select(string id) {
+		selectedId = id;
+		shareEnabled = false;
+		for int i = range files {
+			if files[i].id == id {
+				shareEnabled = eligible(files[i]);
+			}
+		}
+		await states();
+	}
+
+	async fn navigate(string scope, string path, string sharedView, string sourceId, string sourceName) {
+		Place next = Place{scope: scope, path: path, sharedView: sharedView, sourceId: sourceId, sourceName: sourceName, archiveId: "", archivePath: ""};
+		await visit(next);
+	}
+
+	async fn visit(Place next) {
+		Place previous = history[position];
+		if previous.scope != next.scope || previous.path != next.path || previous.sharedView != next.sharedView || previous.sourceId != next.sourceId || previous.archiveId != next.archiveId || previous.archivePath != next.archivePath {
+			Place[] kept = Place[]{};
+			for int i = range history {
+				if i <= position {
+					kept = append(kept, history[i]);
+				}
+			}
+			history = append(kept, next);
+			position = len(history) - 1;
+		}
+		place = next;
+		await refresh();
+	}
+
+	async fn goHome() {
+		await navigate("user", "/", "", "", "");
+	}
+
+	async fn goDocuments() {
+		await navigate("user", "/Dokumente", "", "", "");
+	}
+
+	async fn goImages() {
+		await navigate("user", "/Bilder", "", "", "");
+	}
+
+	async fn goVideos() {
+		await navigate("user", "/Videos", "", "", "");
+	}
+
+	async fn goDownloads() {
+		await navigate("user", "/Downloads", "", "", "");
+	}
+
+	async fn goMusic() {
+		await navigate("user", "/Musik", "", "", "");
+	}
+
+	async fn goTemp() {
+		await navigate("temp", "/", "", "", "");
+	}
+
+	async fn goSharedWith() {
+		await navigate("shared", "/", "with-me", "", "");
+	}
+
+	async fn goSharedBy() {
+		await navigate("shared", "/", "by-me", "", "");
+	}
+
+	async fn goBack() {
+		if position > 0 {
+			position = position - 1;
+			place = history[position];
+			await refresh();
+		}
+	}
+
+	async fn goForward() {
+		if position < len(history) - 1 {
+			position = position + 1;
+			place = history[position];
+			await refresh();
+		}
+	}
+
+	async fn goUp() {
+		if place.archiveId != "" {
+			if place.archivePath != "" {
+				await visit(Place{scope: place.scope, path: place.path, sharedView: place.sharedView, sourceId: place.sourceId, sourceName: place.sourceName, archiveId: place.archiveId, archivePath: parentOf(place.archivePath)});
+				return;
+			}
+			await navigate(place.scope, place.path, place.sharedView, place.sourceId, place.sourceName);
+			return;
+		}
+		if place.path == "/" {
+			return;
+		}
+		await navigate(place.scope, normalized(parentOf(place.path)), place.sharedView, place.sourceId, place.sourceName);
+	}
+
+	async fn showView(string next) {
+		mode = next;
+		clearColumns();
+		clearGallery();
+	}
+
+	async fn viewIcons() {
+		await showView("icons");
+	}
+
+	async fn viewList() {
+		await showView("list");
+	}
+
+	async fn viewColumns() {
+		await showView("columns");
+	}
+
+	async fn viewGallery() {
+		await showView("gallery");
+	}
+
+	fn clearColumns() {
+		columnRun = columnRun + 1;
+		firstId = "";
+		secondId = "";
+		firstPath = "";
+		secondPath = "";
+		secondFiles = FileView[]{};
+		thirdFiles = FileView[]{};
+		secondAll = Row[]{};
+		thirdAll = Row[]{};
+		secondRows = Row[]{};
+		thirdRows = Row[]{};
+	}
+
+	fn clearGallery() {
+		galleryId = "";
+		galleryName = "";
+		galleryMime = "";
+	}
+
+	async fn listOf(string path) FileView[] {
+		FileListView result, error problem = await nelvi::TryListFiles(request(place.scope, path, place.sharedView, place.sourceId));
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return FileView[]{};
+		}
+		return result.items;
+	}
+
+	/** Loads the second and third column for the chosen folders. **/
+	async fn openColumns() {
+		columnRun = columnRun + 1;
+		int run = columnRun;
+		if firstPath == "" {
+			return;
+		}
+		FileView[] second = await listOf(firstPath);
+		Row[] secondBuilt = await buildRows(second);
+		if run != columnRun {
+			return;
+		}
+		secondFiles = second;
+		secondAll = secondBuilt;
+		bool still = false;
+		for int i = range second {
+			if second[i].id == secondId {
+				still = true;
+			}
+		}
+		if !still {
+			secondId = "";
+			secondPath = "";
+		}
+		FileView[] third = FileView[]{};
+		if secondPath != "" {
+			third = await listOf(secondPath);
+		}
+		Row[] thirdBuilt = await buildRows(third);
+		if run != columnRun {
+			return;
+		}
+		thirdFiles = third;
+		thirdAll = thirdBuilt;
+		filterRows();
+	}
+
+	async fn pickFirst(string id) {
+		clearColumns();
+		for int i = range files {
+			if files[i].id == id && files[i].kind == "folder" {
+				firstId = id;
+				firstPath = childPath(place.path, files[i].name);
+			}
+		}
+		await select(id);
+		await openColumns();
+	}
+
+	async fn pickSecond(string id) {
+		secondId = "";
+		secondPath = "";
+		thirdFiles = FileView[]{};
+		thirdAll = Row[]{};
+		thirdRows = Row[]{};
+		for int i = range secondFiles {
+			if secondFiles[i].id == id && secondFiles[i].kind == "folder" {
+				secondId = id;
+				secondPath = childPath(firstPath, secondFiles[i].name);
+			}
+		}
+		await openColumns();
+	}
+
+	async fn pickGallery(string id) {
+		await select(id);
+		for int i = range files {
+			if files[i].id == id {
+				if files[i].kind == "folder" {
+					clearGallery();
+				} else {
+					galleryName = files[i].name;
+					galleryMime = files[i].mime;
+					galleryId = id;
+				}
+			}
+		}
+	}
+
+	async fn openRow(string id) {
+		if archiveMode {
+			await openEntry(id);
+			return;
+		}
+		for int i = range files {
+			if files[i].id == id {
+				await openFile(files[i], place.path);
+				return;
+			}
+		}
+	}
+
+	async fn openThird(string id) {
+		for int i = range thirdFiles {
+			if thirdFiles[i].id == id {
+				await openFile(thirdFiles[i], secondPath);
+				return;
+			}
+		}
+	}
+
+	async fn openSelected() {
+		if selectedId != "" {
+			await openRow(selectedId);
+		}
+	}
+
+	/** Opens a folder here, a ZIP file as a folder and every other file with its app. **/
+	async fn openFile(FileView file, string directory) {
+		if file.kind == "folder" && file.storageSourceId != "" {
+			if isSome(file.available) && unwrap(file.available) {
+				await navigate("external", "/", "", file.storageSourceId, shownName(file));
+			}
+			return;
+		}
+		if file.kind == "folder" {
+			await navigate(place.scope, childPath(directory, file.name), place.sharedView, place.sourceId, place.sourceName);
+			return;
+		}
+		string mime = strings::ToLower(file.mime);
+		if place.scope != "external" && (mime == "application/zip" || mime == "application/x-zip-compressed" || strings::EndsWith(strings::ToLower(file.name), ".zip")) {
+			await enterArchive(file);
+			return;
+		}
+		string scope = file.scope;
+		if scope == "" || place.scope == "external" {
+			scope = place.scope;
+		}
+		string parent = file.parentPath;
+		if parent == "" {
+			parent = directory;
+		}
+		string json = strings::Join(string[]{"{\"id\":", quoted(file.id), ",\"name\":", quoted(file.name), ",\"mime\":", quoted(file.mime), ",\"size\":", convert::IntToString(file.size), ",\"version\":", convert::IntToString(file.version), ",\"scope\":", quoted(scope), ",\"parentPath\":", quoted(parent), ",\"sourceId\":", quoted(file.sourceId), ",\"ownerId\":", quoted(file.ownerId), ",\"updatedAt\":", quoted(file.updatedAt), "}"}, "");
+		string opened = await nelvi::OpenFile(json, "");
+	}
+
+	async fn enterArchive(FileView file) {
+		ArchiveListView result, error problem = await nelvi::TryListArchive(ListArchiveRequest{id: file.id, scope: ""});
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		string name = result.archiveName;
+		if name == "" {
+			name = file.name;
+		}
+		Place origin = place;
+		ArchiveInfo[] kept = ArchiveInfo[]{};
+		for int i = range archives {
+			if archives[i].id != file.id {
+				kept = append(kept, archives[i]);
+			}
+		}
+		archives = append(kept, ArchiveInfo{id: file.id, name: name, origin: origin, entries: result.items});
+		await visit(Place{scope: origin.scope, path: origin.path, sharedView: origin.sharedView, sourceId: origin.sourceId, sourceName: origin.sourceName, archiveId: file.id, archivePath: ""});
+		if result.truncated {
+			await nelvi::Notify(tr("files.archiveTruncated"), "info");
+		}
+	}
+
+	/** The direct children of a folder inside a ZIP file; ZIPs may have no entries for folders. **/
+	async fn showArchive() {
+		string prefix = "";
+		if place.archivePath != "" {
+			prefix = strings::Join(string[]{place.archivePath, "/"}, "");
+		}
+		ArchiveInfo info = ArchiveInfo{id: "", name: "", origin: place, entries: ArchiveEntryView[]{}};
+		for int i = range archives {
+			if archives[i].id == place.archiveId {
+				info = archives[i];
+			}
+		}
+		if info.id == "" {
+			await failKey("files.archiveUnavailable");
+			return;
+		}
+		map[string, bool] folders = map[string, bool]{};
+		map[string, int] sizes = map[string, int]{};
+		map[string, string] mimes = map[string, string]{};
+		string[] names = string[]{};
+		for int i = range info.entries {
+			ArchiveEntryView item = info.entries[i];
+			if strings::StartsWith(item.name, prefix) {
+				string[] parts = strings::Split(item.name, "/");
+				string[] tail = string[]{};
+				int depth = 0;
+				if place.archivePath != "" {
+					depth = len(strings::Split(place.archivePath, "/"));
+				}
+				for int j = range parts {
+					if j >= depth && parts[j] != "" {
+						tail = append(tail, parts[j]);
+					}
+				}
+				if len(tail) > 0 {
+					string name = tail[0];
+					if name != "." && name != ".." {
+						bool folder = len(tail) > 1 || item.kind == "folder";
+						if !isSome(folders[name]) {
+							names = append(names, name);
+							folders[name] = folder;
+							sizes[name] = item.size;
+							mimes[name] = item.mime;
+						}
+						if folder {
+							folders[name] = true;
+						}
+					}
+				}
+			}
+		}
+		string[] ordered = string[]{};
+		for int i = range names {
+			if unwrap(folders[names[i]]) {
+				ordered = insertName(ordered, names[i]);
+			}
+		}
+		string[] plainFiles = string[]{};
+		for int i = range names {
+			if !unwrap(folders[names[i]]) {
+				plainFiles = insertName(plainFiles, names[i]);
+			}
+		}
+		for int i = range plainFiles {
+			ordered = append(ordered, plainFiles[i]);
+		}
+		Row[] next = Row[]{};
+		for int i = range ordered {
+			string name = ordered[i];
+			bool folder = unwrap(folders[name]);
+			string kind = tr("common.folder");
+			int size = 0;
+			if !folder {
+				size = unwrap(sizes[name]);
+				kind = unwrap(mimes[name]);
+				if kind == "" {
+					kind = tr("common.file");
+				}
+			}
+			string id = strings::Join(string[]{prefix, name}, "");
+			string sizeText = await nelvi::FormatBytes(size);
+			string icon = "file";
+			if folder {
+				icon = "folder";
+			}
+			next = append(next, Row{id: id, name: name, kind: kind, icon: icon, cells: strings::Join(string[]{name, sizeText, kind}, "\n"), search: name, folder: folder, draggable: false});
+		}
+		archiveMode = true;
+		files = FileView[]{};
+		archiveAll = next;
+		filterRows();
+		title = info.name;
+		location = info.name;
+		if place.archivePath != "" {
+			title = lastPart(place.archivePath);
+			location = strings::Join(string[]{info.name, strings::ReplaceAll(place.archivePath, "/", " › ")}, " › ");
+		}
+		location = strings::Join(string[]{location, tr("files.archiveReadOnly")}, " · ");
+		await updateCount(len(next));
+	}
+
+	fn insertName(string[] names, string name) string[] {
+		string[] next = string[]{};
+		bool placed = false;
+		for int i = range names {
+			if !placed && nelviBefore(name, names[i]) {
+				next = append(next, name);
+				placed = true;
+			}
+			next = append(next, names[i]);
+		}
+		if !placed {
+			next = append(next, name);
+		}
+		return next;
+	}
+
+	async fn openEntry(string id) {
+		for int i = range archiveAll {
+			if archiveAll[i].id == id {
+				if archiveAll[i].folder {
+					await visit(Place{scope: place.scope, path: place.path, sharedView: place.sharedView, sourceId: place.sourceId, sourceName: place.sourceName, archiveId: place.archiveId, archivePath: id});
+				} else {
+					await nelvi::Notify(tr("files.archiveListOnly"), "info");
+				}
+				return;
+			}
+		}
+	}
+
+	fn startDrag(string id) {
+		dragId = id;
+	}
+
+	fn endDrag() {
+		dragId = "";
+	}
+
+	async fn dropOnRow(string id) {
+		for int i = range files {
+			if files[i].id == id && files[i].kind == "folder" {
+				string scope = files[i].scope;
+				if scope == "" {
+					scope = place.scope;
+				}
+				await move(scope, childPath(place.path, files[i].name));
+				return;
+			}
+		}
+	}
+
+	async fn dropDocuments() {
+		await move("user", "/Dokumente");
+	}
+
+	async fn dropImages() {
+		await move("user", "/Bilder");
+	}
+
+	async fn dropVideos() {
+		await move("user", "/Videos");
+	}
+
+	async fn dropDownloads() {
+		await move("user", "/Downloads");
+	}
+
+	async fn dropMusic() {
+		await move("user", "/Musik");
+	}
+
+	async fn dropHome() {
+		await move("user", "/");
+	}
+
+	/** Moves the dragged file or folder into a folder of the same storage area. **/
+	async fn move(string targetScope, string directory) {
+		string id = dragId;
+		dragId = "";
+		for int i = range files {
+			if files[i].id == id {
+				await moveFile(files[i], targetScope, directory);
+				return;
+			}
+		}
+	}
+
+	async fn moveFile(FileView source, string targetScope, string directory) {
+		if source.protectedDefaultFolder || !source.canMove {
+			await failKey("files.defaultFolderProtected");
+			return;
+		}
+		string sourceScope = source.scope;
+		if sourceScope == "" {
+			sourceScope = place.scope;
+		}
+		if sourceScope != targetScope || (sourceScope == "external" && source.sourceId != place.sourceId) {
+			await failKey("files.crossScopeMove");
+			return;
+		}
+		string parent = normalized(place.path);
+		string own = childPath(parent, source.name);
+		if directory == parent {
+			return;
+		}
+		if source.kind == "folder" && inside(directory, own) {
+			await failKey("files.selfMove");
+			return;
+		}
+		FileView moved, error problem = await nelvi::TryMoveFile(MoveFileRequest{id: source.id, scope: "", sourceID: "", path: childPath(directory, source.name)});
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		await reload();
+		await nelvi::Notify(await nelvi::Translate("files.moved", strings::Join(string[]{"{\"name\":", quoted(source.name), "}"}, "")), "success");
+	}
+
+	async fn askDelete() {
+		for int i = range files {
+			if files[i].id == selectedId {
+				if files[i].protectedDefaultFolder || !files[i].canDelete {
+					await failKey("files.defaultFolderProtected");
+					return;
+				}
+				deleteId = selectedId;
+				deleteQuestion = await nelvi::Translate("files.deleteQuestion", strings::Join(string[]{"{\"name\":", quoted(shownName(files[i])), "}"}, ""));
+				confirmDelete = true;
+			}
+		}
+	}
+
+	fn cancelDelete() {
+		confirmDelete = false;
+	}
+
+	async fn deleteFile() {
+		confirmDelete = false;
+		string name = "";
+		for int i = range files {
+			if files[i].id == deleteId {
+				name = files[i].name;
+			}
+		}
+		DeleteFileResult result, error problem = await nelvi::TryDeleteFile(DeleteFileRequest{id: deleteId, scope: "", sourceID: "", path: ""});
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		await reload();
+		await loadQuota();
+		await nelvi::Notify(await nelvi::Translate("files.deleted", strings::Join(string[]{"{\"name\":", quoted(name), "}"}, "")), "success");
+	}
+
+	fn askFolder() {
+		folderName = "";
+		folderProblem = "";
+		folderOpen = true;
+	}
+
+	fn cancelFolder() {
+		folderOpen = false;
+	}
+
+	fn setFolderName(string value) {
+		folderName = value;
+	}
+
+	async fn createFolder() {
+		if strings::Trim(folderName) == "" || busy {
+			return;
+		}
+		if place.scope == "storage-group" {
+			folderProblem = tr("files.folderRequiresStorageSource");
+			return;
+		}
+		string source = "";
+		if place.scope == "external" {
+			source = place.sourceId;
+		}
+		busy = true;
+		FileView created, error problem = await nelvi::TryCreateFolder(CreateFolderRequest{id: "", scope: place.scope, sourceID: source, path: "", parentPath: place.path, name: folderName, bundleID: "", addonID: ""});
+		busy = false;
+		if problem != nil {
+			folderProblem = errorMessage(problem);
+			return;
+		}
+		folderOpen = false;
+		await reload();
+	}
+
+	/** The Shell's dialog takes the file from the computer or from Nelvi. **/
+	async fn upload() {
+		if place.scope == "storage-group" {
+			await failKey("files.folderRequiresStorageSource");
+			return;
+		}
+		string path = "/{name}";
+		if place.path != "/" {
+			path = strings::Join(string[]{place.path, "/{name}"}, "");
+		}
+		string source = "";
+		if place.scope == "external" {
+			source = place.sourceId;
+		}
+		string chosen = await nelvi::UploadFile("", place.scope, path, false, source);
+		if chosen == "" {
+			return;
+		}
+		string[] parts = strings::Split(chosen, "\n");
+		await reload();
+		await loadQuota();
+		if len(parts) > 1 {
+			await nelvi::Notify(await nelvi::Translate("nexa.fileUploaded", strings::Join(string[]{"{\"name\":", quoted(parts[1]), "}"}, "")), "success");
+		}
+	}
+
+	async fn openShare() {
+		FileView target = shared;
+		bool found = false;
+		for int i = range files {
+			if files[i].id == selectedId && eligible(files[i]) {
+				target = files[i];
+				found = true;
+			}
+		}
+		if !found {
+			return;
+		}
+		ShareTargetListView result, error problem = await nelvi::TryListShareTargets(ListShareTargetsRequest{id: "", scope: ""});
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		shared = target;
+		string[] ids = string[]{""};
+		string[] labels = string[]{tr("files.shareRecipientPlaceholder")};
+		map[string, string] known = map[string, string]{};
+		for int i = range result.items {
+			ids = append(ids, result.items[i].id);
+			labels = append(labels, result.items[i].name);
+			known[result.items[i].id] = result.items[i].name;
+		}
+		GrantRow[] next = GrantRow[]{};
+		for int i = range target.grants {
+			FileGrant grant = target.grants[i];
+			string id = strings::Join(string[]{grant.principalType, grant.principalId}, ":");
+			string name = id;
+			if isSome(known[id]) {
+				name = unwrap(known[id]);
+			} else {
+				/** An obsolete recipient stays selectable so that the share can be removed. **/
+				ids = append(ids, id);
+				labels = append(labels, await nelvi::Translate("files.sharePrevious", strings::Join(string[]{"{\"name\":", quoted(id), "}"}, "")));
+				known[id] = id;
+			}
+			string permissions = tr("files.shareRead");
+			for int j = range grant.permissions {
+				if grant.permissions[j] == "write" {
+					permissions = tr("files.shareWrite");
+				}
+			}
+			next = append(next, GrantRow{recipient: id, name: name, permissions: permissions});
+		}
+		grants = next;
+		shareIds = strings::Join(ids, "\n");
+		shareLabels = strings::Join(labels, "\n");
+		recipient = "";
+		shareMode = "read";
+		shareProblem = "";
+		shareOpen = true;
+	}
+
+	fn closeShare() {
+		shareOpen = false;
+	}
+
+	fn setRecipient(string value) {
+		recipient = value;
+	}
+
+	fn setShareMode(string value) {
+		shareMode = value;
+	}
+
+	async fn saveShare() {
+		if recipient == "" || busy {
+			return;
+		}
+		busy = true;
+		FileView updated, error problem = await nelvi::TrySetFileShare(SetFileShareRequest{id: shared.id, scope: "", recipient: recipient, mode: shareMode});
+		busy = false;
+		if problem != nil {
+			shareProblem = errorMessage(problem);
+			return;
+		}
+		shareOpen = false;
+		await reload();
+	}
+
+	viewnml {
+		<page layout="desktop" chrome="seamless" title="" description="" icon="">
+			<if when={ready}>
+				<splitView variant="desktop" sidebarWidth="244px">
+					<pane role="sidebar" variant="navigation" title="" icon="" material="inset" selectionTone="accent" sidebarLayout="fixed-footer">
+						<stack direction="column" gap="18" variant="navigation">
+							<section title={unwrap(t["files.favorites"])} description="" icon="" variant="sidebar">
+								<stack direction="column" gap="1" variant="">
+									<dropZone acceptsDrop={dragId != ""} on:drop={dropHome}>
+										<SideItem label={unwrap(t["files.myFiles"])} icon="home" active={navHome} on:click={goHome} />
+									</dropZone>
+									<dropZone acceptsDrop={dragId != ""} on:drop={dropDocuments}>
+										<SideItem label={unwrap(t["files.documents"])} icon="fileDocument" active={navDocuments} on:click={goDocuments} />
+									</dropZone>
+									<dropZone acceptsDrop={dragId != ""} on:drop={dropImages}>
+										<SideItem label={unwrap(t["files.images"])} icon="image" active={navImages} on:click={goImages} />
+									</dropZone>
+									<dropZone acceptsDrop={dragId != ""} on:drop={dropVideos}>
+										<SideItem label={unwrap(t["files.videos"])} icon="video" active={navVideos} on:click={goVideos} />
+									</dropZone>
+									<dropZone acceptsDrop={dragId != ""} on:drop={dropDownloads}>
+										<SideItem label={unwrap(t["files.downloads"])} icon="download" active={navDownloads} on:click={goDownloads} />
+									</dropZone>
+									<dropZone acceptsDrop={dragId != ""} on:drop={dropMusic}>
+										<SideItem label={unwrap(t["files.music"])} icon="music" active={navMusic} on:click={goMusic} />
+									</dropZone>
+								</stack>
+							</section>
+							<section title={unwrap(t["files.shared"])} description="" icon="" variant="sidebar">
+								<stack direction="column" gap="1" variant="">
+									<SideItem label={unwrap(t["files.sharedWithMe"])} icon="shareReceive" active={navSharedWith} on:click={goSharedWith} />
+									<SideItem label={unwrap(t["files.sharedByMe"])} icon="shareSend" active={navSharedBy} on:click={goSharedBy} />
+								</stack>
+							</section>
+							<section title={unwrap(t["files.places"])} description="" icon="" variant="sidebar">
+								<stack direction="column" gap="1" variant="">
+									<SideItem label={unwrap(t["files.temp"])} icon="clock" active={navTemp} on:click={goTemp} />
+								</stack>
+							</section>
+						</stack>
+						<section title={unwrap(t["files.storage"])} description="" icon="" variant="sidebar-meta">
+							<propertyList variant="rows">
+								<property label={unwrap(t["files.used"])} value={usedText} tone="default" />
+								<property label={unwrap(t["files.limit"])} value={limitText} tone="default" />
+							</propertyList>
+						</section>
+					</pane>
+					<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<toolbar align="between" variant="desktop">
+							<stack direction="row" gap="10" variant="">
+								<stack direction="row" gap="1" variant="navigation">
+									<IconBtn label={unwrap(t["common.back"])} icon="chevronLeft" disabled={position == 0} on:click={goBack} />
+									<IconBtn label={unwrap(t["common.forward"])} icon="chevronRight" disabled={position >= len(history) - 1} on:click={goForward} />
+								</stack>
+								<text value={title} tone="default" />
+							</stack>
+							<stack direction="row" gap="8" variant="">
+								<if when={!archiveMode}>
+									<stack direction="row" gap="1" variant="navigation">
+										<button label={unwrap(t["files.view.icons"])} icon="grid" tone="default" presentation="icon" active={mode == "icons"} disabled={false} busy={false} on:click={viewIcons} />
+										<button label={unwrap(t["files.view.list"])} icon="table" tone="default" presentation="icon" active={mode == "list"} disabled={false} busy={false} on:click={viewList} />
+										<button label={unwrap(t["files.view.columns"])} icon="grid-1x2" tone="default" presentation="icon" active={mode == "columns"} disabled={false} busy={false} on:click={viewColumns} />
+										<button label={unwrap(t["files.view.gallery"])} icon="image" tone="default" presentation="icon" active={mode == "gallery"} disabled={false} busy={false} on:click={viewGallery} />
+									</stack>
+									<if when={mode == "gallery"}>
+										<IconBtn label={unwrap(t["files.openSelected"])} icon="folderOpen" disabled={selectedId == ""} on:click={openSelected} />
+									</if>
+									<IconBtn label={unwrap(t["files.share"])} icon="shareSend" disabled={!shareEnabled} on:click={openShare} />
+									<IconBtn label={unwrap(t["files.newFolder"])} icon="add" disabled={false} on:click={askFolder} />
+									<IconBtn label={unwrap(t["files.upload"])} icon="upload" disabled={false} on:click={upload} />
+								</if>
+								<searchField value={query} placeholder={unwrap(t["files.search"])} variant="wide" on:change={setQuery} />
+							</stack>
+						</toolbar>
+						<if when={!archiveMode && mode == "list"}>
+							<if when={len(rows) > 0}>
+								<fileList variant="file-details" columns={strings::Join(string[]{unwrap(t["files.col.name"]), "\n", unwrap(t["files.col.changed"]), "|180px\n", unwrap(t["files.col.size"]), "|105px\n", unwrap(t["files.col.kind"]), "|100px"}, "")} selectable={true} empty={false} emptyTitle="" emptyIcon="">
+									<for each={rows} as="row" key={row.id}>
+										<EntryRow id={row.id} cells={row.cells} icon={row.icon} variant="file-details" widths="minmax(180px,1fr) 180px 105px 100px" selected={selectedId == row.id} folder={row.folder} draggable={row.draggable} dragging={dragId == row.id} acceptsDrop={row.folder && dragId != "" && dragId != row.id} on:point={select} on:open={openRow} on:drag={startDrag} on:release={endDrag} on:drop={dropOnRow} />
+									</for>
+								</fileList>
+							</if>
+						</if>
+						<if when={!archiveMode && mode == "icons"}>
+							<if when={len(rows) > 0}>
+								<tileGrid variant="file" compact={false}>
+									<for each={rows} as="row" key={row.id}>
+										<EntryTile id={row.id} name={row.name} icon={row.icon} selected={selectedId == row.id} folder={row.folder} draggable={row.draggable} acceptsDrop={row.folder && dragId != "" && dragId != row.id} on:point={select} on:open={openRow} on:drag={startDrag} on:release={endDrag} on:drop={dropOnRow} />
+									</for>
+								</tileGrid>
+							</if>
+						</if>
+						<if when={!archiveMode && len(rows) == 0 && (mode == "list" || mode == "icons")}>
+							<empty title={unwrap(t["files.empty"])} description={unwrap(t["files.emptyDescription"])} icon="folder" />
+						</if>
+						<if when={!archiveMode && mode == "columns"}>
+							<stack direction="row" gap="0" variant="file-columns">
+								<fileList variant="file-column" columns="" selectable={true} empty={len(rows) == 0} emptyTitle={unwrap(t["files.empty"])} emptyIcon="folder">
+									<for each={rows} as="row" key={row.id}>
+										<ColumnRow id={row.id} name={row.name} icon={row.icon} selected={firstId == row.id || selectedId == row.id} folder={row.folder} on:point={select} on:pick={pickFirst} on:open={openRow} />
+									</for>
+								</fileList>
+								<fileList variant="file-column" columns="" selectable={true} empty={len(secondRows) == 0} emptyTitle={unwrap(t["files.chooseFolder"])} emptyIcon="folder">
+									<for each={secondRows} as="row" key={row.id}>
+										<ColumnRow id={row.id} name={row.name} icon={row.icon} selected={secondId == row.id} folder={row.folder} on:point={ignore} on:pick={pickSecond} on:open={ignore} />
+									</for>
+								</fileList>
+								<fileList variant="file-column" columns="" selectable={true} empty={len(thirdRows) == 0} emptyTitle={unwrap(t["files.chooseFolder"])} emptyIcon="folder">
+									<for each={thirdRows} as="row" key={row.id}>
+										<ColumnRow id={row.id} name={row.name} icon={row.icon} selected={false} folder={row.folder} on:point={ignore} on:pick={ignore} on:open={openThird} />
+									</for>
+								</fileList>
+							</stack>
+						</if>
+						<if when={!archiveMode && mode == "gallery"}>
+							<stack direction="column" gap="0" variant="file-gallery">
+								<filePreview file={galleryId} revision={0} name={galleryName} mime={galleryMime} zoom={100} rotation={0} emptyTitle={unwrap(t["files.chooseFile"])} emptyDescription={unwrap(t["files.chooseFileDescription"])} />
+								<fileList variant="file-gallery" columns="" selectable={true} empty={len(rows) == 0} emptyTitle={unwrap(t["files.empty"])} emptyIcon="folder">
+									<for each={rows} as="row" key={row.id}>
+										<GalleryRow id={row.id} cells={strings::Join(string[]{row.name, row.kind}, "\n")} icon={row.icon} selected={selectedId == row.id} on:pick={pickGallery} on:open={openRow} />
+									</for>
+								</fileList>
+							</stack>
+						</if>
+						<if when={archiveMode}>
+							<if when={len(archiveRows) > 0}>
+								<fileList variant="file-archive" columns={strings::Join(string[]{unwrap(t["files.col.name"]), "\n", unwrap(t["files.col.size"]), "|105px\n", unwrap(t["files.col.kind"]), "|100px"}, "")} selectable={true} empty={false} emptyTitle="" emptyIcon="">
+									<for each={archiveRows} as="row" key={row.id}>
+										<ArchiveRow id={row.id} cells={row.cells} icon={row.icon} folder={row.folder} on:open={openRow} />
+									</for>
+								</fileList>
+							</if>
+							<if when={len(archiveRows) == 0}>
+								<empty title={unwrap(t["files.archiveEmpty"])} description={unwrap(t["files.archiveEmptyDescription"])} icon="folder" />
+							</if>
+						</if>
+						<section title="" description="" icon="" variant="statusbar">
+							<text value={location} tone="muted" />
+							<text value={countText} tone="muted" />
+						</section>
+					</pane>
+				</splitView>
+				<FormDialog open={folderOpen} title={unwrap(t["files.newFolder"])} submitLabel={unwrap(t["files.folderCreate"])} cancelLabel={unwrap(t["common.cancel"])} busy={busy} problem={folderProblem} on:submit={createFolder} on:cancel={cancelFolder}>
+					<TextInput label={unwrap(t["files.folderName"])} value={folderName} placeholder={unwrap(t["files.newFolder"])} kind="text" on:change={setFolderName} />
+				</FormDialog>
+				<FormDialog open={shareOpen} title={unwrap(t["files.shareTitle"])} submitLabel={unwrap(t["files.shareSave"])} cancelLabel={unwrap(t["common.close"])} busy={busy} problem={shareProblem} on:submit={saveShare} on:cancel={closeShare}>
+					<text value={shared.name} tone="default" />
+					<if when={len(grants) > 0}>
+						<list variant="grouped">
+							<for each={grants} as="grant" key={grant.recipient}>
+								<listRow primary={grant.name} secondary={grant.permissions} status="" icon="users" variant="grouped" clickable={false} />
+							</for>
+						</list>
+					</if>
+					<if when={len(grants) == 0}>
+						<empty title={unwrap(t["files.shareNone"])} description={unwrap(t["files.shareNoneDescription"])} icon="users" />
+					</if>
+					<SelectInput label={unwrap(t["files.shareRecipient"])} value={recipient} options={shareIds} optionLabels={shareLabels} on:change={setRecipient} />
+					<SelectInput label={unwrap(t["files.shareMode"])} value={shareMode} options={"read\nwrite\nremove"} optionLabels={strings::Join(string[]{unwrap(t["files.shareRead"]), unwrap(t["files.shareWrite"]), unwrap(t["files.shareRemove"])}, "\n")} on:change={setShareMode} />
+				</FormDialog>
+				<ConfirmDialog open={confirmDelete} title={unwrap(t["files.deleteTitle"])} message={deleteQuestion} confirmLabel={unwrap(t["files.delete"])} cancelLabel={unwrap(t["common.cancel"])} confirmTone="danger" on:confirm={deleteFile} on:cancel={cancelDelete} />
+			</if>
+		</page>
+	}
+
+	fn ignore(string id) {}
+}
+
+/** A row of the list view: it can be opened, dragged and be a drop target. **/
+component EntryRow(string id, string cells, string icon, string variant, string widths, bool selected, bool folder, bool draggable, bool dragging, bool acceptsDrop) {
+	event point(string id);
+	event open(string id);
+	event drag(string id);
+	event release();
+	event drop(string id);
+	viewnml {
+		<fileRow cells={cells} icon={icon} variant={variant} widths={widths} selected={selected} folder={folder} draggable={draggable} dragging={dragging} dropTarget={false} acceptsDrop={acceptsDrop} contextKind={icon} on:select={mark} on:doubleClick={run} on:dragStart={take} on:dragEnd={end} on:drop={land} />
+	}
+	fn mark() {
+		emit point(id);
+	}
+	fn run() {
+		emit open(id);
+	}
+	fn take() {
+		emit drag(id);
+	}
+	fn end() {
+		emit release();
+	}
+	fn land() {
+		emit drop(id);
+	}
+}
+
+/** A tile of the icon view. **/
+component EntryTile(string id, string name, string icon, bool selected, bool folder, bool draggable, bool acceptsDrop) {
+	event point(string id);
+	event open(string id);
+	event drag(string id);
+	event release();
+	event drop(string id);
+	viewnml {
+		<tile primary={name} secondary="" description="" badge="" icon={icon} imageUrl="" selected={selected} variant="file" contextKind={icon} draggable={draggable} dropTarget={false} acceptsDrop={acceptsDrop} on:select={mark} on:doubleClick={run} on:dragStart={take} on:dragEnd={end} on:drop={land} />
+	}
+	fn mark() {
+		emit point(id);
+	}
+	fn run() {
+		emit open(id);
+	}
+	fn take() {
+		emit drag(id);
+	}
+	fn end() {
+		emit release();
+	}
+	fn land() {
+		emit drop(id);
+	}
+}
+
+component ColumnRow(string id, string name, string icon, bool selected, bool folder) {
+	event point(string id);
+	event pick(string id);
+	event open(string id);
+	viewnml {
+		<fileRow cells={name} icon={icon} variant="file-column" widths="" selected={selected} folder={folder} draggable={false} dragging={false} dropTarget={false} acceptsDrop={false} contextKind="" on:select={mark} on:click={choose} on:doubleClick={run} />
+	}
+	fn mark() {
+		emit point(id);
+	}
+	fn choose() {
+		emit pick(id);
+	}
+	fn run() {
+		emit open(id);
+	}
+}
+
+component GalleryRow(string id, string cells, string icon, bool selected) {
+	event pick(string id);
+	event open(string id);
+	viewnml {
+		<fileRow cells={cells} icon={icon} variant="file-gallery" widths="" selected={selected} folder={false} draggable={false} dragging={false} dropTarget={false} acceptsDrop={false} contextKind="file" on:select={choose} on:doubleClick={run} />
+	}
+	fn choose() {
+		emit pick(id);
+	}
+	fn run() {
+		emit open(id);
+	}
+}
+
+component ArchiveRow(string id, string cells, string icon, bool folder) {
+	event open(string id);
+	viewnml {
+		<fileRow cells={cells} icon={icon} variant="file-archive" widths="minmax(180px,1fr) 105px 100px" selected={false} folder={folder} draggable={false} dragging={false} dropTarget={false} acceptsDrop={false} contextKind="" on:doubleClick={run} />
+	}
+	fn run() {
+		emit open(id);
+	}
+}

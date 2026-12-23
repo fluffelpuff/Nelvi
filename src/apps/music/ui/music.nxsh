@@ -1,0 +1,131 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Audio player: opens the file the window was started with, else the first one in /Musik. **/
+component Main() {
+	state bool ready = false;
+	state string file = "";
+	state string name = "";
+	state string mime = "";
+	state string meta = "";
+	state int revision = 0;
+	state string appTitle = "";
+	state string folderLabel = "";
+	state string emptyTitle = "";
+	state string emptyText = "";
+
+	timer after 1 {
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		await loadTexts();
+		name = appTitle;
+		ready = true;
+		FileView launched = await nelvi::LaunchFile();
+		if launched.id != "" && playable(launched) {
+			await nelvi::SetChrome("frame", "", false);
+			await show(launched);
+			return;
+		}
+		await openFolder();
+	}
+
+	async fn loadTexts() {
+		appTitle = await nelvi::Translate("music.title", "");
+		folderLabel = await nelvi::Translate("music.folder", "");
+		emptyTitle = await nelvi::Translate("music.emptyTitle", "");
+		emptyText = await nelvi::Translate("music.emptyText", "");
+	}
+
+	/** The Shell changed its language: show the texts in the new one. **/
+	async fn onLocale() {
+		await loadTexts();
+		if file == "" {
+			name = appTitle;
+			await nelvi::SetWindowTitle(appTitle);
+		}
+	}
+
+	fn playable(FileView item) bool {
+		if strings::StartsWith(strings::ToLower(item.mime), "audio/") {
+			return true;
+		}
+		string lower = strings::ToLower(item.name);
+		return strings::EndsWith(lower, ".mp3") || strings::EndsWith(lower, ".wav") || strings::EndsWith(lower, ".ogg") || strings::EndsWith(lower, ".oga") || strings::EndsWith(lower, ".opus") || strings::EndsWith(lower, ".m4a") || strings::EndsWith(lower, ".aac") || strings::EndsWith(lower, ".flac") || strings::EndsWith(lower, ".wma");
+	}
+
+	/** "1.5 MB"; empty for an unknown size. **/
+	fn sizeLabel(int total) string {
+		if total <= 0 {
+			return "";
+		}
+		string[] units = string[]{"B", "KB", "MB", "GB"};
+		int unit = 0;
+		int divisor = 1;
+		for int step = range units {
+			if step < 3 && total / divisor >= 1024 {
+				divisor = divisor * 1024;
+				unit = step + 1;
+			}
+		}
+		if unit == 0 {
+			return strings::Join(string[]{convert::IntToString(total), "B"}, " ");
+		}
+		int tenths = (total * 10 + divisor / 2) / divisor;
+		string number = strings::Join(string[]{convert::IntToString(tenths / 10), convert::IntToString(tenths % 10)}, ".");
+		return strings::Join(string[]{number, units[unit]}, " ");
+	}
+
+	async fn show(FileView item) {
+		file = item.id;
+		name = item.name;
+		mime = item.mime;
+		revision = revision + 1;
+		string size = sizeLabel(item.size);
+		meta = strings::Join(string[]{item.mime, size}, " · ");
+		if item.mime == "" {
+			meta = size;
+		}
+		if size == "" {
+			meta = item.mime;
+		}
+		await nelvi::SetWindowTitle(item.name);
+	}
+
+	async fn openFolder() {
+		FileListView found, error problem = await nelvi::TryListFiles(ListFilesRequest{id: "", scope: "user", sourceID: "", path: "/Musik", bundleID: "", addonID: "", view_: ""});
+		if problem != nil {
+			await nelvi::Notify(errorMessage(problem), "danger");
+			return;
+		}
+		for int i = range found.items {
+			if playable(found.items[i]) {
+				await show(found.items[i]);
+				return;
+			}
+		}
+		file = "";
+		name = appTitle;
+		mime = "";
+		meta = "";
+		await nelvi::SetWindowTitle(appTitle);
+	}
+
+	viewnml {
+		<page layout="viewer" chrome="" title="" description="" icon="">
+			<if when={ready}>
+				<toolbar align="between" variant="desktop">
+					<stack direction="row" gap="10" variant="">
+						<text value={name} tone="default" />
+					</stack>
+					<stack direction="row" gap="6" variant="">
+						<button label={folderLabel} icon="folderOpen" tone="default" presentation="icon" active={false} disabled={false} busy={false} on:click={openFolder} />
+					</stack>
+				</toolbar>
+				<filePreview file={file} revision={revision} name={name} mime={mime} zoom={100} rotation={0} emptyTitle={emptyTitle} emptyDescription={emptyText} />
+				<section title="" description="" icon="" variant="statusbar">
+					<text value={meta} tone="muted" />
+				</section>
+			</if>
+		</page>
+	}
+}

@@ -1,0 +1,29 @@
+/.angular
+/dist
+/dist-server
+/dist-distribution
+/node_modules
+/data
+.DS_Store
+*.zip
+/.nelvi
+
+# Installation secrets and local state
+/.env
+
+# Separate Node.js dependency for the host terminal manager
+/deploy/node_modules/
+
+# Generated artifacts: the Nelvi release ZIP is source-only.
+/bin/
+*.napp
+*.nservice
+*.naddon
+*.nbundle
+*.nxb
+*.nelvi
+/src/dist-compose/
+/src/dist-ndk-preview/
+/src/dist-distribution/
+/.nelvi-go-build-*/
+/release-out/

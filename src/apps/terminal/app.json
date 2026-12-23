@@ -1,0 +1,33 @@
+{
+  "schema": "nelvi.app-source/v1",
+  "id": "nelvi.terminal",
+  "name": "Terminal",
+  "version": "26.12.0.26122316",
+  "publisher": "Nelvi",
+  "description": "Interactive Bash terminal with authorized Nelvi commands",
+  "icon": "terminal",
+  "entry": "ui/terminal.nxsh",
+  "launchPermission": "nelvi.terminal.execute",
+  "permissions": [
+    "nelvi.terminal.execute"
+  ],
+  "singleInstance": false,
+  "windows": [
+    {
+      "id": "main",
+      "title": "Terminal",
+      "initial": true,
+      "singleton": false,
+      "width": 900,
+      "height": 620,
+      "minWidth": 450,
+      "minHeight": 290
+    }
+  ],
+  "delivery": "prebuilt",
+  "defaultLocale": "en-US",
+  "locales": {
+    "de-DE": "locales/de-DE.json",
+    "en-US": "locales/en-US.json"
+  }
+}

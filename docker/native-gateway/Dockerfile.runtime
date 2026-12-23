@@ -1,0 +1,8 @@
+# syntax=docker/dockerfile:1.7
+FROM alpine:3.22
+RUN --mount=type=secret,id=nelvi_build_authorization,required=true sh -ec 'test "$(wc -c </run/secrets/nelvi_build_authorization)" -ge 32'
+LABEL org.nelvi.component="native-gateway-system" org.nelvi.native.runtime-contract="nelvi.native-runtime/v2" org.nelvi.artifact-reference="v1"
+COPY nelvi-native-gateway-start.sh /usr/local/bin/nelvi-native-gateway-start
+RUN chmod 0555 /usr/local/bin/nelvi-native-gateway-start
+USER 0:0
+ENTRYPOINT ["/usr/local/bin/nelvi-native-gateway-start"]

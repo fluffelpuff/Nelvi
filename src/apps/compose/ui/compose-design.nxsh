@@ -1,0 +1,828 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+@use json "std/json"
+
+/** Appearance of the website: colors, font, spacing, the main button, templates and building blocks. **/
+
+fn presetTheme(string name, ComposeDesignTokens tokens) ComposeTheme {
+	switch name {
+		case "warm":
+		return ComposeTheme{background: "#fcfaf6", surface: "#ffffff", text: "#302921", accent: "#a24a28", font: "serif", spacing: "normal", tokens: tokens};
+		case "dark":
+		return ComposeTheme{background: "#151923", surface: "#222838", text: "#f3f5fa", accent: "#809dff", font: "sans", spacing: "normal", tokens: tokens};
+		default:
+		return ComposeTheme{background: "#fafbfe", surface: "#ffffff", text: "#1d2639", accent: "#2459b5", font: "sans", spacing: "normal", tokens: tokens};
+	}
+}
+
+fn setTheme(ComposeTheme theme, string name, string value) ComposeTheme {
+	ComposeTheme next = theme;
+	switch name {
+		case "background":
+		next.background = value;
+		case "surface":
+		next.surface = value;
+		case "text":
+		next.text = value;
+		case "accent":
+		next.accent = value;
+		case "font":
+		next.font = value;
+		case "spacing":
+		next.spacing = value;
+		case "contentWidth":
+		next.tokens.contentWidth = value;
+		case "textScale":
+		next.tokens.textScale = value;
+		case "cornerStyle":
+		next.tokens.cornerStyle = value;
+		case "sectionGap":
+		next.tokens.sectionGap = value;
+		case "gridCollapse":
+		next.tokens.gridCollapse = value;
+		default:
+		return theme;
+	}
+	return next;
+}
+
+fn systemButton() ComposeButtonTemplate {
+	return ComposeButtonTemplate{background: "#2459b5", foreground: "#ffffff", radius: 10, paddingX: 22, paddingY: 10, fontWeight: 650, hover: "subtle"};
+}
+
+fn setButton(ComposeButtonTemplate button, string name, string value) ComposeButtonTemplate {
+	ComposeButtonTemplate next = button;
+	switch name {
+		case "background":
+		next.background = value;
+		case "foreground":
+		next.foreground = value;
+		case "radius":
+		next.radius = wholeNumber(value, 0, 48, button.radius);
+		case "paddingX":
+		next.paddingX = wholeNumber(value, 4, 64, button.paddingX);
+		case "paddingY":
+		next.paddingY = wholeNumber(value, 4, 32, button.paddingY);
+		case "fontWeight":
+		next.fontWeight = wholeNumber(value, 400, 800, button.fontWeight);
+		case "hover":
+		if value != "" {
+			next.hover = value;
+		}
+		default:
+		return button;
+	}
+	return next;
+}
+
+component ButtonFields(map[string, string] t, ComposeButtonTemplate button) {
+	event change(string name, string value);
+	viewnml {
+		<stack direction="column" gap="8" variant="">
+			<NamedInput name="background" label={unwrap(t["Background"])} value={button.background} kind="color" placeholder="" on:change={forward} />
+			<NamedInput name="foreground" label={unwrap(t["Text color"])} value={button.foreground} kind="color" placeholder="" on:change={forward} />
+			<NumberInput name="radius" label={unwrap(t["Rounding"])} value={button.radius} low={0} high={48} on:change={forward} />
+			<NumberInput name="paddingX" label={unwrap(t["Horizontal padding"])} value={button.paddingX} low={4} high={64} on:change={forward} />
+			<NumberInput name="paddingY" label={unwrap(t["Vertical padding"])} value={button.paddingY} low={4} high={32} on:change={forward} />
+			<NamedSelect name="fontWeight" label={unwrap(t["Font weight"])} value={convert::IntToString(button.fontWeight)} options={"400\n500\n600\n650\n700\n800"} labels={"400\n500\n600\n650\n700\n800"} placeholder="" on:change={forward} />
+			<NamedSelect name="hover" label={unwrap(t["Effect under the pointer"])} value={button.hover} options={"none\nsubtle\nstrong"} labels={strings::Join(string[]{unwrap(t["None"]), unwrap(t["Subtle"]), unwrap(t["Strong"])}, "\n")} placeholder="" on:change={forward} />
+		</stack>
+	}
+	fn forward(string name, string value) {
+		emit change(name, value);
+	}
+}
+
+component NumberInput(string name, string label, int value, int low, int high) {
+	event change(string name, string value);
+	viewnml {
+		<field label={label} value={convert::IntToString(value)} kind="number" placeholder="" required={false} disabled={false} layout="stack" rows={0} min={convert::IntToString(low)} max={convert::IntToString(high)} step="1" options="" optionLabels="" help="" on:change={forward} />
+	}
+	fn forward(string next) {
+		emit change(name, next);
+	}
+}
+
+/** A few elements that show the design. **/
+fn sampleDocument(map[string, string] t) string {
+	ComposeDocument sample = emptyDocument();
+	ComposeNode button = blankNode("button", "button.primary");
+	button.depth = 1;
+	button.label = say(t, "Learn more");
+	button.href = "/";
+	sample.nodes = append(append(newNodes(t, "section"), headingNode(1, "heading.hero", 1, say(t, "Heading"))), textNode(1, "text.body", say(t, "This is how text looks on your website.")));
+	sample.nodes = append(sample.nodes, button);
+	string text, error problem = json::Encode(sample);
+	return text;
+}
+
+component DesignPage(map[string, string] t, ComposeSite site, ComposeTemplates templates) {
+	event siteChanged(ComposeSite site);
+	event dirtyChanged(bool dirty);
+	state ComposeTheme[] themes = ComposeTheme[]{};
+	state ComposeLook look = ComposeLook{fragments: "[]", theme: "", primary: ""};
+	state string sample = "";
+	state bool dirty = false;
+	state bool busy = false;
+	state string problem = "";
+
+	timer after 1 {
+		sample = sampleDocument(t);
+		take(site.theme);
+	}
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<if when={len(themes) == 1}>
+				<stack direction="column" gap="12" variant="">
+					<Area title={unwrap(t["Preview"])} description="">
+						<composeVisual slot="content" document={sample} fragments={look.fragments} theme={look.theme} primary={look.primary} device="desktop" selected={-1} editable={false} />
+					</Area>
+					<Area title={unwrap(t["Color scheme"])} description={unwrap(t["A scheme sets all colors and the font. You can adjust them afterwards."])}>
+						<stack slot="content" direction="row" gap="8" variant="">
+							<NamedBtn name="neutral" label={unwrap(t["Neutral"])} icon="" tone="default" disabled={false} on:press={preset} />
+							<NamedBtn name="warm" label={unwrap(t["Warm"])} icon="" tone="default" disabled={false} on:press={preset} />
+							<NamedBtn name="dark" label={unwrap(t["Dark"])} icon="" tone="default" disabled={false} on:press={preset} />
+						</stack>
+					</Area>
+					<Area title={unwrap(t["Colors and font"])} description="">
+						<stack slot="content" direction="column" gap="8" variant="">
+							<NamedInput name="background" label={unwrap(t["Page background"])} value={themes[0].background} kind="color" placeholder="" on:change={edit} />
+							<NamedInput name="surface" label={unwrap(t["Areas and cards"])} value={themes[0].surface} kind="color" placeholder="" on:change={edit} />
+							<NamedInput name="text" label={unwrap(t["Text"])} value={themes[0].text} kind="color" placeholder="" on:change={edit} />
+							<NamedInput name="accent" label={unwrap(t["Accent"])} value={themes[0].accent} kind="color" placeholder="" on:change={edit} />
+							<NamedSelect name="font" label={unwrap(t["Font"])} value={themes[0].font} options={"sans\nserif\nmono"} labels={strings::Join(string[]{unwrap(t["Modern"]), unwrap(t["Classic (serif)"]), unwrap(t["Fixed width"])}, "\n")} placeholder="" on:change={choose} />
+							<NamedSelect name="spacing" label={unwrap(t["Spacing"])} value={themes[0].spacing} options={"compact\nnormal\nrelaxed"} labels={strings::Join(string[]{unwrap(t["Compact"]), unwrap(t["Normal"]), unwrap(t["Relaxed"])}, "\n")} placeholder="" on:change={choose} />
+						</stack>
+					</Area>
+					<Area title={unwrap(t["Fine tuning"])} description="">
+						<stack slot="content" direction="column" gap="8" variant="">
+							<NamedSelect name="contentWidth" label={unwrap(t["Content width"])} value={themes[0].tokens.contentWidth} options={"narrow\nstandard\nwide"} labels={strings::Join(string[]{unwrap(t["Narrow"]), unwrap(t["Standard"]), unwrap(t["Wide"])}, "\n")} placeholder={unwrap(t["Standard"])} on:change={edit} />
+							<NamedSelect name="textScale" label={unwrap(t["Text size"])} value={themes[0].tokens.textScale} options={"compact\nnormal\nlarge"} labels={strings::Join(string[]{unwrap(t["Small"]), unwrap(t["Normal"]), unwrap(t["Large"])}, "\n")} placeholder={unwrap(t["Normal"])} on:change={edit} />
+							<NamedSelect name="cornerStyle" label={unwrap(t["Corners"])} value={themes[0].tokens.cornerStyle} options={"square\nsoft\nrounded"} labels={strings::Join(string[]{unwrap(t["Square"]), unwrap(t["Soft"]), unwrap(t["Round"])}, "\n")} placeholder={unwrap(t["Standard"])} on:change={edit} />
+							<NamedSelect name="sectionGap" label={unwrap(t["Space between sections"])} value={themes[0].tokens.sectionGap} options={"compact\nnormal\nrelaxed"} labels={strings::Join(string[]{unwrap(t["Compact"]), unwrap(t["Normal"]), unwrap(t["Relaxed"])}, "\n")} placeholder={unwrap(t["Normal"])} on:change={edit} />
+							<NamedSelect name="gridCollapse" label={unwrap(t["Columns one below the other from"])} value={themes[0].tokens.gridCollapse} options={"tablet\nmobile"} labels={strings::Join(string[]{unwrap(t["Tablet"]), unwrap(t["Phone"])}, "\n")} placeholder={unwrap(t["Standard"])} on:change={edit} />
+						</stack>
+					</Area>
+					<Notice text={problem} tone="danger" />
+					<stack direction="row" gap="8" variant="">
+						<Btn label={unwrap(t["Save"])} icon="save" tone="primary" busy={busy} disabled={!dirty} on:click={save} />
+						<Btn label={unwrap(t["Discard changes"])} icon="" tone="default" busy={false} disabled={!dirty || busy} on:click={undo} />
+					</stack>
+				</stack>
+			</if>
+		</stack>
+	}
+
+	fn take(ComposeTheme theme) {
+		themes = ComposeTheme[]{theme};
+		look = composeLook(theme, templates);
+		bool next = theme != site.theme;
+		if next != dirty {
+			dirty = next;
+			emit dirtyChanged(next);
+		}
+	}
+
+	fn preset(string name) {
+		take(presetTheme(name, themes[0].tokens));
+	}
+
+	fn edit(string name, string value) {
+		take(setTheme(themes[0], name, value));
+	}
+
+	fn choose(string name, string value) {
+		if value != "" {
+			edit(name, value);
+		}
+	}
+
+	fn undo() {
+		problem = "";
+		take(site.theme);
+	}
+
+	async fn save() {
+		if busy {
+			return;
+		}
+		busy = true;
+		problem = "";
+		ComposeSite result, error refused = await nelvi::TryUpdateComposeTheme(UpdateComposeThemeRequest{siteId: site.id, theme: themes[0], expectedRevision: site.revision});
+		busy = false;
+		if refused != nil {
+			problem = failure(t, refused);
+			return;
+		}
+		dirty = false;
+		emit dirtyChanged(false);
+		emit siteChanged(result);
+		await nelvi::Notify(say(t, "Design saved."), "success");
+	}
+}
+
+/** A template of one level with its origin. **/
+struct TemplateRow {
+	string id;
+	string detail;
+	ComposeTemplateEntry entry;
+}
+
+fn templateRows(map[string, string] t, ComposeTemplates templates) TemplateRow[] {
+	TemplateRow[] rows = TemplateRow[]{};
+	for int i = range templates.registry {
+		ComposeTemplateEntry entry = templates.registry[i];
+		string detail = entry.preset;
+		if entry.extends_ != "" {
+			detail = phrase(t, "Based on {0}", entry.extends_);
+		}
+		if isSome(entry.button) {
+			detail = strings::Join(string[]{detail, say(t, "own colors")}, " · ");
+		}
+		rows = append(rows, TemplateRow{id: entry.id, detail: detail, entry: entry});
+	}
+	return rows;
+}
+
+fn presetsOf(string kind) string {
+	switch kind {
+		case "heading":
+		return "hero\nsection";
+		case "text":
+		return "body\nmuted";
+		case "section":
+		return "default\nwide";
+		default:
+		return "primary\nsecondary";
+	}
+}
+
+component LibraryRow(map[string, string] t, string id, string primary, string detail, string icon) {
+	event edit(string id);
+	event remove(string id);
+	viewnml {
+		<record primary={primary} icon={icon}>
+			<property label={id} value={detail} tone="default" />
+			<Btn slot="actions" label={unwrap(t["Edit"])} icon="" tone="default" busy={false} disabled={false} on:click={change} />
+			<Btn slot="actions" label={unwrap(t["Delete"])} icon="" tone="danger" busy={false} disabled={false} on:click={drop} />
+		</record>
+	}
+	fn change() {
+		emit edit(id);
+	}
+	fn drop() {
+		emit remove(id);
+	}
+}
+
+component RevisionRow(map[string, string] t, int revision, string savedAt, bool current) {
+	event restore(int revision);
+	viewnml {
+		<record primary={savedAt} icon="recent">
+			<property label={unwrap(t["Version"])} value={convert::IntToString(revision)} tone="default" />
+			<Btn slot="actions" label={unwrap(t["Restore"])} icon="" tone="default" busy={false} disabled={current} on:click={choose} />
+		</record>
+	}
+	fn choose() {
+		emit restore(revision);
+	}
+}
+
+/** Templates and building blocks on three levels: organization, project, website. The closer level wins. **/
+component ComponentsPage(map[string, string] t, ComposeSite site) {
+	event siteChanged(ComposeSite site);
+	event librariesChanged();
+	state ComposeTemplateLibrary[] libraries = ComposeTemplateLibrary[]{};
+	state ComposeTemplates current = ComposeTemplates{buttonPrimary: none(ComposeButtonTemplate), registry: ComposeTemplateEntry[]{}, fragments: ComposeFragment[]{}};
+	state int revision = 0;
+	state string scope = "site";
+	state TemplateRow[] rows = TemplateRow[]{};
+	state ComposeTemplateRevision[] revisions = ComposeTemplateRevision[]{};
+	state string projectIds = "";
+	state string projectNames = "";
+	state ComposeButtonTemplate button = ComposeButtonTemplate{background: "#2459b5", foreground: "#ffffff", radius: 10, paddingX: 22, paddingY: 10, fontWeight: 650, hover: "subtle"};
+	state bool buttonOwn = false;
+	state string dialog_ = "";
+	state string dialogProblem = "";
+	state string problem = "";
+	state bool busy = false;
+	state bool ready = false;
+	state string target = "";
+	state string name = "";
+	state string kind = "button";
+	state string basis = "";
+	state string preset = "";
+	state string bases = "";
+	state bool ownButton = false;
+	state bool fresh = true;
+	state string projectName = "";
+	state string assign = "";
+	computed scopeNames = strings::Join(string[]{unwrap(t["This website"]), unwrap(t["Project of this website"]), unwrap(t["Whole organization"])}, "\n");
+	computed kindNames = strings::Join(string[]{unwrap(t["Button"]), unwrap(t["Heading"]), unwrap(t["Text"]), unwrap(t["Section"])}, "\n");
+
+	timer after 1 {
+		assign = site.projectId;
+		await load();
+		ready = true;
+	}
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<if when={ready}>
+				<stack direction="column" gap="12" variant="">
+					<SelectInput label={unwrap(t["Applies to"])} value={scope} options={"site\nproject\norganization"} optionLabels={scopeNames} on:change={setScope} />
+					<Notice text={problem} tone="danger" />
+					<if when={scope == "project" && site.projectId == ""}>
+						<text value={unwrap(t["This website belongs to no project. Assign one below."])} tone="muted" />
+						<else>
+							<stack direction="column" gap="12" variant="">
+								<Area title={unwrap(t["Main button"])} description={unwrap(t["Used by every button without a template of its own."])}>
+									<stack slot="content" direction="column" gap="8" variant="">
+										<Toggle label={unwrap(t["Own appearance on this level"])} checked={buttonOwn} on:change={setButtonOwn} />
+										<if when={buttonOwn}>
+											<ButtonFields t={t} button={button} on:change={editButton} />
+										</if>
+										<Btn label={unwrap(t["Save main button"])} icon="save" tone="default" busy={busy} disabled={false} on:click={saveButton} />
+									</stack>
+								</Area>
+								<Area title={unwrap(t["Templates"])} description={unwrap(t["Named variants of buttons, headings, texts and sections."])}>
+									<stack slot="content" direction="column" gap="8" variant="">
+										<if when={len(rows) == 0}>
+											<text value={unwrap(t["There are no templates on this level."])} tone="muted" />
+										</if>
+										<for each={rows} as="r" key={r.id}>
+											<LibraryRow t={t} id={r.id} primary={r.id} detail={r.detail} icon="components" on:edit={editTemplate} on:remove={askTemplate} />
+										</for>
+										<Btn label={unwrap(t["New template"])} icon="add" tone="default" busy={false} disabled={len(rows) >= 48} on:click={newTemplate} />
+									</stack>
+								</Area>
+								<Area title={unwrap(t["Building blocks"])} description={unwrap(t["Select a section in the page editor and save it as a building block."])}>
+									<stack slot="content" direction="column" gap="8" variant="">
+										<if when={len(current.fragments) == 0}>
+											<text value={unwrap(t["There are no building blocks on this level."])} tone="muted" />
+										</if>
+										<for each={current.fragments} as="f" key={f.id}>
+											<LibraryRow t={t} id={f.id} primary={f.name} detail={strings::Join(string[]{convert::IntToString(len(f.nodes)), unwrap(t["elements"])}, " ")} icon="grid" on:edit={editBlock} on:remove={askBlock} />
+										</for>
+									</stack>
+								</Area>
+								<Area title={unwrap(t["Earlier versions"])} description="">
+									<stack slot="content" direction="column" gap="8" variant="">
+										<if when={len(revisions) == 0}>
+											<text value={unwrap(t["There are no earlier versions yet."])} tone="muted" />
+										</if>
+										<for each={revisions} as="v" key={v.revision}>
+											<RevisionRow t={t} revision={v.revision} savedAt={v.savedAt} current={v.revision == revision} on:restore={askRestore} />
+										</for>
+									</stack>
+								</Area>
+							</stack>
+						</else>
+					</if>
+					<Area title={unwrap(t["Projects"])} description={unwrap(t["Websites of one project share their templates."])}>
+						<stack slot="content" direction="column" gap="8" variant="">
+							<field label={unwrap(t["Project of this website"])} value={assign} kind="select" placeholder={unwrap(t["None"])} required={false} disabled={busy} layout="stack" rows={0} min="" max="" step="" options={projectIds} optionLabels={projectNames} help="" on:change={setAssign} />
+							<Btn label={unwrap(t["Assign project"])} icon="link" tone="default" busy={busy} disabled={assign == site.projectId} on:click={saveAssign} />
+							<TextInput label={unwrap(t["Name of a new project"])} value={projectName} placeholder="" kind="text" on:change={setProjectName} />
+							<Btn label={unwrap(t["Create project"])} icon="add" tone="default" busy={busy} disabled={projectName == ""} on:click={createProject} />
+						</stack>
+					</Area>
+				</stack>
+			</if>
+			<FormDialog open={dialog_ == "template"} title={unwrap(t["Template"])} submitLabel={unwrap(t["Save"])} cancelLabel={unwrap(t["Cancel"])} busy={busy} problem={dialogProblem} on:submit={saveTemplate} on:cancel={closeDialog}>
+				<stack slot="content" direction="column" gap="8" variant="">
+					<if when={fresh}>
+						<stack direction="column" gap="8" variant="">
+							<SelectInput label={unwrap(t["Type"])} value={kind} options={"button\nheading\ntext\nsection"} optionLabels={kindNames} on:change={setKind} />
+							<TextInput label={unwrap(t["Name"])} value={name} placeholder="campaign" kind="text" on:change={setName} />
+						</stack>
+						<else>
+							<property label={unwrap(t["Name"])} value={target} tone="default" />
+						</else>
+					</if>
+					<NamedSelect name="preset" label={unwrap(t["System style"])} value={preset} options={presets} labels={presets} placeholder={unwrap(t["None"])} on:change={setBasis} />
+					<NamedSelect name="basis" label={unwrap(t["Based on"])} value={basis} options={bases} labels={bases} placeholder={unwrap(t["None"])} on:change={setBasis} />
+					<if when={kind == "button"}>
+						<Toggle label={unwrap(t["Own appearance"])} checked={ownButton} on:change={setOwnButton} />
+					</if>
+					<if when={kind == "button" && ownButton}>
+						<ButtonFields t={t} button={draft} on:change={editDraft} />
+					</if>
+				</stack>
+			</FormDialog>
+			<FormDialog open={dialog_ == "block"} title={unwrap(t["Rename building block"])} submitLabel={unwrap(t["Save"])} cancelLabel={unwrap(t["Cancel"])} busy={busy} problem={dialogProblem} on:submit={saveBlockName} on:cancel={closeDialog}>
+				<TextInput slot="content" label={unwrap(t["Name"])} value={name} placeholder="" kind="text" on:change={setName} />
+			</FormDialog>
+			<ConfirmDialog open={dialog_ == "delete-template"} title={unwrap(t["Delete template"])} message={question} confirmLabel={unwrap(t["Delete"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="danger" on:confirm={removeTemplate} on:cancel={closeDialog} />
+			<ConfirmDialog open={dialog_ == "delete-block"} title={unwrap(t["Delete building block"])} message={question} confirmLabel={unwrap(t["Delete"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="danger" on:confirm={removeBlock} on:cancel={closeDialog} />
+			<ConfirmDialog open={dialog_ == "restore"} title={unwrap(t["Restore version"])} message={unwrap(t["The templates and building blocks of this level are replaced by the chosen version."])} confirmLabel={unwrap(t["Restore"])} cancelLabel={unwrap(t["Cancel"])} confirmTone="primary" on:confirm={restore} on:cancel={closeDialog} />
+		</stack>
+	}
+	state string question = "";
+	state string presets = "";
+	state int restoreRevision = 0;
+	state ComposeButtonTemplate draft = ComposeButtonTemplate{background: "#2459b5", foreground: "#ffffff", radius: 10, paddingX: 22, paddingY: 10, fontWeight: 650, hover: "subtle"};
+
+	fn scopeProject() string {
+		if scope == "project" {
+			return site.projectId;
+		}
+		return "";
+	}
+
+	fn scopeSite() string {
+		if scope == "site" {
+			return site.id;
+		}
+		return "";
+	}
+
+	async fn load() {
+		ComposeTemplateLibraryList list, error refused = await nelvi::TryListComposeTemplateLibraries();
+		if refused != nil {
+			problem = failure(t, refused);
+			return;
+		}
+		libraries = list.items;
+		string[] ids = string[]{};
+		string[] names = string[]{};
+		for int i = range list.items {
+			if list.items[i].projectId != "" {
+				ids = append(ids, list.items[i].projectId);
+				names = append(names, list.items[i].name);
+			}
+		}
+		projectIds = lines(ids);
+		projectNames = lines(names);
+		show(site);
+		await loadRevisions();
+	}
+
+	/** Takes the templates of the chosen level. **/
+	fn show(ComposeSite owner) {
+		current = ComposeTemplates{buttonPrimary: none(ComposeButtonTemplate), registry: ComposeTemplateEntry[]{}, fragments: ComposeFragment[]{}};
+		revision = 1;
+		if scope == "site" {
+			current = owner.templates;
+			revision = owner.revision;
+		} else {
+			for int i = range libraries {
+				if libraries[i].projectId == scopeProject() {
+					current = libraries[i].templates;
+					revision = libraries[i].revision;
+				}
+			}
+		}
+		rows = templateRows(t, current);
+		buttonOwn = isSome(current.buttonPrimary);
+		button = unwrapOr(current.buttonPrimary, systemButton());
+	}
+
+	async fn loadRevisions() {
+		revisions = ComposeTemplateRevision[]{};
+		if scope == "project" && site.projectId == "" {
+			return;
+		}
+		ComposeTemplateRevisionList list, error refused = await nelvi::TryListComposeTemplateRevisions(ComposeTemplateScopeRequest{siteId: scopeSite(), projectId: scopeProject()});
+		if refused != nil {
+			return;
+		}
+		ComposeTemplateRevision[] shown = ComposeTemplateRevision[]{};
+		for int i = range list.items {
+			if i < 12 {
+				ComposeTemplateRevision item = list.items[i];
+				item.savedAt = await nelvi::FormatDateTime(item.savedAt);
+				shown = append(shown, item);
+			}
+		}
+		revisions = shown;
+	}
+
+	async fn setScope(string value) {
+		if value == "" || value == scope || busy {
+			return;
+		}
+		scope = value;
+		problem = "";
+		show(site);
+		await loadRevisions();
+	}
+
+	/** Saves the templates of the chosen level; true when the Core took them. **/
+	async fn keep(ComposeTemplates next) bool {
+		if busy {
+			return false;
+		}
+		busy = true;
+		problem = "";
+		dialogProblem = "";
+		if scope == "site" {
+			ComposeSite result, error refused = await nelvi::TryUpdateComposeSiteTemplates(UpdateComposeSiteTemplatesRequest{siteId: site.id, templates: next, expectedRevision: revision});
+			busy = false;
+			if refused != nil {
+				report(refused);
+				return false;
+			}
+			show(result);
+			emit siteChanged(result);
+		} else {
+			ComposeTemplateLibrary library, error refused = await nelvi::TryUpdateComposeTemplateLibrary(UpdateComposeTemplateLibraryRequest{projectId: scopeProject(), templates: next, expectedRevision: revision});
+			busy = false;
+			if refused != nil {
+				report(refused);
+				return false;
+			}
+			await load();
+			emit librariesChanged();
+		}
+		dialog_ = "";
+		await loadRevisions();
+		await nelvi::Notify(say(t, "Templates saved."), "success");
+		return true;
+	}
+
+	fn report(error refused) {
+		string text = failure(t, refused);
+		if dialog_ == "template" || dialog_ == "block" {
+			dialogProblem = text;
+		} else {
+			problem = text;
+			dialog_ = "";
+		}
+	}
+
+	fn setButtonOwn(bool value) {
+		buttonOwn = value;
+	}
+
+	fn editButton(string field, string value) {
+		button = setButton(button, field, value);
+	}
+
+	async fn saveButton() {
+		ComposeTemplates next = current;
+		next.buttonPrimary = none(ComposeButtonTemplate);
+		if buttonOwn {
+			next.buttonPrimary = some(button);
+		}
+		bool done = await keep(next);
+	}
+
+	fn templateIndex(string id) int {
+		for int i = range current.registry {
+			if current.registry[i].id == id {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	fn basesFor(string wanted, string own) string {
+		string[] found = string[]{};
+		string[] names = strings::Split(presetsOf(wanted), "\n");
+		for int i = range names {
+			string id = strings::Join(string[]{wanted, ".", names[i]}, "");
+			if id != own {
+				found = append(found, id);
+			}
+		}
+		for int i = range current.registry {
+			if current.registry[i].kind == wanted && current.registry[i].id != own && !contains(found, current.registry[i].id) {
+				found = append(found, current.registry[i].id);
+			}
+		}
+		return lines(found);
+	}
+
+	fn newTemplate() {
+		fresh = true;
+		target = "";
+		name = "";
+		kind = "button";
+		preset = "primary";
+		basis = "";
+		ownButton = false;
+		draft = button;
+		presets = presetsOf(kind);
+		bases = basesFor(kind, "");
+		dialogProblem = "";
+		dialog_ = "template";
+	}
+
+	fn editTemplate(string id) {
+		int at = templateIndex(id);
+		if at < 0 {
+			return;
+		}
+		ComposeTemplateEntry entry = current.registry[at];
+		fresh = false;
+		target = id;
+		kind = entry.kind;
+		preset = entry.preset;
+		basis = entry.extends_;
+		ownButton = isSome(entry.button);
+		draft = unwrapOr(entry.button, button);
+		presets = presetsOf(kind);
+		bases = basesFor(kind, id);
+		dialogProblem = "";
+		dialog_ = "template";
+	}
+
+	fn setKind(string value) {
+		if value != "" {
+			kind = value;
+			presets = presetsOf(value);
+			bases = basesFor(value, "");
+			preset = strings::Split(presets, "\n")[0];
+			basis = "";
+			ownButton = false;
+		}
+	}
+
+	fn setName(string value) {
+		name = value;
+	}
+
+	fn setBasis(string field, string value) {
+		if field == "preset" {
+			preset = value;
+		} else {
+			basis = value;
+		}
+	}
+
+	fn setOwnButton(bool value) {
+		ownButton = value;
+	}
+
+	fn editDraft(string field, string value) {
+		draft = setButton(draft, field, value);
+	}
+
+	async fn saveTemplate() {
+		string id = target;
+		if fresh {
+			id = strings::Join(string[]{kind, ".", name}, "");
+			if !matches("^[a-z]+\\.[a-z][a-z0-9-]{0,39}$", id) {
+				dialogProblem = say(t, "Names start with a small letter and hold only small letters, digits and -.");
+				return;
+			}
+			if templateIndex(id) >= 0 {
+				dialogProblem = say(t, "This identifier is already in use.");
+				return;
+			}
+		}
+		if preset == "" && basis == "" {
+			dialogProblem = say(t, "Choose a system style or a template to build on.");
+			return;
+		}
+		ComposeTemplateEntry entry = ComposeTemplateEntry{id: id, kind: kind, extends_: basis, preset: preset, button: none(ComposeButtonTemplate)};
+		if kind == "button" && ownButton {
+			entry.button = some(draft);
+		}
+		ComposeTemplates next = current;
+		int at = templateIndex(id);
+		if at >= 0 {
+			next.registry[at] = entry;
+		} else {
+			next.registry = append(next.registry, entry);
+		}
+		bool done = await keep(next);
+	}
+
+	fn askTemplate(string id) {
+		target = id;
+		question = phrase(t, "Delete {0}? Pages that use it cannot be published until they use another template.", id);
+		dialog_ = "delete-template";
+	}
+
+	async fn removeTemplate() {
+		int at = templateIndex(target);
+		dialog_ = "";
+		if at < 0 {
+			return;
+		}
+		ComposeTemplates next = current;
+		next.registry = append(slice(current.registry, 0, at), slice(current.registry, at + 1, len(current.registry))...);
+		bool done = await keep(next);
+	}
+
+	fn editBlock(string id) {
+		int at = fragmentIndex(current.fragments, id);
+		if at >= 0 {
+			target = id;
+			name = current.fragments[at].name;
+			dialogProblem = "";
+			dialog_ = "block";
+		}
+	}
+
+	async fn saveBlockName() {
+		int at = fragmentIndex(current.fragments, target);
+		if at < 0 || !plainText(name, 80) {
+			dialogProblem = say(t, "Enter a name.");
+			return;
+		}
+		ComposeTemplates next = current;
+		next.fragments[at].name = name;
+		bool done = await keep(next);
+	}
+
+	fn askBlock(string id) {
+		target = id;
+		question = phrase(t, "Delete {0}? Pages that link it cannot be published until the link is removed.", id);
+		dialog_ = "delete-block";
+	}
+
+	async fn removeBlock() {
+		int at = fragmentIndex(current.fragments, target);
+		dialog_ = "";
+		if at < 0 {
+			return;
+		}
+		ComposeTemplates next = current;
+		next.fragments = append(slice(current.fragments, 0, at), slice(current.fragments, at + 1, len(current.fragments))...);
+		bool done = await keep(next);
+	}
+
+	fn askRestore(int wanted) {
+		restoreRevision = wanted;
+		dialog_ = "restore";
+	}
+
+	async fn restore() {
+		dialog_ = "";
+		if busy {
+			return;
+		}
+		busy = true;
+		string done, error refused = await nelvi::TryRestoreComposeTemplates(RestoreComposeTemplatesRequest{siteId: scopeSite(), projectId: scopeProject(), revision: restoreRevision, expectedRevision: revision});
+		if refused != nil {
+			busy = false;
+			problem = failure(t, refused);
+			return;
+		}
+		ComposeSite fetched, error second = await nelvi::TryGetComposeSite(site.id);
+		busy = false;
+		await load();
+		if second == nil {
+			show(fetched);
+			emit siteChanged(fetched);
+		}
+		await nelvi::Notify(say(t, "Version restored."), "success");
+	}
+
+	fn setAssign(string value) {
+		assign = value;
+	}
+
+	async fn saveAssign() {
+		if busy {
+			return;
+		}
+		busy = true;
+		problem = "";
+		ComposeSite result, error refused = await nelvi::TryAssignComposeProject(AssignComposeProjectRequest{siteId: site.id, projectId: assign, expectedRevision: site.revision});
+		busy = false;
+		if refused != nil {
+			problem = failure(t, refused);
+			return;
+		}
+		emit siteChanged(result);
+		show(result);
+		await nelvi::Notify(say(t, "Project assigned."), "success");
+	}
+
+	fn setProjectName(string value) {
+		projectName = value;
+	}
+
+	async fn createProject() {
+		if busy {
+			return;
+		}
+		if !plainText(projectName, 120) {
+			problem = say(t, "Enter a name.");
+			return;
+		}
+		busy = true;
+		problem = "";
+		ComposeTemplateLibrary created, error refused = await nelvi::TryCreateComposeTemplateProject(projectName);
+		busy = false;
+		if refused != nil {
+			problem = failure(t, refused);
+			return;
+		}
+		projectName = "";
+		assign = created.projectId;
+		await load();
+		await nelvi::Notify(say(t, "Project created."), "success");
+	}
+
+	fn closeDialog() {
+		dialog_ = "";
+		dialogProblem = "";
+	}
+}

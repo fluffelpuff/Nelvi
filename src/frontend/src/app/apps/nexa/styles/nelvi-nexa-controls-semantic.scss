@@ -1,0 +1,13 @@
+.nx-field input:not([type=checkbox]):not([type=file]),.nx-field textarea,.nx-field select{border-color:var(--nelvi-control-neutral-border);
+  border-radius:var(--nelvi-action-radius);
+  background:var(--nelvi-control-neutral-background);}
+.nx-button.presentation-normal:not(.is-small),.nx-button:not([class*="presentation-"]):not(.is-small){width:max-content;max-width:100%;min-height:var(--nelvi-action-height);
+  padding:5px var(--nelvi-action-inline-padding);gap:var(--nelvi-action-gap);
+  border-radius:var(--nelvi-action-radius);font-weight:600;}
+.nx-button.presentation-normal.is-small,.nx-button.is-small:not([class*="presentation-"]){width:max-content;max-width:100%;min-height:var(--nelvi-action-height-compact);
+  padding:4px 8px;border-radius:8px;font-weight:600;}
+@media(max-width:560px){
+.nx-toolbar > .nx-button.presentation-normal,.nx-toolbar > nexa-slot > nexa-node > * > .nx-button.presentation-normal{flex:0 0 auto}
+.nx-form-actions > .nx-button,.nx-form-actions > nexa-slot > nexa-node > * > .nx-button{width:max-content;max-width:100%}
+}
+.nx-stack.is-row > .nx-button.presentation-normal,.nx-stack.is-row > nexa-slot > nexa-node > * > .nx-button.presentation-normal,.nx-stack.is-row > .nx-button.is-small:not([class*="presentation-"]),.nx-stack.is-row > nexa-slot > nexa-node > * > .nx-button.is-small:not([class*="presentation-"]){align-self:center}

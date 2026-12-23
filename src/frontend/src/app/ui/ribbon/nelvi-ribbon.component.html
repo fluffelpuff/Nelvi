@@ -1,0 +1,170 @@
+@if (ribbon(); as ribbon) {
+<section class="nelvi-ribbon" [class.is-compact]="ribbon.mode==='compact'" [class.is-tabbed]="ribbon.mode==='tabbed'" [attr.aria-label]="locale.t('ribbon.windowActions')">
+  @if (ribbon.mode==='tabbed' && tabs(ribbon).length) {
+    <div class="nelvi-ribbon-tabs" role="tablist" [attr.aria-label]="locale.t('ribbon.tabs')">
+      @for (tab of tabs(ribbon); track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          class="nelvi-ribbon-tab"
+          [class.is-active]="selectedTab(ribbon)?.id===tab.id"
+          [class.is-contextual]="tab.contextual"
+          [attr.aria-selected]="selectedTab(ribbon)?.id===tab.id"
+          [attr.tabindex]="selectedTab(ribbon)?.id===tab.id ? 0 : -1"
+          [attr.data-ribbon-tab]="tab.id"
+          (click)="setActiveTab(ribbon,tab.id)"
+          (keydown)="tabKeydown($event,ribbon,tab)">{{tab.label}}</button>
+      }
+    </div>
+  }
+
+  <div class="nelvi-ribbon-groups">
+    @for (group of visibleGroups(ribbon); track group.id) {
+      <div
+        class="nelvi-ribbon-group"
+        [class.is-contextual]="group.contextual"
+        [attr.data-ribbon-group-key]="groupMeasureKey(ribbon,group)">
+        <div class="nelvi-ribbon-actions">
+          @for (ref of group.commands; track ref.command) {
+            @if (command(ref.command); as command) {
+              @if (command.visible) {
+                <div class="nelvi-ribbon-command-wrap">
+                  @if (command.kind==='select') {
+                    <label class="nelvi-ribbon-select" [class.is-disabled]="!command.enabled" [class.is-busy]="command.busy">
+                      <span class="nelvi-ribbon-select-label">{{command.label}}</span>
+                      <select
+                        [disabled]="!command.enabled" [attr.aria-busy]="command.busy ? 'true' : null"
+                        [attr.aria-label]="command.label"
+                        (change)="selectOption(command,$event)">
+                        @for (option of command.options || []; track option.id) {
+                          <option [value]="option.id" [selected]="selectedOptionId(command)===option.id">{{option.label}}</option>
+                        }
+                      </select>
+                    </label>
+                  } @else if (command.kind==='dropdown') {
+                    <button
+                      type="button"
+                      class="nelvi-ribbon-command {{presentationClass(ref.presentation,ribbon.mode)}}"
+                      [disabled]="!command.enabled" [attr.aria-busy]="command.busy ? 'true' : null"
+                      [class.is-checked]="command.checked"
+                      aria-haspopup="menu"
+                      [attr.aria-expanded]="menuCommand()===command.id"
+                      (click)="toggleMenu(command.id,$event)">
+                      <nelvi-icon [name]="command.icon||'command'"></nelvi-icon>
+                      <span>{{command.label}}</span>
+                      <nelvi-icon name="chevronDown"></nelvi-icon>
+                    </button>
+                  } @else if (command.kind==='split') {
+                    <div class="nelvi-split-command">
+                      <button
+                        type="button"
+                        class="nelvi-ribbon-command {{presentationClass(ref.presentation,ribbon.mode)}}"
+                        [disabled]="!command.enabled" [attr.aria-busy]="command.busy ? 'true' : null"
+                        (click)="execute(command.id)">
+                        <nelvi-icon [name]="command.icon||'command'"></nelvi-icon>
+                        <span>{{command.label}}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="nelvi-split-arrow"
+                        [disabled]="!command.enabled" [attr.aria-busy]="command.busy ? 'true' : null"
+                        aria-haspopup="menu"
+                        [attr.aria-expanded]="menuCommand()===command.id"
+                        [attr.aria-label]="locale.t('ribbon.options',{label:command.label})"
+                        (click)="toggleMenu(command.id,$event)">
+                        <nelvi-icon name="chevronDown"></nelvi-icon>
+                      </button>
+                    </div>
+                  } @else {
+                    <button
+                      type="button"
+                      class="nelvi-ribbon-command {{presentationClass(ref.presentation,ribbon.mode)}}"
+                      [disabled]="!command.enabled" [attr.aria-busy]="command.busy ? 'true' : null"
+                      [class.is-checked]="command.checked"
+                      [attr.aria-pressed]="command.kind==='toggle' ? command.checked : null"
+                      (click)="execute(command.id)">
+                      <nelvi-icon [name]="command.icon||'command'"></nelvi-icon>
+                      <span>{{command.label}}</span>
+                    </button>
+                  }
+
+                  @if (menuCommand()===command.id && command.options?.length) {
+                    <div class="nelvi-command-menu" role="menu" [attr.aria-label]="command.label">
+                      @for (option of command.options || []; track option.id) {
+                        <button type="button" role="menuitem" (click)="execute(command.id,option)">
+                          @if (option.icon) {<nelvi-icon [name]="option.icon"></nelvi-icon>}
+                          <span>{{option.label}}</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            }
+          }
+        </div>
+        <div class="nelvi-ribbon-group-label">{{group.label}}</div>
+      </div>
+    }
+
+    @if (overflowGroups(ribbon).length) {
+      <div class="nelvi-ribbon-overflow-wrap">
+        <button
+          type="button"
+          class="nelvi-ribbon-overflow"
+          (click)="toggleOverflow($event)"
+          [title]="locale.t('ribbon.moreActions')"
+          [attr.aria-label]="locale.t('ribbon.moreRibbonActions')"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="overflowOpen()">
+          <nelvi-icon name="more"></nelvi-icon>
+        </button>
+        @if (overflowOpen()) {
+          <div class="nelvi-ribbon-overflow-menu" role="menu">
+            @for (group of overflowGroups(ribbon); track group.id) {
+              <div class="nelvi-overflow-group" [class.is-contextual]="group.contextual">
+                <strong>{{group.label}}</strong>
+                @for (ref of group.commands; track ref.command) {
+                  @if (command(ref.command); as command) {
+                    @if (command.visible) {
+                      @if (command.kind==='select' || command.kind==='dropdown') {
+                        <div class="nelvi-overflow-subgroup">
+                          <span>{{command.label}}</span>
+                          @for (option of command.options || []; track option.id) {
+                            <button type="button" role="menuitem" [disabled]="!command.enabled" [attr.aria-busy]="command.busy ? 'true' : null" (click)="execute(command.id,option)">
+                              @if (option.icon) {<nelvi-icon [name]="option.icon"></nelvi-icon>}
+                              <span>{{option.label}}</span>
+                            </button>
+                          }
+                        </div>
+                      } @else {
+                        <button
+                          type="button"
+                          role="menuitem"
+                          [disabled]="!command.enabled" [attr.aria-busy]="command.busy ? 'true' : null"
+                          [class.is-checked]="command.checked"
+                          (click)="execute(command.id)">
+                          <nelvi-icon [name]="command.icon||'command'"></nelvi-icon>
+                          <span>{{command.label}}</span>
+                          @if (command.kind==='toggle' && command.checked) {<nelvi-icon name="check"></nelvi-icon>}
+                        </button>
+                        @if (command.kind==='split') {
+                          @for (option of command.options || []; track option.id) {
+                            <button type="button" role="menuitem" class="is-suboption" [disabled]="!command.enabled" [attr.aria-busy]="command.busy ? 'true' : null" (click)="execute(command.id,option)">
+                              <span>{{option.label}}</span>
+                            </button>
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
+}

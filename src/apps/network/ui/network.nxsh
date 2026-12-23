@@ -1,0 +1,137 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Network Gateway status and audit log. **/
+component Main() {
+	state string tab = "overview";
+	state string pageTitle = "";
+	state string pageText = "";
+	state bool busy = false;
+	state int auditRecords = 0;
+	state int targetCount = 0;
+	state string gatewayVersion = "";
+	state NetworkAuditEntry[] entries = NetworkAuditEntry[]{};
+	state string refreshLabel = "";
+	state string overviewLabel = "";
+	state string auditLabel = "";
+	state string gatewayTitle = "";
+	state string gatewayText = "";
+	state string recordsLabel = "";
+	state string targetsLabel = "";
+	state string versionLabel = "";
+	state string logTitle = "";
+	state string logText = "";
+	state string emptyTitle = "";
+	state string emptyText = "";
+	state string methodLabel = "";
+	state string targetLabel = "";
+	state string statusLabel = "";
+	state string resultLabel = "";
+	state string commandLabel = "";
+	state string commandCategory = "";
+
+	timer after 1 {
+		HostSubscription sub = subscribeHost(nelvi::CommandInvoked, onCommand);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		await labels();
+		await nelvi::SetCommand("network.refresh", commandLabel, "", "refresh", commandCategory, "Ctrl+R", true);
+		await refresh();
+	}
+
+	async fn onCommand(string id) {
+		if id == "network.refresh" {
+			await refresh();
+		}
+	}
+
+	/** The Shell changed its language: show the texts in the new one. **/
+	async fn onLocale() {
+		await labels();
+		await nelvi::SetCommand("network.refresh", commandLabel, "", "refresh", commandCategory, "Ctrl+R", true);
+	}
+
+	async fn translate(string key) string {
+		return await nelvi::Translate(key, "");
+	}
+
+	async fn labels() {
+		pageTitle = await translate("network.title");
+		pageText = await translate("network.description");
+		refreshLabel = await translate("network.refresh");
+		overviewLabel = await translate("network.overview");
+		auditLabel = await translate("network.audit");
+		gatewayTitle = await translate("network.gateway");
+		gatewayText = await translate("network.gatewayText");
+		recordsLabel = await translate("network.records");
+		targetsLabel = await translate("network.targets");
+		versionLabel = await translate("network.version");
+		logTitle = await translate("network.logTitle");
+		logText = await translate("network.logText");
+		emptyTitle = await translate("network.emptyTitle");
+		emptyText = await translate("network.emptyText");
+		methodLabel = await translate("network.method");
+		targetLabel = await translate("network.target");
+		statusLabel = await translate("network.httpStatus");
+		resultLabel = await translate("network.result");
+		commandLabel = await translate("network.refreshCommand");
+		commandCategory = await translate("network.category");
+	}
+
+	async fn refresh() {
+		busy = true;
+		NetworkStatusView current = await nelvi::NetworkStatus();
+		auditRecords = current.auditRecords;
+		targetCount = len(current.systemPolicy.targets);
+		gatewayVersion = current.gateway.version;
+		ListNetworkAuditResult log = await nelvi::ListNetworkAudit(100);
+		entries = log.items;
+		busy = false;
+	}
+
+	fn showOverview() {
+		tab = "overview";
+	}
+
+	fn showAudit() {
+		tab = "audit";
+	}
+
+	viewnml {
+		<page layout="" chrome="" title={pageTitle} description={pageText} icon="network">
+			<toolbar align="end" variant="">
+				<button label={refreshLabel} icon="refresh" tone="default" presentation="normal" active={false} disabled={false} busy={busy} on:click={refresh} />
+			</toolbar>
+			<stack direction="row" gap="8" variant="segmented">
+				<button label={overviewLabel} icon="network" tone="default" presentation="segment" active={tab == "overview"} disabled={false} busy={false} on:click={showOverview} />
+				<button label={auditLabel} icon="recent" tone="default" presentation="segment" active={tab == "audit"} disabled={false} busy={false} on:click={showAudit} />
+			</stack>
+			<if when={tab == "overview"}>
+				<section title={gatewayTitle} description={gatewayText} icon="network" variant="">
+					<stack direction="row" gap="10" variant="">
+						<status label={recordsLabel} value={convert::IntToString(auditRecords)} tone="default" />
+						<status label={targetsLabel} value={convert::IntToString(targetCount)} tone="default" />
+						<status label={versionLabel} value={gatewayVersion} tone="default" />
+					</stack>
+				</section>
+			</if>
+			<if when={tab == "audit"}>
+				<section title={logTitle} description={logText} icon="" variant="">
+					<if when={len(entries) == 0}>
+						<empty title={emptyTitle} description={emptyText} icon="network" />
+					</if>
+					<list variant="records">
+						<for each={entries} as="entry" key={entry.id}>
+							<record primary={entry.time} icon="file">
+								<property label={methodLabel} value={entry.method} tone="default" />
+								<property label={targetLabel} value={entry.host} tone="default" />
+								<property label={statusLabel} value={convert::IntToString(entry.statusCode)} tone="default" />
+								<property label={resultLabel} value={entry.outcome} tone="default" />
+							</record>
+						</for>
+					</list>
+				</section>
+			</if>
+		</page>
+	}
+}

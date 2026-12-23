@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = filename => readFileSync(filename,'utf8');
+if(!process.argv.includes('--frontend-only')){
+  const publicMount=read('compose/src/app/compose-app-mount.component.ts');
+  const guest=read('compose/src/app/compose-guest-app.component.ts');
+  const gateway=read('backend/internal/compose/visitor.go');
+  const routing=read('backend/internal/compose/host_routing.go');
+  const core=read('backend/internal/server/compose_visitor.go');
+  const coreRouter=read('backend/internal/server/server.go');
+  assert.match(publicMount,/visitor\/login/);
+  assert.match(publicMount,/visitor\/call/);
+  assert.match(publicMount,/visitor\/logout/);
+  assert.match(publicMount,/const allowed=\['entities\.get','entities\.query',\.\.\.writes\]/);
+  assert.match(publicMount,/\[request\]="visitorActive\(\) \? visitorRequest : null"/);
+  assert.match(guest,/this\.request\(\)\?\.\(method, params\) \?\? Promise\.reject/);
+  assert.match(gateway,/HttpOnly: true/);
+  assert.match(gateway,/SameSite: http\.SameSiteStrictMode/);
+  assert.match(gateway,/X-Nelvi-Compose-Visitor/);
+  assert.match(gateway,/visitorSameOrigin/);
+  assert.match(gateway,/delete\(view, "session"\)/);
+  assert.match(routing,/visitor\.serve\(w, r, host\)/);
+  assert.match(coreRouter,/s\.handleComposeVisitor/);
+  assert.match(core,/composeVisitorMethodAllowed/);
+  assert.match(core,/case "entities\.get", "entities\.query", "entities\.create", "entities\.update", "entities\.delete"/);
+  assert.match(core,/s\.allowedPublishedComposeApp/);
+  assert.match(core,/s\.authorizeAppContext\(r\.Context\(\), request, user\)/);
+  assert.match(core,/s\.dispatchCoreModel/);
+  assert.match(core,/composeVisitorTTL\s+= 5 \* time\.Minute/);
+}
+console.log('OK RC12.68 isolated Compose visitor identity, Core restricted entity capability bridge, Docker frontend source scope');

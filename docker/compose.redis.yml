@@ -1,0 +1,32 @@
+# Optional distributed EventBus / JobQueue / Lock backend for Nelvi 1.0 RC1.
+# Use together with compose.yml. For horizontally scaled Core nodes, combine
+# this with docker/compose.postgres.yml and docker/compose.multi-instance.yml.
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - nelvi-redis:/data
+    security_opt:
+      - no-new-privileges:true
+
+  nelvi:
+    depends_on:
+      redis:
+        condition: service_started
+    environment:
+      NELVI_REDIS_URL: "redis://redis:6379/0"
+      NELVI_REDIS_PREFIX: "${NELVI_REDIS_PREFIX:-nelvi}"
+      NELVI_EVENT_BUS_BACKEND: redis
+      NELVI_JOB_QUEUE_BACKEND: redis
+      NELVI_LOCK_BACKEND: redis
+      NELVI_REDIS_POOL_SIZE: "${NELVI_REDIS_POOL_SIZE:-8}"
+      NELVI_REDIS_TIMEOUT: "${NELVI_REDIS_TIMEOUT:-5s}"
+      NELVI_REDIS_CONSUMER_CLAIM_IDLE: "${NELVI_REDIS_CONSUMER_CLAIM_IDLE:-30s}"
+      NELVI_REDIS_LOCK_TTL: "${NELVI_REDIS_LOCK_TTL:-30s}"
+      NELVI_REDIS_LOCK_RETRY_INTERVAL: "${NELVI_REDIS_LOCK_RETRY_INTERVAL:-100ms}"
+      NELVI_REDIS_JOB_MAX_PENDING: "${NELVI_REDIS_JOB_MAX_PENDING:-100000}"
+
+volumes:
+  nelvi-redis:

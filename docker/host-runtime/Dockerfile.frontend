@@ -1,0 +1,12 @@
+# Stable nginx runtime: the Angular build and frontend location file
+# are provided by distinct read-only mounts. No source code is built here.
+FROM nginx:1.27-alpine
+RUN rm -f /etc/nginx/conf.d/default.conf && mkdir -p /etc/nginx/nelvi
+COPY docker/frontend/nginx.conf /etc/nginx/templates/default.conf.template
+COPY docker/frontend/security-headers.conf /etc/nginx/nelvi/
+# The root follows an instance-selected symlink into immutable release files.
+# Nginx accesses only read-only mounts; the trusted host supervisor is the
+# only authority that can change the release target.
+RUN rm -rf /usr/share/nginx/html && ln -s /nelvi/instance/runtime/live-frontend /usr/share/nginx/html \
+    && sed -i 's@/etc/nginx/nelvi/nexa-location.conf@/nelvi/instance/runtime/nexa-location.conf@g' /etc/nginx/templates/default.conf.template
+EXPOSE 8080 8081

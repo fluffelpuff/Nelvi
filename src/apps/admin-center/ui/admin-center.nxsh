@@ -1,0 +1,535 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Admin Center: central administration of the active organization and the instance. The Core authorizes every call. **/
+
+/** What the signed-in administrator may open. **/
+struct AdminCaps {
+	bool repositories;
+	bool installFromFile;
+	bool organizationLocale;
+	bool instanceLocale;
+	bool organizationWorkspace;
+	bool oauth;
+	bool settings;
+	bool systemActivity;
+	bool systemTests;
+	bool executionStatus;
+	bool domains;
+	bool services;
+	bool globalIdentity;
+	bool identityUsers;
+	bool identityGroups;
+	bool identityServices;
+	bool identitySecurity;
+	string organizationId;
+}
+
+/** Where a page stands in the history of the window. **/
+struct AdminNav {
+	bool canBack;
+	bool canForward;
+	string back;
+	string forward;
+}
+
+/** The German original is the text key, as the earlier application wrote it; `keys` are plain locale keys. **/
+async fn adminLabels(string[] texts, string[] keys) map[string, string] {
+	map[string, string] next = await nelviLabels(keys);
+	for int i = range texts {
+		string literal = strings::Join(string[]{"literal:", texts[i]}, "");
+		string value = await nelvi::Translate(literal, "");
+		if value == literal {
+			value = texts[i];
+		}
+		next[texts[i]] = value;
+	}
+	return next;
+}
+
+/** A target for `go`: the section and the entry it shows. **/
+fn adminTarget(string section, string item) string {
+	return strings::Join(string[]{section, item}, "\n");
+}
+
+/** The frame of one page: title bar with history, content and status bar. **/
+component PageBar(AdminNav nav, string title) {
+	event go(string target);
+	slot actions;
+	viewnml {
+		<toolbar align="between" variant="desktop">
+			<stack direction="row" gap="10" variant="">
+				<stack direction="row" gap="1" variant="navigation">
+					<IconBtn label={nav.back} icon="chevronLeft" disabled={!nav.canBack} on:click={back} />
+					<IconBtn label={nav.forward} icon="chevronRight" disabled={!nav.canForward} on:click={forward} />
+				</stack>
+				<text value={title} tone="default" />
+			</stack>
+			<stack direction="row" gap="8" variant="">
+				<slot name="actions" />
+			</stack>
+		</toolbar>
+	}
+	fn back() {
+		emit go("back");
+	}
+	fn forward() {
+		emit go("forward");
+	}
+}
+
+/** The last line of a page. **/
+component PageFoot(string title, string workspaceLabel) {
+	viewnml {
+		<section title="" description="" icon="" variant="statusbar">
+			<text value={strings::Join(string[]{workspaceLabel, "  ›  ", title}, "")} tone="muted" />
+			<text value="Nelvi Workspace" tone="muted" />
+		</section>
+	}
+}
+
+/** One entry of a list; choosing it answers with its id. **/
+component AdminRow(string id, string primary, string secondary, string status, string icon) {
+	event choose(string id);
+	viewnml {
+		<listRow primary={primary} secondary={secondary} status={status} icon={icon} variant="grouped" clickable={true} on:click={press} />
+	}
+	fn press() {
+		emit choose(id);
+	}
+}
+
+/** One segment of a filter or tab bar. **/
+component Segment(string label, string value, string current) {
+	event choose(string value);
+	viewnml {
+		<button label={label} icon="" tone="default" presentation="segment" active={value == current} disabled={false} busy={false} on:click={press} />
+	}
+	fn press() {
+		emit choose(value);
+	}
+}
+
+component OverviewPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state string name = "";
+	state string slug = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["section.overview"])} on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="6" variant="">
+						<heading value={unwrap(t["Aktive Organisation"])} level={3} />
+						<text value={unwrap(t["Änderungen in dieser App gelten für die aktuell ausgewählte Organisation."])} tone="muted" />
+						<propertyList variant="rows">
+							<property label={unwrap(t["Organisation"])} value={name} tone="default" />
+							<property label={unwrap(t["Kurzname"])} value={slug} tone="default" />
+						</propertyList>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["section.overview"])} workspaceLabel={unwrap(t["Organisation"])} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	timer after 1 {
+		t = await adminLabels(string[]{"Organisation", "Aktive Organisation", "Änderungen in dieser App gelten für die aktuell ausgewählte Organisation.", "Kurzname"}, string[]{"section.overview"});
+		WorkspaceHostView host, error problem = await nelvi::TryCurrentOrganization("");
+		if isSome(host.current) {
+			name = unwrap(host.current).name;
+			slug = unwrap(host.current).slug;
+		}
+		ready = true;
+	}
+}
+
+/** A sidebar entry; the sidebar search hides what does not match. **/
+component SideLink(string label, string icon, string target, string active, string search) {
+	event go(string target);
+	viewnml {
+		<stack direction="column" gap="1" variant="">
+			<if when={strings::Contains(strings::ToLower(label), search)}>
+				<SideItem label={label} icon={icon} active={active == target} on:click={press} />
+			</if>
+		</stack>
+	}
+	fn press() {
+		emit go(target);
+	}
+}
+
+/** The sidebar entry that a section belongs to. **/
+fn adminArea(string section) string {
+	if section == "package-detail" {
+		return "apps";
+	}
+	if section == "catalog-detail" {
+		return "catalog";
+	}
+	if section == "repository-detail" {
+		return "repositories";
+	}
+	if strings::StartsWith(section, "grant-") {
+		return "grants";
+	}
+	if section == "storage-source-detail" || section == "storage-group-detail" {
+		return "storage-sources";
+	}
+	if section == "storage-quota-detail" {
+		return "storage";
+	}
+	return section;
+}
+
+component Main() {
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state string search = "";
+	state string section = "overview";
+	state string item = "";
+	state string area = "overview";
+	state string[] history = string[]{"overview\n"};
+	state int position = 0;
+	state AdminNav nav = AdminNav{canBack: false, canForward: false, back: "", forward: ""};
+	state AdminCaps caps = AdminCaps{repositories: false, installFromFile: false, organizationLocale: false, instanceLocale: false, organizationWorkspace: false, oauth: false, settings: false, systemActivity: false, systemTests: false, executionStatus: false, domains: false, services: false, globalIdentity: false, identityUsers: false, identityGroups: false, identityServices: false, identitySecurity: false, organizationId: ""};
+	/** A new entry remounts the page, which reads its texts again after a change of language. **/
+	state string[] epoch = string[]{"0"};
+	state int localeChanges = 0;
+
+	viewnml {
+		<page layout="desktop" chrome="seamless" title="" description="" icon="">
+			<splitView variant="desktop" sidebarWidth="244px">
+				<pane role="sidebar" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+					<if when={ready}>
+						<searchField value={search} placeholder={unwrap(t["Suchen"])} variant="sidebar" on:change={setSearch} />
+						<section title={unwrap(t["Organisation"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<SideLink label={unwrap(t["Übersicht"])} icon="info" target="overview" active={area} search={search} on:go={go} />
+							</stack>
+						</section>
+						<section title={unwrap(t["Apps & Erweiterungen"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<SideLink label={unwrap(t["Pakete"])} icon="bundle" target="apps" active={area} search={search} on:go={go} />
+								<SideLink label={unwrap(t["Bibliotheken"])} icon="components" target="libraries" active={area} search={search} on:go={go} />
+								<SideLink label={unwrap(t["Bereitgestellte Pakete"])} icon="bundle" target="inbox" active={area} search={search} on:go={go} />
+								<if when={caps.repositories}>
+									<SideLink label={unwrap(t["Katalog"])} icon="apps" target="catalog" active={area} search={search} on:go={go} />
+								</if>
+								<if when={caps.repositories}>
+									<SideLink label={unwrap(t["Repositories"])} icon="globe" target="repositories" active={area} search={search} on:go={go} />
+								</if>
+								<SideLink label={unwrap(t["Freigaben"])} icon="users" target="grants" active={area} search={search} on:go={go} />
+							</stack>
+						</section>
+						<section title={unwrap(t["Anpassung"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<SideLink label={unwrap(t["Branding"])} icon="image" target="branding" active={area} search={search} on:go={go} />
+								<SideLink label={unwrap(t["Domains"])} icon="globe" target="domains" active={area} search={search} on:go={go} />
+							</stack>
+						</section>
+						<section title={unwrap(t["Speicher"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<SideLink label={unwrap(t["Speicherquellen"])} icon="database" target="storage-sources" active={area} search={search} on:go={go} />
+								<SideLink label={unwrap(t["Kontingente"])} icon="folder" target="storage" active={area} search={search} on:go={go} />
+								<SideLink label={unwrap(t["Nutzung"])} icon="recent" target="storage-usage" active={area} search={search} on:go={go} />
+							</stack>
+						</section>
+						<section title={unwrap(t["Struktur"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<SideLink label={unwrap(t["Organisationen"])} icon="building" target="platform" active={area} search={search} on:go={go} />
+							</stack>
+						</section>
+						<if when={caps.services}>
+							<section title={unwrap(t["Services"])} description="" icon="" variant="sidebar">
+								<stack direction="column" gap="1" variant="">
+									<SideLink label={unwrap(t["NService"])} icon="server" target="services" active={area} search={search} on:go={go} />
+								</stack>
+							</section>
+						</if>
+						<if when={caps.globalIdentity}>
+							<section title={unwrap(t["Identitäten und Zugänge"])} description="" icon="" variant="sidebar">
+								<stack direction="column" gap="1" variant="">
+									<if when={caps.identityUsers}>
+										<SideLink label={unwrap(t["Benutzer"])} icon="users" target="identity-users" active={area} search={search} on:go={go} />
+									</if>
+									<if when={caps.identityGroups}>
+										<SideLink label={unwrap(t["Globale Gruppen"])} icon="groups" target="identity-groups" active={area} search={search} on:go={go} />
+									</if>
+									<if when={caps.identityServices}>
+										<SideLink label={unwrap(t["Servicekonten"])} icon="service" target="identity-services" active={area} search={search} on:go={go} />
+									</if>
+									<if when={caps.identitySecurity}>
+										<SideLink label={unwrap(t["Sitzungen & Tokens"])} icon="key" target="identity-security" active={area} search={search} on:go={go} />
+									</if>
+								</stack>
+							</section>
+						</if>
+						<if when={caps.settings || caps.systemActivity || caps.systemTests}>
+							<section title={unwrap(t["System"])} description="" icon="" variant="sidebar">
+								<stack direction="column" gap="1" variant="">
+									<if when={caps.settings}>
+										<SideLink label={unwrap(t["Einstellungen"])} icon="settings" target="settings" active={area} search={search} on:go={go} />
+									</if>
+									<if when={caps.systemActivity}>
+										<SideLink label={unwrap(t["Systemstatus"])} icon="cpu" target="system-overview" active={area} search={search} on:go={go} />
+									</if>
+									<if when={caps.systemTests}>
+										<SideLink label={unwrap(t["Systemtests"])} icon="check" target="system-tests" active={area} search={search} on:go={go} />
+									</if>
+								</stack>
+							</section>
+						</if>
+					</if>
+				</pane>
+				<if when={ready}>
+					<for each={epoch} as="round" key={round}>
+						<if when={section == "overview"}>
+							<OverviewPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "apps"}>
+							<PackagesPage nav={nav} search={search} installFromFile={caps.installFromFile} on:go={go} />
+						</if>
+						<if when={section == "package-detail"}>
+							<PackageDetailPage nav={nav} item={item} on:go={go} />
+						</if>
+						<if when={section == "libraries"}>
+							<LibrariesPage nav={nav} search={search} installFromFile={caps.installFromFile} on:go={go} />
+						</if>
+						<if when={section == "inbox"}>
+							<InboxPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "catalog"}>
+							<CatalogPage nav={nav} search={search} installFromFile={caps.installFromFile} on:go={go} />
+						</if>
+						<if when={section == "catalog-detail"}>
+							<CatalogDetailPage nav={nav} item={item} on:go={go} />
+						</if>
+						<if when={section == "repositories"}>
+							<RepositoriesPage nav={nav} search={search} on:go={go} />
+						</if>
+						<if when={section == "repository-detail"}>
+							<RepositoryDetailPage nav={nav} item={item} on:go={go} />
+						</if>
+						<if when={section == "platform"}>
+							<PlatformPage nav={nav} search={search} on:go={go} />
+						</if>
+						<if when={section == "identity-users"}>
+							<IdentityPage nav={nav} search={search} kind="users" on:go={go} />
+						</if>
+						<if when={section == "identity-groups"}>
+							<IdentityPage nav={nav} search={search} kind="groups" on:go={go} />
+						</if>
+						<if when={section == "identity-services"}>
+							<IdentityPage nav={nav} search={search} kind="services" on:go={go} />
+						</if>
+						<if when={section == "identity-security"}>
+							<IdentityPage nav={nav} search={search} kind="security" on:go={go} />
+						</if>
+						<if when={section == "storage-sources"}>
+							<StorageSourcesPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "storage-source-detail"}>
+							<StorageSourcePage nav={nav} item={item} on:go={go} />
+						</if>
+						<if when={section == "storage-group-detail"}>
+							<StorageGroupPage nav={nav} item={item} on:go={go} />
+						</if>
+						<if when={section == "storage"}>
+							<StorageQuotaPage nav={nav} usage={false} on:go={go} />
+						</if>
+						<if when={section == "storage-usage"}>
+							<StorageQuotaPage nav={nav} usage={true} on:go={go} />
+						</if>
+						<if when={section == "storage-quota-detail"}>
+							<StorageQuotaDetailPage nav={nav} item={item} on:go={go} />
+						</if>
+						<if when={section == "branding"}>
+							<BrandingPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "domains"}>
+							<DomainsPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "services"}>
+							<ServicesPage nav={nav} organizationId={caps.organizationId} on:go={go} />
+						</if>
+						<if when={section == "settings"}>
+							<SettingsPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "system-overview"}>
+							<SystemOverviewPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "system-jobs"}>
+							<SystemJobsPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "system-runtimes"}>
+							<SystemRuntimesPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "system-network"}>
+							<SystemNetworkPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "system-addons"}>
+							<SystemAddonsPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "system-nodes"}>
+							<SystemNodesPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "system-audit"}>
+							<SystemAuditPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "system-tests"}>
+							<SystemTestsPage nav={nav} on:go={go} />
+						</if>
+						<if when={section == "grants"}>
+							<GrantsPage nav={nav} search={search} organizationId={caps.organizationId} on:go={go} />
+						</if>
+						<if when={section == "grant-app-detail"}>
+							<GrantAppPage nav={nav} item={item} on:go={go} />
+						</if>
+						<if when={section == "grant-user-detail"}>
+							<GrantSubjectPage nav={nav} item={item} kind="user" on:go={go} />
+						</if>
+						<if when={section == "grant-group-detail"}>
+							<GrantSubjectPage nav={nav} item={item} kind="group" on:go={go} />
+						</if>
+					</for>
+				</if>
+			</splitView>
+		</page>
+	}
+
+	fn setSearch(string value) {
+		search = strings::ToLower(strings::Trim(value));
+	}
+
+	/** Opens `section\nitem`, or walks the history with `back` and `forward`. **/
+	fn go(string target) {
+		if target == "back" {
+			if position > 0 {
+				position = position - 1;
+				show(history[position]);
+			}
+			return;
+		}
+		if target == "forward" {
+			if position < len(history) - 1 {
+				position = position + 1;
+				show(history[position]);
+			}
+			return;
+		}
+		string next = target;
+		if !strings::Contains(next, "\n") {
+			next = adminTarget(next, "");
+		}
+		if !allowed(strings::Split(next, "\n")[0]) {
+			return;
+		}
+		if history[position] != next {
+			string[] kept = string[]{};
+			for int i = range history {
+				if i <= position {
+					kept = append(kept, history[i]);
+				}
+			}
+			history = append(kept, next);
+			position = len(history) - 1;
+		}
+		show(next);
+	}
+
+	fn show(string target) {
+		string[] parts = strings::Split(target, "\n");
+		section = parts[0];
+		item = parts[1];
+		area = adminArea(section);
+		nav = AdminNav{canBack: position > 0, canForward: position < len(history) - 1, back: unwrap(t["Zurück"]), forward: unwrap(t["Vor"])};
+	}
+
+	fn allowed(string next) bool {
+		if next == "system-tests" {
+			return caps.systemTests;
+		}
+		if strings::StartsWith(next, "system-") {
+			return caps.systemActivity;
+		}
+		return true;
+	}
+
+	async fn onLocale() {
+		await loadLabels();
+		localeChanges = localeChanges + 1;
+		epoch = string[]{convert::IntToString(localeChanges)};
+	}
+
+	async fn loadLabels() {
+		t = await adminLabels(string[]{"Suchen", "Organisation", "Übersicht", "Zurück", "Vor", "Apps & Erweiterungen", "Pakete", "Bibliotheken", "Bereitgestellte Pakete", "Katalog", "Repositories", "Freigaben", "Anpassung", "Branding", "Domains", "Speicher", "Speicherquellen", "Kontingente", "Nutzung", "Struktur", "Organisationen", "Services", "NService", "Identitäten und Zugänge", "Benutzer", "Globale Gruppen", "Servicekonten", "Sitzungen & Tokens", "System", "Einstellungen", "Systemstatus", "Systemtests"}, string[]{});
+		nav = AdminNav{canBack: nav.canBack, canForward: nav.canForward, back: unwrap(t["Zurück"]), forward: unwrap(t["Vor"])};
+	}
+
+	async fn loadCapabilities() {
+		SettingsResult settings, error settingsError = await nelvi::TrySettings(SettingsRequest{scope: "", ownerId: "", namespace: "", key: "", organizationLocale: "", instanceLocale: "", organizationWorkspaceDefault: "", organizationWorkspaceAllowed: "", organizationSingleAppId: none(string)});
+		WorkspaceHostView host, error hostError = await nelvi::TryCurrentOrganization("");
+		OAuthProvidersView providers, error oauthError = await nelvi::TryListLoginProviders();
+		WorkspaceDomainListView domains, error domainsError = await nelvi::TryListDomains("");
+		SystemActivityView activity, error activityError = await nelvi::TrySystemActivity();
+		TestCatalogView tests, error testsError = await nelvi::TryTestCatalog();
+		ArtifactCapabilitiesResult artifacts, error artifactsError = await nelvi::TryArtifactCapabilities();
+		ListRepositoriesResult repositories, error repositoriesError = await nelvi::TryListRepositories();
+		PublicUserPage users, error usersError = await nelvi::TryListUsers(ListUsersRequest{limit: 1, cursor: "", query: ""});
+		GroupPage groups, error groupsError = await nelvi::TryListGroups(ListPageRequest{limit: 1, cursor: ""});
+		PublicUserPage services, error servicesError = await nelvi::TryListServiceAccounts(ListPageRequest{limit: 1, cursor: ""});
+		SessionPage sessions, error sessionsError = await nelvi::TryListSessions(ListSessionsRequest{userId: "", all: true, limit: 1});
+		TokenPage tokens, error tokensError = await nelvi::TryListTokens(ListTokensRequest{userId: "", limit: 1});
+
+		bool locale = settingsError == nil && settings.canManageOrganizationLocale;
+		bool instance = settingsError == nil && settings.canManageInstanceLocale;
+		bool workspace = settingsError == nil && settings.canManageOrganizationWorkspace;
+		bool oauth = oauthError == nil;
+		bool usersOk = usersError == nil;
+		bool groupsOk = groupsError == nil;
+		bool accounts = servicesError == nil;
+		bool security = sessionsError == nil || tokensError == nil;
+		bool files = artifactsError == nil && artifacts.canInstallFromFile;
+		string organizationId = "";
+		if isSome(host.current) {
+			organizationId = unwrap(host.current).id;
+		}
+		caps = AdminCaps{
+			repositories: files && repositoriesError == nil,
+			installFromFile: files,
+			organizationLocale: locale,
+			instanceLocale: instance,
+			organizationWorkspace: workspace,
+			oauth: oauth,
+			settings: locale || instance || workspace || oauth,
+			systemActivity: activityError == nil,
+			systemTests: testsError == nil,
+			executionStatus: activityError == nil && activity.execution.available,
+			domains: domainsError == nil && domains.canManage,
+			services: instance,
+			globalIdentity: usersOk || groupsOk || accounts || security,
+			identityUsers: usersOk,
+			identityGroups: groupsOk,
+			identityServices: accounts,
+			identitySecurity: security,
+			organizationId: organizationId
+		};
+	}
+
+	timer after 1 {
+		await nelvi::SetChrome("seamless", "244px", true);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		await loadLabels();
+		await loadCapabilities();
+		ready = true;
+	}
+}

@@ -1,0 +1,60 @@
+# Same-host two-Core example for the Nelvi 1.0 baseline.
+# Use together with compose.yml and docker/compose.postgres.yml.
+# The bundle volume is shared between replicas; for cross-host deployments use
+# a shared bundle filesystem until bundle extraction becomes a distributed cache.
+services:
+  nelvi:
+    environment:
+      NELVI_NODE_ID: core-a
+      NELVI_CLUSTER_BACKEND: postgres
+      NELVI_FILE_TRANSFER_BACKEND: postgres
+      NELVI_EVENT_BUS_BACKEND: "${NELVI_EVENT_BUS_BACKEND:-postgres}"
+      NELVI_JOB_QUEUE_BACKEND: "${NELVI_JOB_QUEUE_BACKEND:-persistence}"
+      NELVI_LOCK_BACKEND: "${NELVI_LOCK_BACKEND:-auto}"
+      NELVI_REDIS_URL: "${NELVI_REDIS_URL:-}"
+      NELVI_REDIS_PREFIX: "${NELVI_REDIS_PREFIX:-nelvi}"
+
+  nelvi-2:
+    image: "${NELVI_IMAGE:-nelvi-core:1.0.0-rc.6.1}"
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NELVI_ADDR: ":8080"
+      NELVI_NODE_ID: core-b
+      NELVI_NODE_KIND: core
+      NELVI_CLUSTER_BACKEND: postgres
+      NELVI_FILE_TRANSFER_BACKEND: postgres
+      NELVI_PERSISTENCE_BACKEND: postgres
+      NELVI_POSTGRES_DSN: "postgresql://nelvi:${NELVI_POSTGRES_PASSWORD:?set NELVI_POSTGRES_PASSWORD}@postgres:5432/nelvi?sslmode=disable"
+      NELVI_POSTGRES_POOL_SIZE: "${NELVI_POSTGRES_POOL_SIZE:-8}"
+      NELVI_EVENT_BUS_BACKEND: "${NELVI_EVENT_BUS_BACKEND:-postgres}"
+      NELVI_JOB_QUEUE_BACKEND: "${NELVI_JOB_QUEUE_BACKEND:-persistence}"
+      NELVI_LOCK_BACKEND: "${NELVI_LOCK_BACKEND:-auto}"
+      NELVI_REDIS_URL: "${NELVI_REDIS_URL:-}"
+      NELVI_REDIS_PREFIX: "${NELVI_REDIS_PREFIX:-nelvi}"
+      NELVI_BLOB_BACKEND: "${NELVI_BLOB_BACKEND:-local}"
+      NELVI_STATIC_DIR: /app/web
+      NELVI_DATA_DIR: /data
+      NELVI_NAR_STORE_DIR: /data/nar-store
+      NELVI_MANAGED_ARTIFACTS: "${NELVI_MANAGED_ARTIFACTS:-}"
+      NELVI_BUNDLE_DIR: /bundles
+      NELVI_SECRETS_MASTER_KEY: "${NELVI_SECRETS_MASTER_KEY:-}"
+      NELVI_SECRETS_MASTER_KEY_FILE: "${NELVI_SECRETS_MASTER_KEY_FILE:-}"
+    volumes:
+      - nelvi-data:/data
+      - nelvi-bundles:/bundles
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/app/nelvi", "healthcheck"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3

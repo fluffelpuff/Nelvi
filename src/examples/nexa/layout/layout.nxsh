@@ -1,0 +1,47 @@
+/** Sidebar, content and a dialog. Used by check:nexa and as a sample. **/
+component Main() {
+	state string page = "one";
+	state bool confirm = false;
+	state string result = "none";
+
+	fn showOne() {
+		page = "one";
+	}
+
+	fn showTwo() {
+		page = "two";
+	}
+
+	fn ask() {
+		confirm = true;
+	}
+
+	fn cancel() {
+		confirm = false;
+		result = "cancelled";
+	}
+
+	fn accept() {
+		confirm = false;
+		result = "accepted";
+	}
+
+	viewnml {
+		<splitView variant="desktop" sidebarWidth="200px">
+			<pane role="sidebar" variant="navigation" title="Menu" icon="menu" material="" selectionTone="" sidebarLayout="">
+				<button label="One" icon="" tone="default" presentation="normal" active={page == "one"} disabled={false} busy={false} on:click={showOne} />
+				<button label="Two" icon="" tone="default" presentation="normal" active={page == "two"} disabled={false} busy={false} on:click={showTwo} />
+			</pane>
+			<pane role="content" variant="" title="" icon="" material="" selectionTone="" sidebarLayout="">
+				<heading value={page} level={2} />
+				<button label="Ask" icon="" tone="primary" presentation="normal" active={false} disabled={false} busy={false} on:click={ask} />
+				<text value={result} tone="default" />
+			</pane>
+			<dialog open={confirm} title="Really?" size="small" closeLabel="Close" on:close={cancel}>
+				<text value="Do it?" tone="default" />
+				<button slot="actions" label="No" icon="" tone="default" presentation="normal" active={false} disabled={false} busy={false} on:click={cancel} />
+				<button slot="actions" label="Yes" icon="" tone="primary" presentation="normal" active={false} disabled={false} busy={false} on:click={accept} />
+			</dialog>
+		</splitView>
+	}
+}

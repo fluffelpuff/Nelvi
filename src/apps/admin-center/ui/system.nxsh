@@ -1,0 +1,606 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** System status, jobs, runtimes, network, addons, nodes, audit and self tests. **/
+
+struct Fact {
+	string label;
+	string value;
+}
+
+struct JobRow {
+	string id;
+	string command;
+	string owner;
+	string status;
+	string progress;
+	string phase;
+	string installation;
+	string operation;
+}
+
+struct NativeRow {
+	string id;
+	string app;
+	string status;
+	string organization;
+	string user;
+	string pids;
+	string code;
+	string diagnostic;
+	bool canRead;
+	bool canRaw;
+}
+
+struct ImageRow {
+	string id;
+	string packages;
+	string pending;
+	string sessions;
+}
+
+async fn systemTexts(string[] extra) map[string, string] {
+	return await adminLabels(string[]{"Organisation", "Schließen", "Abbrechen", "Gespeichert.", "Ja", "Nein"}, extra);
+}
+
+async fn systemWords(string[] words, string[] keys) map[string, string] {
+	map[string, string] next = await systemTexts(keys);
+	map[string, string] more = await adminLabels(words, string[]{});
+	for int i = range words {
+		next[words[i]] = unwrap(more[words[i]]);
+	}
+	return next;
+}
+
+/** A value of a detail dialog; nothing becomes a dash. **/
+fn fact(string label, string value) Fact {
+	if value == "" {
+		return Fact{label: label, value: "–"};
+	}
+	return Fact{label: label, value: value};
+}
+
+fn countOf(map[string, int] counts, string key) int {
+	if isSome(counts[key]) {
+		return unwrap(counts[key]);
+	}
+	return 0;
+}
+
+component FactsDialog(bool open, string title, string closeLabel, Fact[] facts) {
+	event close();
+	viewnml {
+		<stack direction="column" gap="0" variant="">
+			<if when={open}>
+				<dialog open={true} title={title} size="medium" closeLabel={closeLabel} on:close={done}>
+					<propertyList variant="rows">
+						<for each={facts} as="f" key={f.label}>
+							<property label={f.label} value={f.value} tone="default" />
+						</for>
+					</propertyList>
+				</dialog>
+			</if>
+		</stack>
+	}
+
+	fn done() {
+		emit close();
+	}
+}
+
+component ChooseBtn(string id, string label) {
+	event choose(string id);
+	viewnml {
+		<button label={label} icon="" tone="default" presentation="normal" active={false} disabled={false} busy={false} on:click={press} />
+	}
+
+	fn press() {
+		emit choose(id);
+	}
+}
+
+component SystemOverviewPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool probing = false;
+	state bool execution = false;
+	state string reported = "";
+	state string dirty = "";
+	state string saving = "";
+	state string unknown = "";
+	state string installed = "";
+	state string release = "";
+	state string node = "";
+	state string bus = "";
+	state string queue = "";
+	state string blobs = "";
+	state string restore = "";
+	state string safeMode = "";
+	state string recoveryMode = "";
+	state string core = "";
+	state string nodes = "";
+	state string queued = "";
+	state string providers = "";
+	state string sessions = "";
+	state string postgres = "";
+	state string redis = "";
+	state string objects = "";
+	state string checkedAt = "";
+	state string healthError = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Systemstatus"])} on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<section title="" description="" icon="" variant="group">
+							<stack direction="column" gap="2" variant="">
+								<RowLink label={unwrap(t["Prozesse & Jobs"])} icon="tasks" on:click={openJobs} />
+								<RowLink label="Runtimes" icon="components" on:click={openRuntimes} />
+								<RowLink label={unwrap(t["Netzwerk"])} icon="network" on:click={openNetwork} />
+								<RowLink label="Addons" icon="addons" on:click={openAddons} />
+								<RowLink label="Nodes" icon="network" on:click={openNodes} />
+								<RowLink label="Audit" icon="recent" on:click={openAudit} />
+							</stack>
+						</section>
+						<heading value={unwrap(t["Betrieb"])} level={3} />
+						<propertyList variant="rows">
+							<property label="Core" value={core} tone="default" />
+							<property label="Nodes" value={nodes} tone="default" />
+							<property label={unwrap(t["Wartende Jobs"])} value={queued} tone="default" />
+							<property label={unwrap(t["Runtime Provider"])} value={providers} tone="default" />
+							<property label={unwrap(t["Runtime Sessions"])} value={sessions} tone="default" />
+						</propertyList>
+						<section title={unwrap(t["Dienste"])} description="" icon="" variant="group">
+							<stack direction="column" gap="8" variant="">
+								<propertyList variant="rows">
+									<property label="PostgreSQL" value={postgres} tone="default" />
+									<property label="Redis" value={redis} tone="default" />
+									<property label="Object Store" value={objects} tone="default" />
+									<property label={unwrap(t["Letzte Prüfung"])} value={checkedAt} tone="default" />
+								</propertyList>
+								<toolbar align="end" variant="">
+									<Btn label={unwrap(t["Dienste jetzt prüfen"])} icon="check" tone="default" busy={probing} disabled={probing} on:click={probe} />
+								</toolbar>
+								<if when={healthError != ""}>
+									<propertyList variant="rows">
+										<property label={unwrap(t["Statusprüfung"])} value={healthError} tone="warning" />
+									</propertyList>
+								</if>
+							</stack>
+						</section>
+						<if when={execution}>
+							<stack direction="column" gap="6" variant="">
+								<heading value={unwrap(t["App execution"])} level={3} />
+								<propertyList variant="rows">
+									<property label={unwrap(t["execution.apps"])} value={reported} tone="default" />
+									<property label={unwrap(t["execution.dirty"])} value={dirty} tone="default" />
+									<property label={unwrap(t["execution.saving"])} value={saving} tone="default" />
+									<property label={unwrap(t["execution.unknown"])} value={unknown} tone="default" />
+								</propertyList>
+							</stack>
+						</if>
+						<heading value={unwrap(t["Plattform"])} level={3} />
+						<propertyList variant="rows">
+							<property label={unwrap(t["Installierter Build"])} value={installed} tone="default" />
+							<property label={unwrap(t["Quellcode-Release"])} value={release} tone="default" />
+							<property label="Node" value={node} tone="default" />
+							<property label="EventBus" value={bus} tone="default" />
+							<property label="Job Queue" value={queue} tone="default" />
+							<property label="Blob Store" value={blobs} tone="default" />
+						</propertyList>
+						<heading value={unwrap(t["Wiederherstellung"])} level={3} />
+						<propertyList variant="rows">
+							<property label="Offline Restore" value={restore} tone="default" />
+							<property label="Safe Mode" value={safeMode} tone="default" />
+							<property label="Recovery Mode" value={recoveryMode} tone="default" />
+						</propertyList>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Systemstatus"])} workspaceLabel={unwrap(t["Organisation"])} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn openJobs() {
+		emit go(adminTarget("system-jobs", ""));
+	}
+
+	fn openRuntimes() {
+		emit go(adminTarget("system-runtimes", ""));
+	}
+
+	fn openNetwork() {
+		emit go(adminTarget("system-network", ""));
+	}
+
+	fn openAddons() {
+		emit go(adminTarget("system-addons", ""));
+	}
+
+	fn openNodes() {
+		emit go(adminTarget("system-nodes", ""));
+	}
+
+	fn openAudit() {
+		emit go(adminTarget("system-audit", ""));
+	}
+
+	fn yesNo(bool value) string {
+		if value {
+			return unwrap(t["Ja"]);
+		}
+		return unwrap(t["Nein"]);
+	}
+
+	fn healthLabel(string code) string {
+		if code == "ok" {
+			return unwrap(t["system.health.ok"]);
+		}
+		if code == "recovering" {
+			return unwrap(t["system.health.recovering"]);
+		}
+		if code == "suspect" {
+			return unwrap(t["system.health.suspect"]);
+		}
+		if code == "unavailable" {
+			return unwrap(t["system.health.unavailable"]);
+		}
+		if code == "not_configured" {
+			return unwrap(t["system.health.notConfigured"]);
+		}
+		return unwrap(t["system.health.notChecked"]);
+	}
+
+	async fn probe() {
+		probing = true;
+		healthError = "";
+		SystemHealthProbeView found, error failure = await nelvi::TryProbeSystemHealth();
+		probing = false;
+		if failure != nil {
+			healthError = errorMessage(failure);
+			return;
+		}
+		postgres = healthLabel(found.services.postgres.status);
+		redis = healthLabel(found.services.redis.status);
+		objects = healthLabel(found.services.objectStore.status);
+		checkedAt = found.checkedAt;
+	}
+
+	async fn load() {
+		SystemActivityView found, error failure = await nelvi::TrySystemActivity();
+		if failure != nil {
+			return;
+		}
+		execution = found.execution.available;
+		reported = convert::IntToString(found.execution.reportedApps);
+		dirty = convert::IntToString(found.execution.dirtyApps);
+		saving = convert::IntToString(found.execution.savingContexts);
+		unknown = convert::IntToString(found.execution.unknownWorkspaces);
+		installed = found.system.installedVersion;
+		release = found.system.version;
+		bus = found.runtime.eventBusBackend;
+		queue = found.runtime.jobQueueBackend;
+		blobs = found.runtime.blobBackend;
+		if isSome(found.runtime.nodeId) {
+			node = unwrap(found.runtime.nodeId);
+		}
+		if isSome(found.runtime.nodeKind) {
+			core = unwrap(found.runtime.nodeKind);
+		}
+		if isSome(found.runtime.activeNodes) {
+			nodes = convert::IntToString(unwrap(found.runtime.activeNodes));
+		}
+		queued = convert::IntToString(found.runtime.queuedJobs);
+		providers = convert::IntToString(found.runtime.runtimeProviders);
+		sessions = convert::IntToString(found.runtime.runtimeSessions);
+		restore = found.recovery.command;
+		safeMode = yesNo(found.recovery.safeMode);
+		recoveryMode = yesNo(found.recovery.recoveryMode);
+	}
+
+	async fn onChange() {
+		if ready {
+			await load();
+		}
+	}
+
+	timer after 1 {
+		HostSubscription nodeSub = subscribeHost(nelvi::ClusterNodeUpdated, onChange);
+		HostSubscription sessionSub = subscribeHost(nelvi::RuntimeSessionUpdated, onChange);
+		t = await systemWords(string[]{"Systemstatus", "Prozesse & Jobs", "Netzwerk", "Betrieb", "Wartende Jobs", "Runtime Provider", "Runtime Sessions", "Dienste", "Letzte Prüfung", "Dienste jetzt prüfen", "Statusprüfung", "App execution", "Plattform", "Installierter Build", "Quellcode-Release", "Wiederherstellung"}, string[]{"execution.apps", "execution.dirty", "execution.saving", "execution.unknown", "system.health.ok", "system.health.recovering", "system.health.suspect", "system.health.unavailable", "system.health.notConfigured", "system.health.notChecked"});
+		await load();
+		ready = true;
+	}
+}
+
+component SystemJobsPage(AdminNav nav) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state bool manage = false;
+	state bool clearable = false;
+	state string listError = "";
+	state JobRow[] rows = JobRow[]{};
+	state string selected = "";
+	state bool canCancel = false;
+	state bool canRetry = false;
+	state bool canRemove = false;
+	state Fact[] detail = Fact[]{};
+	state Fact[] gateway = Fact[]{};
+	state string confirm = "";
+	state string confirmTitle = "";
+	state string confirmMessage = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Prozesse & Jobs"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<if when={clearable}>
+							<Btn label={unwrap(t["native.admin.jobsClear"])} icon="" tone="default" busy={busy} disabled={busy} on:click={askClear} />
+						</if>
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<if when={listError != ""}>
+							<text value={listError} tone="warning" />
+						</if>
+						<list variant="records">
+							<for each={rows} as="j" key={j.id}>
+								<record primary={j.command} icon="tasks">
+									<property label={unwrap(t["native.admin.user"])} value={j.owner} tone="default" />
+									<property label={unwrap(t["native.admin.state"])} value={j.status} tone="default" />
+									<property label={unwrap(t["native.admin.jobProgress"])} value={j.progress} tone="default" />
+									<property label={unwrap(t["native.admin.jobPhase"])} value={j.phase} tone="default" />
+									<property label={unwrap(t["native.admin.jobPackage"])} value={j.installation} tone="default" />
+									<property label={unwrap(t["native.admin.jobOperation"])} value={j.operation} tone="default" />
+									<stack slot="actions" direction="row" gap="6" variant="">
+										<ChooseBtn id={j.id} label={unwrap(t["Details"])} on:choose={open} />
+									</stack>
+								</record>
+							</for>
+						</list>
+						<if when={len(rows) == 0}>
+							<empty title={unwrap(t["Keine Hintergrundjobs"])} description={unwrap(t["Neue Worker-Jobs erscheinen automatisch."])} icon="tasks" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Prozesse & Jobs"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<if when={selected != "" && confirm == ""}>
+					<dialog open={true} title={unwrap(t["System-Job verwalten"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<stack direction="column" gap="8" variant="">
+							<propertyList variant="rows">
+								<for each={detail} as="f" key={f.label}>
+									<property label={f.label} value={f.value} tone="default" />
+								</for>
+							</propertyList>
+							<if when={len(gateway) > 0}>
+								<text value={unwrap(t["native.admin.gatewayHint"])} tone="muted" />
+								<propertyList variant="rows">
+									<for each={gateway} as="g" key={g.label}>
+										<property label={g.label} value={g.value} tone="default" />
+									</for>
+								</propertyList>
+							</if>
+						</stack>
+						<stack slot="actions" direction="row" gap="6" variant="">
+							<if when={canCancel}>
+								<Btn label={unwrap(t["native.admin.jobCancel"])} icon="" tone="default" busy={busy} disabled={busy} on:click={askCancel} />
+							</if>
+							<if when={canRetry}>
+								<Btn label={unwrap(t["native.admin.jobRetry"])} icon="" tone="default" busy={busy} disabled={busy} on:click={retry} />
+							</if>
+							<if when={canRemove}>
+								<Btn label={unwrap(t["native.admin.jobRemove"])} icon="" tone="default" busy={busy} disabled={busy} on:click={askRemove} />
+							</if>
+						</stack>
+					</dialog>
+				</if>
+				<ConfirmDialog open={confirm != ""} title={confirmTitle} message={confirmMessage} confirmLabel={unwrap(t["Bestätigen"])} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={accept} on:cancel={cancelConfirm} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn closeDialog() {
+		selected = "";
+	}
+
+	fn cancelConfirm() {
+		confirm = "";
+	}
+
+	fn yesNo(bool value) string {
+		if value {
+			return unwrap(t["Ja"]);
+		}
+		return unwrap(t["Nein"]);
+	}
+
+	fn stateLabel(string code) string {
+		string key = strings::Join(string[]{"native.admin.jobState.", code}, "");
+		if isSome(t[key]) {
+			return unwrap(t[key]);
+		}
+		return code;
+	}
+
+	fn askCancel() {
+		ask("cancel", unwrap(t["native.admin.jobCancel"]), unwrap(t["native.admin.jobCancelConfirm"]));
+	}
+
+	fn askRemove() {
+		ask("remove", unwrap(t["native.admin.jobRemove"]), unwrap(t["native.admin.jobRemoveConfirm"]));
+	}
+
+	fn askClear() {
+		ask("clear", unwrap(t["native.admin.jobsClear"]), unwrap(t["native.admin.jobsClearConfirm"]));
+	}
+
+	fn ask(string next, string heading_, string message) {
+		confirm = next;
+		confirmTitle = heading_;
+		confirmMessage = message;
+	}
+
+	async fn show(JobView job) {
+		string percent = await nelvi::FormatNumber(job.progress.percent, 1);
+		detail = Fact[]{Fact{label: unwrap(t["Job"]), value: job.id}, Fact{label: unwrap(t["Status"]), value: stateLabel(job.state_)}, Fact{label: unwrap(t["Befehl"]), value: job.commandId}, Fact{label: unwrap(t["Komponente"]), value: job.componentId}, Fact{label: unwrap(t["Worker"]), value: job.workerId}, Fact{label: unwrap(t["Benutzer"]), value: job.ownerUsername}, Fact{label: unwrap(t["Geändert"]), value: job.updatedAt}, Fact{label: unwrap(t["native.admin.jobAttempts"]), value: convert::IntToString(job.attempts)}, Fact{label: unwrap(t["native.admin.jobMaxAttempts"]), value: convert::IntToString(job.maxAttempts)}, Fact{label: unwrap(t["native.admin.jobNextRun"]), value: job.nextRunAt}, Fact{label: unwrap(t["native.admin.jobPhase"]), value: stateLabel(job.progress.phase)}, Fact{label: unwrap(t["native.admin.jobProgress"]), value: percent}, Fact{label: unwrap(t["native.admin.jobMessage"]), value: job.progress.message}, Fact{label: unwrap(t["native.admin.jobErrorCode"]), value: job.errorCode}, Fact{label: unwrap(t["native.admin.jobErrorMessage"]), value: job.errorMessage}};
+		Fact[] evidence = Fact[]{};
+		if job.gatewayStatus != "" {
+			evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayStatus"]), value: job.gatewayStatus});
+			if isSome(job.gateway) {
+				NativeGatewayEvidence g = unwrap(job.gateway);
+				evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayReason"]), value: g.reason});
+				evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayObserved"]), value: g.observedAt});
+				evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayGranted"]), value: yesNo(g.granted)});
+				evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayFinal"]), value: yesNo(g.final)});
+				evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayAllowed"]), value: convert::IntToString(g.allowed)});
+				evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayTargetDenied"]), value: convert::IntToString(g.targetDenied)});
+				evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayPolicyFailed"]), value: convert::IntToString(g.policyFailed)});
+				evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayPeerRejected"]), value: convert::IntToString(g.peerRejected)});
+				evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayBudgetRejected"]), value: convert::IntToString(g.budgetRejected)});
+				evidence = append(evidence, Fact{label: unwrap(t["native.admin.gatewayStreamFailed"]), value: convert::IntToString(g.streamFailed)});
+			}
+		}
+		gateway = evidence;
+		canCancel = manage && job.canCancel;
+		canRetry = manage && job.canRetry;
+		canRemove = manage && job.canRemove;
+		selected = job.id;
+	}
+
+	async fn open(string id) {
+		JobView job, error failure = await nelvi::TryJob(id);
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		await show(job);
+	}
+
+	async fn load() {
+		JobListView found, error failure = await nelvi::TryListJobs(ListJobsRequest{limit: 100, state_: ""});
+		if failure != nil {
+			manage = false;
+			clearable = false;
+			rows = JobRow[]{};
+			selected = "";
+			listError = errorMessage(failure);
+			if listError == "" {
+				listError = unwrap(t["native.admin.jobsLoadFailed"]);
+			}
+			return;
+		}
+		manage = found.canManage;
+		clearable = manage && countOf(found.counts, "success") + countOf(found.counts, "failed") + countOf(found.counts, "dead") + countOf(found.counts, "cancelled") > 0;
+		JobView[] items = found.items;
+		JobRow[] next = JobRow[]{};
+		bool present = false;
+		for int i = range items {
+			JobView job = items[i];
+			string percent = await nelvi::FormatNumber(job.progress.percent, 1);
+			string installation = "";
+			if isSome(job.installationId) {
+				installation = unwrap(job.installationId);
+			}
+			string operation = "";
+			if isSome(job.operation) {
+				operation = unwrap(job.operation);
+			}
+			next = append(next, JobRow{id: job.id, command: job.commandId, owner: job.ownerUsername, status: stateLabel(job.state_), progress: percent, phase: stateLabel(job.progress.phase), installation: installation, operation: operation});
+			if job.id == selected {
+				present = true;
+			}
+		}
+		rows = next;
+		listError = "";
+		if selected != "" && !present {
+			selected = "";
+		}
+		if present {
+			await open(selected);
+		}
+	}
+
+	/** Removed jobs may leave temporary input that is still being cleaned up. **/
+	async fn finish(string failure, bool pending, bool closes) {
+		busy = false;
+		if failure != "" {
+			await nelvi::Notify(failure, "error");
+		}
+		if failure == "" && pending {
+			await nelvi::Notify(unwrap(t["native.admin.jobCleanupPending"]), "warning");
+		}
+		if failure == "" && closes {
+			selected = "";
+		}
+		await load();
+	}
+
+	async fn retry() {
+		busy = true;
+		JobView done, error failure = await nelvi::TryRetryJob(selected);
+		if failure != nil {
+			await finish(errorMessage(failure), false, false);
+			return;
+		}
+		await finish("", false, false);
+	}
+
+	async fn accept() {
+		string wanted = confirm;
+		confirm = "";
+		busy = true;
+		if wanted == "cancel" {
+			JobView done, error failure = await nelvi::TryCancelJob(selected);
+			if failure != nil {
+				await finish(errorMessage(failure), false, false);
+				return;
+			}
+			await finish("", false, false);
+			return;
+		}
+		if wanted == "remove" {
+			RemoveJobsResult removed, error failure = await nelvi::TryRemoveJob(selected);
+			if failure != nil {
+				await finish(errorMessage(failure), false, false);
+				return;
+			}
+			await finish("", removed.cleanupPending, true);
+			return;
+		}
+		RemoveJobsResult cleared, error failure = await nelvi::TryClearTerminalJobs();
+		if failure != nil {
+			await finish(errorMessage(failure), false, false);
+			return;
+		}
+		await finish("", cleared.cleanupPending, true);
+	}
+
+	async fn onChange() {
+		if ready {
+			await load();
+		}
+	}
+
+	timer after 1 {
+		HostSubscription jobSub = subscribeHost(nelvi::JobUpdated, onChange);
+		t = await systemWords(string[]{"Prozesse & Jobs", "Keine Hintergrundjobs", "Neue Worker-Jobs erscheinen automatisch.", "System-Job verwalten", "Job", "Status", "Befehl", "Komponente", "Worker", "Benutzer", "Geändert", "Details", "Bestätigen"}, string[]{"native.admin.jobsClear", "native.admin.jobsClearConfirm", "native.admin.jobCancel", "native.admin.jobCancelConfirm", "native.admin.jobRetry", "native.admin.jobRemove", "native.admin.jobRemoveConfirm", "native.admin.jobCleanupPending", "native.admin.jobsLoadFailed", "native.admin.user", "native.admin.state", "native.admin.jobProgress", "native.admin.jobPhase", "native.admin.jobPackage", "native.admin.jobOperation", "native.admin.jobAttempts", "native.admin.jobMaxAttempts", "native.admin.jobNextRun", "native.admin.jobMessage", "native.admin.jobErrorCode", "native.admin.jobErrorMessage", "native.admin.jobState.queued", "native.admin.jobState.running", "native.admin.jobState.retry", "native.admin.jobState.success", "native.admin.jobState.failed", "native.admin.jobState.dead", "native.admin.jobState.cancelled", "native.admin.gatewayHint", "native.admin.gatewayStatus", "native.admin.gatewayReason", "native.admin.gatewayObserved", "native.admin.gatewayGranted", "native.admin.gatewayFinal", "native.admin.gatewayAllowed", "native.admin.gatewayTargetDenied", "native.admin.gatewayPolicyFailed", "native.admin.gatewayPeerRejected", "native.admin.gatewayBudgetRejected", "native.admin.gatewayStreamFailed"});
+		await load();
+		ready = true;
+	}
+}

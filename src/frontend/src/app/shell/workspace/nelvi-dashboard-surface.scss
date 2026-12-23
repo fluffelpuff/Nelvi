@@ -1,0 +1,9 @@
+/* RC11.10: presentation-specific styles; does not mutate native desktop geometry. */
+/* RC11.7: independent dashboard workspace. Window hosts remain mounted. */
+.nelvi-dashboard-surface{position:absolute;inset:var(--nelvi-topbar-height) 0 0;overflow:hidden;isolation:isolate;background:var(--nelvi-surface-content)}
+.nelvi-dashboard-surface .app-window:not(.is-active),.nelvi-dashboard-surface .app-window.is-minimized{visibility:hidden!important;pointer-events:none!important}
+.nelvi-dashboard-surface:not(.nelvi-dashboard-home-active) .app-window.is-active:not(.is-minimized){inset:0!important;width:100%!important;height:100%!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;transition:none!important}
+.nelvi-dashboard-surface .window-titlebar,.nelvi-dashboard-surface .window-controls,.nelvi-dashboard-surface .window-resize-zone{display:none!important}
+.nelvi-dashboard-surface .window-content{flex:1;min-height:0}
+.nelvi-dashboard-surface.nelvi-dashboard-home-active .app-window{visibility:hidden!important;pointer-events:none!important}
+

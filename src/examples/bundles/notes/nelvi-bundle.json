@@ -1,0 +1,212 @@
+{
+  "manifestVersion": "nelvi.bundle/1",
+  "id": "example.notes",
+  "name": "NELVI Notes Example",
+  "version": "1.0.0",
+  "description": "Referenz-Bundle für Entities, Commands, Events und Schema Registry.",
+  "publisher": "NELVI Example",
+  "requires": {
+    "coreModel": "1",
+    "protocol": "nelvi/1"
+  },
+  "permissions": [
+    {
+      "id": "example.notes.read",
+      "label": "Notizen lesen"
+    },
+    {
+      "id": "example.notes.write",
+      "label": "Notizen schreiben"
+    }
+  ],
+  "entities": [
+    {
+      "id": "example.notes.note",
+      "version": "1.0.0",
+      "label": "Notiz",
+      "pluralLabel": "Notizen",
+      "description": "Schema-getriebene Beispiel-Entity.",
+      "icon": "file",
+      "displayField": "title",
+      "permissions": {
+        "read": "example.notes.read",
+        "create": "example.notes.write",
+        "update": "example.notes.write",
+        "delete": "example.notes.write"
+      },
+      "fields": [
+        {
+          "id": "title",
+          "label": "Titel",
+          "type": "string",
+          "required": true,
+          "searchable": true,
+          "sortable": true,
+          "constraints": {
+            "minLength": 1,
+            "maxLength": 180
+          }
+        },
+        {
+          "id": "body",
+          "label": "Inhalt",
+          "type": "string",
+          "searchable": true,
+          "constraints": {
+            "maxLength": 20000
+          }
+        },
+        {
+          "id": "status",
+          "label": "Status",
+          "type": "enum",
+          "sortable": true,
+          "enum": [
+            {
+              "value": "open",
+              "label": "Offen"
+            },
+            {
+              "value": "done",
+              "label": "Erledigt"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "id": "example.notes.create",
+      "version": "1.0.0",
+      "label": "Notiz anlegen",
+      "description": "Beispiel für einen schema-validierten deklarativen Command.",
+      "permission": "example.notes.write",
+      "execution": "sync",
+      "idempotent": false,
+      "input": {
+        "fields": [
+          {
+            "id": "title",
+            "label": "Titel",
+            "type": "string",
+            "required": true,
+            "constraints": {
+              "minLength": 1,
+              "maxLength": 180
+            }
+          },
+          {
+            "id": "body",
+            "label": "Inhalt",
+            "type": "string",
+            "constraints": {
+              "maxLength": 20000
+            }
+          },
+          {
+            "id": "status",
+            "label": "Status",
+            "type": "enum",
+            "enum": [
+              {
+                "value": "open",
+                "label": "Offen"
+              },
+              {
+                "value": "done",
+                "label": "Erledigt"
+              }
+            ]
+          }
+        ]
+      },
+      "output": {
+        "additionalProperties": true
+      },
+      "emits": [
+        "example.notes.created"
+      ],
+      "handler": {
+        "kind": "entity.create",
+        "entityType": "example.notes.note"
+      }
+    },
+    {
+      "id": "example.notes.create-idempotent",
+      "version": "1.0.0",
+      "label": "Notiz idempotent anlegen",
+      "description": "Beispiel für einen transaktionalen, sicher wiederholbaren Command.",
+      "permission": "example.notes.write",
+      "execution": "sync",
+      "idempotent": true,
+      "input": {
+        "fields": [
+          {
+            "id": "title",
+            "label": "Titel",
+            "type": "string",
+            "required": true,
+            "constraints": {
+              "minLength": 1,
+              "maxLength": 180
+            }
+          },
+          {
+            "id": "body",
+            "label": "Inhalt",
+            "type": "string",
+            "constraints": {
+              "maxLength": 20000
+            }
+          },
+          {
+            "id": "status",
+            "label": "Status",
+            "type": "enum",
+            "enum": [
+              {
+                "value": "open",
+                "label": "Offen"
+              },
+              {
+                "value": "done",
+                "label": "Erledigt"
+              }
+            ]
+          }
+        ]
+      },
+      "output": {
+        "additionalProperties": true
+      },
+      "emits": [
+        "example.notes.created"
+      ],
+      "handler": {
+        "kind": "entity.create",
+        "entityType": "example.notes.note"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "example.notes.created",
+      "version": "1.0.0",
+      "label": "Notiz angelegt",
+      "permission": "example.notes.read",
+      "replay": true,
+      "payload": {
+        "additionalProperties": true
+      }
+    }
+  ],
+  "schemas": [
+    {
+      "id": "example.notes.settings",
+      "version": "1.0.0",
+      "kind": "settings",
+      "path": "schemas/settings.schema.json"
+    }
+  ]
+}

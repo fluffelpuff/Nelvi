@@ -1,0 +1,45 @@
+name: Nelvi NDK build contract
+on:
+  push:
+  pull_request:
+jobs:
+  ndk-cross-platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - name: Verify source-synchronized Nelvi 1.0.0 LLM kit
+        run: python3 ndk/tools/sync_llm_kit.py --check
+      - name: Check Nelvi NDK Core-method compatibility contract
+        run: python3 ndk/tools/sync_compatibility_contract.py --check
+      - name: Check Nelvi VS Code extension contract
+        run: python3 ndk/tools/sync_vscode_reference.py --check
+      - name: Go NDK tests, complete 8-target release build
+        run: python3 ndk/tools/release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nelvi-ndk-all-platforms
+          path: dist/ndk/*
+  ndk-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - name: Test CLI on host platform
+        run: go test -C ndk ./...
+      - name: NDK package to Nelvi Core lifecycle integration
+        run: go test -C ndk ./internal/cli -run TestNDKArtifactCoreLifecycle -count=1
+      - name: Execute native NDK version command
+        run: go run -C ndk ./cmd/ndk version
+      - name: Compile native CLI
+        run: go build -C ndk -o ndk-native${{ runner.os == 'Windows' && '.exe' || '' }} ./cmd/ndk

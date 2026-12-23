@@ -1,0 +1,60 @@
+.nx-toolbar.variant-desktop:has(>.variant-toolbar-leading, > nexa-slot > nexa-node > * > .variant-toolbar-leading){display:flex;align-items:center;overflow:hidden;min-width:0;}
+.nx-toolbar.variant-desktop > .variant-toolbar-leading,.nx-toolbar.variant-desktop > nexa-slot > nexa-node > * > .variant-toolbar-leading{display:flex;flex:1 1 auto;min-width:0;max-width:100%;align-items:center;gap:10px;overflow:hidden;}
+.nx-toolbar.variant-desktop > .variant-toolbar-leading > .nx-text,.nx-toolbar.variant-desktop > nexa-slot > nexa-node > * > .variant-toolbar-leading > nexa-slot > nexa-node > * > .nx-text,.nx-toolbar.variant-desktop > .variant-toolbar-leading > .nx-heading,.nx-toolbar.variant-desktop > nexa-slot > nexa-node > * > .variant-toolbar-leading > nexa-slot > nexa-node > * > .nx-heading{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nx-toolbar.variant-desktop > .variant-toolbar-actions,.nx-toolbar.variant-desktop > nexa-slot > nexa-node > * > .variant-toolbar-actions{display:flex;flex:0 1 auto;min-width:0;max-width:65%;align-items:center;gap:6px;
+  overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;}
+.nx-toolbar.variant-desktop > .variant-toolbar-actions > .nx-button,.nx-toolbar.variant-desktop > nexa-slot > nexa-node > * > .variant-toolbar-actions > nexa-slot > nexa-node > * > .nx-button{flex:0 0 auto;white-space:nowrap}
+.nx-stack.variant-workbench-page{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden;gap:0;container-type:inline-size}
+.nx-pane.role-content > .nx-pane-body > .nx-stack.variant-content-wide:has(>.variant-workbench-page, > nexa-slot > nexa-node > * > .variant-workbench-page),.nx-pane.role-content > .nx-pane-body > nexa-slot > nexa-node > * > .nx-stack.variant-content-wide:has(>.variant-workbench-page, > nexa-slot > nexa-node > * > .variant-workbench-page){display:flex;flex-direction:column;min-height:0;height:100%;min-width:0;overflow:hidden;
+  padding:0;max-width:none;width:100%;gap:0;}
+.nx-stack.variant-workbench-stage{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0;overflow:hidden;gap:0}
+.nx-split-view.variant-workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,300px);
+  grid-template-rows:minmax(0,1fr);flex:1 1 auto;min-width:0;min-height:0;
+  height:100%;max-height:100%;border:0;gap:0;overflow:hidden;
+  background:var(--nelvi-window-content);}
+.nx-split-view.variant-workbench:has(>.role-sidebar, > nexa-slot > nexa-node > * > .role-sidebar){grid-template-columns:minmax(170px,225px) minmax(0,1fr) minmax(270px,300px)}
+.nx-split-view.variant-workbench:not(:has(>.role-inspector, > nexa-slot > nexa-node > * > .role-inspector)){grid-template-columns:minmax(0,1fr)}
+.nx-split-view.variant-workbench:has(>.role-sidebar, > nexa-slot > nexa-node > * > .role-sidebar):not(:has(>.role-inspector, > nexa-slot > nexa-node > * > .role-inspector)){grid-template-columns:minmax(170px,225px) minmax(0,1fr)}
+.nx-split-view.variant-workbench > .nx-pane,.nx-split-view.variant-workbench > nexa-slot > nexa-node > * > .nx-pane{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;overflow:hidden;
+  border-radius:0;border:0;background:var(--nelvi-window-content)}
+.nx-split-view.variant-workbench > .role-content,.nx-split-view.variant-workbench > nexa-slot > nexa-node > * > .role-content{background:var(--nelvi-surface-secondary,var(--nelvi-surface))}
+.nx-split-view.variant-workbench > .nx-pane > .nx-pane-body,.nx-split-view.variant-workbench > nexa-slot > nexa-node > * > .nx-pane > .nx-pane-body{flex:1 1 auto;min-width:0;min-height:0;height:100%;padding:12px;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;}
+.nx-split-view.variant-workbench > .role-inspector,.nx-split-view.variant-workbench > nexa-slot > nexa-node > * > .role-inspector{border-left:1px solid var(--nelvi-border-subtle)}
+.nx-split-view.variant-workbench > .role-inspector > .nx-pane-body,.nx-split-view.variant-workbench > nexa-slot > nexa-node > * > .role-inspector > .nx-pane-body{padding:0;overflow:hidden}
+.nx-stack.variant-inspector-shell{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;gap:0}
+.nx-stack.variant-inspector-header{display:flex;flex:0 0 auto;min-width:0;gap:6px;padding:12px;border-bottom:1px solid var(--nelvi-border-subtle)}
+.nx-stack.variant-inspector-header > .nx-stack.is-row,.nx-stack.variant-inspector-header > nexa-slot > nexa-node > * > .nx-stack.is-row{display:flex;min-width:0;gap:4px;flex-wrap:nowrap}
+.nx-stack.variant-inspector-header > .nx-stack.is-row > .nx-button,.nx-stack.variant-inspector-header > nexa-slot > nexa-node > * > .nx-stack.is-row > nexa-slot > nexa-node > * > .nx-button{flex:1 1 0;min-width:0;padding:7px 5px;white-space:nowrap;font-size:.75rem}
+.nx-stack.variant-inspector-scroll{flex:1 1 auto;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px;gap:10px;overscroll-behavior:contain;scrollbar-gutter:stable}
+.nx-stack.variant-inspector-scroll > .nx-stack,.nx-stack.variant-inspector-scroll > nexa-slot > nexa-node > * > .nx-stack{min-width:0}
+.nx-stack.variant-workbench-controls{display:flex;flex:0 0 auto;min-width:0;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--nelvi-border-subtle);overflow-x:auto;scrollbar-width:thin}
+.nx-stack.variant-workbench-controls > .nx-button,.nx-stack.variant-workbench-controls > nexa-slot > nexa-node > * > .nx-button{flex:0 0 auto;white-space:nowrap}
+.nx-stack.variant-browser-page{width:min(100%,960px);max-width:100%;min-width:0;margin-inline:auto;padding:18px;gap:12px;align-content:start}
+.nx-stack.variant-browser-page > .nx-section,.nx-stack.variant-browser-page > nexa-slot > nexa-node > * > .nx-section{min-width:0}
+.nx-tile-grid.variant-workbench-list{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:3px;min-width:0}
+.nx-tile-grid.variant-workbench-list > .nx-tile,.nx-tile-grid.variant-workbench-list > nexa-slot > nexa-node > * > .nx-tile{min-height:36px;display:flex;align-items:center;text-align:left;gap:8px;padding:6px 10px;border-radius:8px}
+.nx-tile-grid.variant-workbench-list .nx-tile-copy{min-width:0;overflow:hidden}
+.nx-tile-grid.variant-workbench-list .nx-tile-copy strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nx-stack.variant-workbench-nav{display:flex;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start}
+.nx-stack.variant-workbench-footer{flex:0 0 auto;margin-top:auto}
+@container (max-width:700px){
+.nx-split-view.variant-workbench{position:relative;display:block;min-height:0}
+.nx-split-view.variant-workbench > .role-content,.nx-split-view.variant-workbench > nexa-slot > nexa-node > * > .role-content{height:100%;width:100%}
+.nx-split-view.variant-workbench > .role-sidebar,.nx-split-view.variant-workbench > nexa-slot > nexa-node > * > .role-sidebar,.nx-split-view.variant-workbench > .role-inspector,.nx-split-view.variant-workbench > nexa-slot > nexa-node > * > .role-inspector{position:absolute;top:0;bottom:0;z-index:4;width:min(295px,86%);height:100%;
+    box-shadow:0 8px 26px #0003;background:var(--nelvi-window-content);}
+.nx-split-view.variant-workbench > .role-sidebar,.nx-split-view.variant-workbench > nexa-slot > nexa-node > * > .role-sidebar{left:0}
+.nx-split-view.variant-workbench > .role-inspector,.nx-split-view.variant-workbench > nexa-slot > nexa-node > * > .role-inspector{right:0}
+}
+@media(prefers-reduced-motion:reduce){
+.nx-split-view.variant-workbench *{scroll-behavior:auto}
+}
+.nx-stack.variant-browser-page > .nx-section.variant-group,.nx-stack.variant-browser-page > nexa-slot > nexa-node > * > .nx-section.variant-group{max-width:100%;padding:14px 16px;gap:10px;box-shadow:none}
+.nx-stack.variant-browser-page > .nx-section.variant-hero,.nx-stack.variant-browser-page > nexa-slot > nexa-node > * > .nx-section.variant-hero{min-height:auto;padding:12px 14px;gap:5px}
+.nx-stack.variant-browser-page .nx-tile-grid.variant-workbench-list{min-height:0}
+.nx-stack.variant-browser-page .nx-empty{min-height:90px;padding:14px}
+.nx-stack.variant-inspector-header > .nx-property-list,.nx-stack.variant-inspector-header > nexa-slot > nexa-node > * > .nx-property-list{width:100%;min-width:0}
+.nx-stack.variant-inspector-header > .nx-property-list .nx-property,.nx-stack.variant-inspector-header > nexa-slot > nexa-node > * > .nx-property-list .nx-property{min-width:0}
+.nx-stack.variant-inspector-scroll .nx-form{min-width:0;max-width:100%}
+.nx-stack.variant-inspector-scroll .nx-field{min-width:0}
+.nx-stack.variant-inspector-scroll textarea{resize:vertical;max-width:100%}

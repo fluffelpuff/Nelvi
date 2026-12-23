@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+const read=p=>readFileSync(p,'utf8');
+const fail=m=>{console.error(`ERROR  ${m}`);process.exit(1)};
+const need=(s,t,m)=>{if(!s.includes(t))fail(m||`missing ${t}`)};
+const css=read('frontend/src/app/apps/nexa/styles/nelvi-nexa-controls.scss');
+for(const token of ['.nx-tile-grid > .nx-empty','grid-column:1/-1','justify-self:stretch','place-content:center','.nx-table-wrap > .nx-empty','.nx-list > .nx-empty']) need(css,token,`empty-state layout contract missing ${token}`);
+const files=read('apps/files/ui/files.nxsh');
+need(files,'<tileGrid variant="file"','Files must keep its tile based icon view');
+need(files,'<empty title={unwrap(t["files.empty"])}','Files must show the empty state of a folder');
+console.log('Nelvi RC6.48 EMPTY STATE LAYOUT CHECK OK');

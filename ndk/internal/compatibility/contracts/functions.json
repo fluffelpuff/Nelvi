@@ -1,0 +1,3196 @@
+{
+ "AddRepository": {
+  "method": "repositories.add",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "AddStorageGroupSource": {
+  "method": "storage.groups.source.add",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "AddonStatus": {
+  "method": "addons.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.addons.read"
+  ]
+ },
+ "AppCatalog": {
+  "method": "apps.catalog",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "ArchiveComposePage": {
+  "method": "compose.pages.archive",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "ArchiveComposeSite": {
+  "method": "compose.sites.archive",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "ArchiveOrganization": {
+  "method": "organizations.archive",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "ArtifactCapabilities": {
+  "method": "nar.artifacts.capabilities",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.read"
+  ]
+ },
+ "AssignComposeProject": {
+  "method": "compose.sites.project.assign",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "AssignOrganizationBundle": {
+  "method": "organizations.bundles.assign",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "BackgroundStatus": {
+  "method": "background.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "BindComposeDomain": {
+  "method": "compose.domains.bind",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "BindLoginSubject": {
+  "method": "auth.oauth2.providers.manage.subject.bind",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "BindServiceSecret": {
+  "method": "nar.services.secrets.bind",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage",
+   "nelvi.secrets.manage"
+  ]
+ },
+ "CancelJob": {
+  "method": "jobs.cancel",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "ClearTerminalJobs": {
+  "method": "jobs.clear-terminal",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.jobs.manage"
+  ]
+ },
+ "CreateComposePage": {
+  "method": "compose.pages.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "CreateComposeSite": {
+  "method": "compose.sites.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "CreateComposeTemplateProject": {
+  "method": "compose.templates.projects.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "CreateEntity": {
+  "method": "entities.create",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "CreateFolder": {
+  "method": "files.folder.create",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "CreateGroup": {
+  "method": "groups.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.groups.manage"
+  ]
+ },
+ "CreateOrganization": {
+  "method": "organizations.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "CreateOrganizationGroup": {
+  "method": "organizations.groups.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "CreateOrganizationUser": {
+  "method": "organizations.users.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "CreateSecret": {
+  "method": "secrets.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.secrets.manage"
+  ]
+ },
+ "CreateServiceAccount": {
+  "method": "service-accounts.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.serviceAccounts.manage"
+  ]
+ },
+ "CreateStorageAssignment": {
+  "method": "storage.assignments.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "CreateToken": {
+  "method": "tokens.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.tokens.manage"
+  ]
+ },
+ "CreateUser": {
+  "method": "users.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "CurrentOrganization": {
+  "method": "organizations.me",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "CurrentUser": {
+  "method": "auth.session",
+  "appCallable": false,
+  "dynamic": false,
+  "permissions": []
+ },
+ "DeleteComposeSubmission": {
+  "method": "compose.submissions.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "DeleteDomain": {
+  "method": "organizations.domains.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "DeleteEntity": {
+  "method": "entities.delete",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "DeleteFile": {
+  "method": "files.delete",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "DeleteGroup": {
+  "method": "groups.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.groups.manage"
+  ]
+ },
+ "DeleteLoginProvider": {
+  "method": "auth.oauth2.providers.manage.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "DeleteOrganization": {
+  "method": "organizations.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "DeleteOrganizationGroup": {
+  "method": "organizations.groups.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "DeleteOrganizationUser": {
+  "method": "organizations.users.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "DeleteSecret": {
+  "method": "secrets.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.secrets.manage"
+  ]
+ },
+ "DeleteServiceAccount": {
+  "method": "service-accounts.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.serviceAccounts.manage"
+  ]
+ },
+ "DeleteStorageGroup": {
+  "method": "storage.groups.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "DeleteStorageSource": {
+  "method": "storage.sources.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "DeleteUser": {
+  "method": "users.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "DiagnoseInstallation": {
+  "method": "nar.installations.diagnose",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.read"
+  ]
+ },
+ "DisableInstallation": {
+  "method": "nar.installations.disable",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "DisconnectMyConnection": {
+  "method": "auth.oauth2.my-disconnect",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "DomainAudienceOptions": {
+  "method": "organizations.domains.audience.options",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "EnableInstallation": {
+  "method": "nar.installations.enable",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "FileQuota": {
+  "method": "files.quota",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.files.use"
+  ]
+ },
+ "FileStatus": {
+  "method": "files.status",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "GetComposePage": {
+  "method": "compose.pages.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "GetComposeSite": {
+  "method": "compose.sites.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "GetEntity": {
+  "method": "entities.get",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "InspectArtifact": {
+  "method": "nar.artifacts.inspect",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage",
+   "nelvi.files.use"
+  ]
+ },
+ "InspectInboxPackage": {
+  "method": "nar.inbox.inspect",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "InspectService": {
+  "method": "nar.services.inspect",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "InstallArtifact": {
+  "method": "nar.artifacts.install",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage",
+   "nelvi.files.use"
+  ]
+ },
+ "InstallFromRepository": {
+  "method": "repositories.install",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "InstallInboxPackage": {
+  "method": "nar.inbox.install",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "Installation": {
+  "method": "nar.installations.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.read"
+  ]
+ },
+ "Job": {
+  "method": "jobs.get",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "JobStatus": {
+  "method": "jobs.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.jobs.read"
+  ]
+ },
+ "ListAddonAudit": {
+  "method": "addons.audit.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.addons.read",
+   "nelvi.audit.read"
+  ]
+ },
+ "ListArchive": {
+  "method": "files.archive.list",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "ListComponents": {
+  "method": "nar.components.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.read"
+  ]
+ },
+ "ListComposeAvailableDomains": {
+  "method": "organizations.domains.available-for-compose",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "ListComposeDomains": {
+  "method": "compose.domains.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "ListComposePageRevisions": {
+  "method": "compose.pages.revisions",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListComposePages": {
+  "method": "compose.pages.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListComposePublications": {
+  "method": "compose.publications.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "ListComposeSites": {
+  "method": "compose.sites.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListComposeSubmissions": {
+  "method": "compose.submissions.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "ListComposeTemplateLibraries": {
+  "method": "compose.templates.libraries.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListComposeTemplateRevisions": {
+  "method": "compose.templates.revisions.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListDomainDelegations": {
+  "method": "organizations.domains.delegations.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "ListDomains": {
+  "method": "organizations.domains.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "ListEventSubscriptions": {
+  "method": "nar.event-subscriptions.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "ListFiles": {
+  "method": "files.list",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "ListGroupableSources": {
+  "method": "storage.sources.groupable",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListGroups": {
+  "method": "groups.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.groups.manage"
+  ]
+ },
+ "ListInboxPackages": {
+  "method": "nar.inbox.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "ListInstallations": {
+  "method": "nar.installations.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.read"
+  ]
+ },
+ "ListJobs": {
+  "method": "jobs.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.jobs.read"
+  ]
+ },
+ "ListLoginProviders": {
+  "method": "auth.oauth2.providers.manage.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.read"
+  ]
+ },
+ "ListNativeImages": {
+  "method": "nar.native-images.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "ListNativeInstallJobs": {
+  "method": "nar.native-install-jobs.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "ListNetworkAudit": {
+  "method": "network.audit.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.network.read"
+  ]
+ },
+ "ListOrganizationAssignments": {
+  "method": "organizations.assignments.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "ListOrganizationBundles": {
+  "method": "organizations.bundles.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListOrganizationGroups": {
+  "method": "organizations.groups.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListOrganizationPermissions": {
+  "method": "organizations.permissions.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListOrganizationStorage": {
+  "method": "organizations.storage.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListOrganizationUsers": {
+  "method": "organizations.users.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "ListOrganizations": {
+  "method": "organizations.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListPackageAddons": {
+  "method": "nar.addons.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.addons.read"
+  ]
+ },
+ "ListPrimaryStorage": {
+  "method": "storage.primary.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListRepositories": {
+  "method": "repositories.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.read"
+  ]
+ },
+ "ListSchedules": {
+  "method": "nar.schedules.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "ListSecretAudit": {
+  "method": "secrets.audit.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.secrets.read",
+   "nelvi.audit.read"
+  ]
+ },
+ "ListSecrets": {
+  "method": "secrets.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.secrets.read"
+  ]
+ },
+ "ListServiceAccounts": {
+  "method": "service-accounts.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.serviceAccounts.manage"
+  ]
+ },
+ "ListServiceSecretBindings": {
+  "method": "nar.services.secrets.bindings",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read",
+   "nelvi.secrets.read"
+  ]
+ },
+ "ListServices": {
+  "method": "nar.services.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "ListSessions": {
+  "method": "sessions.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.sessions.manage"
+  ]
+ },
+ "ListShareTargets": {
+  "method": "files.shares.targets",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "ListStorageAssignments": {
+  "method": "storage.assignments.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListStorageGroups": {
+  "method": "storage.groups.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListStorageSources": {
+  "method": "storage.sources.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ListTokens": {
+  "method": "tokens.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.tokens.manage"
+  ]
+ },
+ "ListUsers": {
+  "method": "users.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "ListWorkers": {
+  "method": "nar.workers.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "MoveFile": {
+  "method": "files.move",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "MoveOrganization": {
+  "method": "organizations.move",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "MoveUserToOrganization": {
+  "method": "users.organization.move",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "MyConnections": {
+  "method": "auth.oauth2.my-connections",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.read"
+  ]
+ },
+ "NativeQuota": {
+  "method": "runtime.native.quota.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.runtime.manage"
+  ]
+ },
+ "NativeSessionAction": {
+  "method": "runtime.native.admin.action",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.runtime.manage"
+  ]
+ },
+ "NativeSessionDiagnostics": {
+  "method": "runtime.native.admin.diagnostics",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.runtime.manage"
+  ]
+ },
+ "NativeSessionRawDiagnostics": {
+  "method": "runtime.native.admin.diagnostics.raw",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.runtime.manage",
+   "nelvi.platform.manage"
+  ]
+ },
+ "NetworkStatus": {
+  "method": "network.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.network.read"
+  ]
+ },
+ "OrganizationBranding": {
+  "method": "organizations.branding.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "OrganizationHierarchy": {
+  "method": "organizations.hierarchy",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "OrganizationPath": {
+  "method": "organizations.path",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "PerformanceSnapshot": {
+  "method": "system.performance.snapshot",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "PermissionCatalog": {
+  "method": "permissions.catalog",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.groups.manage"
+  ]
+ },
+ "ProbeSystemHealth": {
+  "method": "system.health.probe",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "PublishComposeSite": {
+  "method": "compose.publications.publish",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "QueryEntities": {
+  "method": "entities.query",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "RefreshRepository": {
+  "method": "repositories.refresh",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "RemoveComposeDomain": {
+  "method": "compose.domains.remove",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "RemoveJob": {
+  "method": "jobs.remove",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.jobs.manage"
+  ]
+ },
+ "RemoveRepository": {
+  "method": "repositories.remove",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "RemoveStorageGroupSource": {
+  "method": "storage.groups.source.remove",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "RepositoryCatalog": {
+  "method": "repositories.catalog",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.read"
+  ]
+ },
+ "RepositorySyncStatus": {
+  "method": "repositories.sync-status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.read"
+  ]
+ },
+ "RepositoryTrustPolicy": {
+  "method": "repositories.trust-policy",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "ResolveComposeTemplates": {
+  "method": "compose.sites.templates.resolve",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "RestartService": {
+  "method": "nar.services.restart",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.platform.manage"
+  ]
+ },
+ "RestoreComposePublication": {
+  "method": "compose.publications.restore",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "RestoreComposeTemplates": {
+  "method": "compose.templates.revisions.restore",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "RestoreOrganization": {
+  "method": "organizations.restore",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "RetryJob": {
+  "method": "jobs.retry",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.jobs.manage"
+  ]
+ },
+ "RevokeSession": {
+  "method": "sessions.revoke",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.sessions.manage"
+  ]
+ },
+ "RevokeStorageAssignment": {
+  "method": "storage.assignments.revoke",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "RevokeToken": {
+  "method": "tokens.revoke",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.tokens.manage"
+  ]
+ },
+ "RollbackInstallation": {
+  "method": "nar.installations.rollback",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "RunTest": {
+  "method": "system.tests.run",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "SaveDomain": {
+  "method": "organizations.domains.save",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "SaveLoginProvider": {
+  "method": "auth.oauth2.providers.manage.save",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "SaveStorageGroup": {
+  "method": "storage.groups.save",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "SaveStorageSource": {
+  "method": "storage.sources.save",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "SearchUnsplash": {
+  "method": "wallpapers.unsplash.search",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.read"
+  ]
+ },
+ "SecretStatus": {
+  "method": "secrets.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.secrets.read"
+  ]
+ },
+ "SelectUnsplash": {
+  "method": "wallpapers.unsplash.select",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "ServiceConfig": {
+  "method": "nar.services.config.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "ServiceLogs": {
+  "method": "nar.services.logs",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.platform.manage"
+  ]
+ },
+ "SetBundleAudience": {
+  "method": "organizations.bundles.audience.set",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "SetDomainDelegations": {
+  "method": "organizations.domains.delegations.set",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "SetFileShare": {
+  "method": "files.shares.set",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "SetNativeQuota": {
+  "method": "runtime.native.quota.set",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.runtime.manage"
+  ]
+ },
+ "SetOrganizationStorage": {
+  "method": "organizations.storage.set",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "SetOrganizationUserPassword": {
+  "method": "organizations.users.password",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "SetServiceConfig": {
+  "method": "nar.services.config.set",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "SetUserPassword": {
+  "method": "users.password",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "Settings": {
+  "method": "settings.get",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "StartService": {
+  "method": "nar.services.start",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.platform.manage"
+  ]
+ },
+ "StatFile": {
+  "method": "files.stat",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "StopService": {
+  "method": "nar.services.stop",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.platform.manage"
+  ]
+ },
+ "StorageAssignmentOptions": {
+  "method": "storage.assignments.options",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "SubscribePerformance": {
+  "method": "system.performance.subscribe",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "SystemActivity": {
+  "method": "system.activity.snapshot",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "SystemInfo": {
+  "method": "system.info",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "TestCatalog": {
+  "method": "system.tests.catalog",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "TestStorageSource": {
+  "method": "storage.sources.test",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TrustRepositoryKey": {
+  "method": "repositories.trust-key",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "TryAddRepository": {
+  "method": "repositories.add",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "TryAddStorageGroupSource": {
+  "method": "storage.groups.source.add",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryAddonStatus": {
+  "method": "addons.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.addons.read"
+  ]
+ },
+ "TryAppCatalog": {
+  "method": "apps.catalog",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "TryArchiveComposePage": {
+  "method": "compose.pages.archive",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryArchiveComposeSite": {
+  "method": "compose.sites.archive",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryArchiveOrganization": {
+  "method": "organizations.archive",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryArtifactCapabilities": {
+  "method": "nar.artifacts.capabilities",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.read"
+  ]
+ },
+ "TryAssignComposeProject": {
+  "method": "compose.sites.project.assign",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryAssignOrganizationBundle": {
+  "method": "organizations.bundles.assign",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryBackgroundStatus": {
+  "method": "background.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "TryBindComposeDomain": {
+  "method": "compose.domains.bind",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryBindLoginSubject": {
+  "method": "auth.oauth2.providers.manage.subject.bind",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "TryBindServiceSecret": {
+  "method": "nar.services.secrets.bind",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage",
+   "nelvi.secrets.manage"
+  ]
+ },
+ "TryCancelJob": {
+  "method": "jobs.cancel",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryClearTerminalJobs": {
+  "method": "jobs.clear-terminal",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.jobs.manage"
+  ]
+ },
+ "TryCreateComposePage": {
+  "method": "compose.pages.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryCreateComposeSite": {
+  "method": "compose.sites.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryCreateComposeTemplateProject": {
+  "method": "compose.templates.projects.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryCreateEntity": {
+  "method": "entities.create",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryCreateFolder": {
+  "method": "files.folder.create",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryCreateGroup": {
+  "method": "groups.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.groups.manage"
+  ]
+ },
+ "TryCreateOrganization": {
+  "method": "organizations.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryCreateOrganizationGroup": {
+  "method": "organizations.groups.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryCreateOrganizationUser": {
+  "method": "organizations.users.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryCreateSecret": {
+  "method": "secrets.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.secrets.manage"
+  ]
+ },
+ "TryCreateServiceAccount": {
+  "method": "service-accounts.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.serviceAccounts.manage"
+  ]
+ },
+ "TryCreateStorageAssignment": {
+  "method": "storage.assignments.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryCreateToken": {
+  "method": "tokens.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.tokens.manage"
+  ]
+ },
+ "TryCreateUser": {
+  "method": "users.create",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "TryCurrentOrganization": {
+  "method": "organizations.me",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryCurrentUser": {
+  "method": "auth.session",
+  "appCallable": false,
+  "dynamic": false,
+  "permissions": []
+ },
+ "TryDeleteComposeSubmission": {
+  "method": "compose.submissions.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryDeleteDomain": {
+  "method": "organizations.domains.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "TryDeleteEntity": {
+  "method": "entities.delete",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryDeleteFile": {
+  "method": "files.delete",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryDeleteGroup": {
+  "method": "groups.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.groups.manage"
+  ]
+ },
+ "TryDeleteLoginProvider": {
+  "method": "auth.oauth2.providers.manage.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "TryDeleteOrganization": {
+  "method": "organizations.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryDeleteOrganizationGroup": {
+  "method": "organizations.groups.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryDeleteOrganizationUser": {
+  "method": "organizations.users.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryDeleteSecret": {
+  "method": "secrets.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.secrets.manage"
+  ]
+ },
+ "TryDeleteServiceAccount": {
+  "method": "service-accounts.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.serviceAccounts.manage"
+  ]
+ },
+ "TryDeleteStorageGroup": {
+  "method": "storage.groups.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryDeleteStorageSource": {
+  "method": "storage.sources.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryDeleteUser": {
+  "method": "users.delete",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "TryDiagnoseInstallation": {
+  "method": "nar.installations.diagnose",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.read"
+  ]
+ },
+ "TryDisableInstallation": {
+  "method": "nar.installations.disable",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "TryDisconnectMyConnection": {
+  "method": "auth.oauth2.my-disconnect",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "TryDomainAudienceOptions": {
+  "method": "organizations.domains.audience.options",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "TryEnableInstallation": {
+  "method": "nar.installations.enable",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "TryFileQuota": {
+  "method": "files.quota",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.files.use"
+  ]
+ },
+ "TryFileStatus": {
+  "method": "files.status",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryGetComposePage": {
+  "method": "compose.pages.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryGetComposeSite": {
+  "method": "compose.sites.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryGetEntity": {
+  "method": "entities.get",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryInspectArtifact": {
+  "method": "nar.artifacts.inspect",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage",
+   "nelvi.files.use"
+  ]
+ },
+ "TryInspectInboxPackage": {
+  "method": "nar.inbox.inspect",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "TryInspectService": {
+  "method": "nar.services.inspect",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "TryInstallArtifact": {
+  "method": "nar.artifacts.install",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage",
+   "nelvi.files.use"
+  ]
+ },
+ "TryInstallFromRepository": {
+  "method": "repositories.install",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "TryInstallInboxPackage": {
+  "method": "nar.inbox.install",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "TryInstallation": {
+  "method": "nar.installations.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.read"
+  ]
+ },
+ "TryJob": {
+  "method": "jobs.get",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryJobStatus": {
+  "method": "jobs.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.jobs.read"
+  ]
+ },
+ "TryListAddonAudit": {
+  "method": "addons.audit.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.addons.read",
+   "nelvi.audit.read"
+  ]
+ },
+ "TryListArchive": {
+  "method": "files.archive.list",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryListComponents": {
+  "method": "nar.components.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.read"
+  ]
+ },
+ "TryListComposeAvailableDomains": {
+  "method": "organizations.domains.available-for-compose",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "TryListComposeDomains": {
+  "method": "compose.domains.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryListComposePageRevisions": {
+  "method": "compose.pages.revisions",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListComposePages": {
+  "method": "compose.pages.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListComposePublications": {
+  "method": "compose.publications.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryListComposeSites": {
+  "method": "compose.sites.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListComposeSubmissions": {
+  "method": "compose.submissions.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryListComposeTemplateLibraries": {
+  "method": "compose.templates.libraries.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListComposeTemplateRevisions": {
+  "method": "compose.templates.revisions.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListDomainDelegations": {
+  "method": "organizations.domains.delegations.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "TryListDomains": {
+  "method": "organizations.domains.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "TryListEventSubscriptions": {
+  "method": "nar.event-subscriptions.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "TryListFiles": {
+  "method": "files.list",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryListGroupableSources": {
+  "method": "storage.sources.groupable",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListGroups": {
+  "method": "groups.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.groups.manage"
+  ]
+ },
+ "TryListInboxPackages": {
+  "method": "nar.inbox.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "TryListInstallations": {
+  "method": "nar.installations.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.read"
+  ]
+ },
+ "TryListJobs": {
+  "method": "jobs.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.jobs.read"
+  ]
+ },
+ "TryListLoginProviders": {
+  "method": "auth.oauth2.providers.manage.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.read"
+  ]
+ },
+ "TryListNativeImages": {
+  "method": "nar.native-images.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "TryListNativeInstallJobs": {
+  "method": "nar.native-install-jobs.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "TryListNetworkAudit": {
+  "method": "network.audit.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.network.read"
+  ]
+ },
+ "TryListOrganizationAssignments": {
+  "method": "organizations.assignments.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryListOrganizationBundles": {
+  "method": "organizations.bundles.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListOrganizationGroups": {
+  "method": "organizations.groups.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListOrganizationPermissions": {
+  "method": "organizations.permissions.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListOrganizationStorage": {
+  "method": "organizations.storage.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListOrganizationUsers": {
+  "method": "organizations.users.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryListOrganizations": {
+  "method": "organizations.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListPackageAddons": {
+  "method": "nar.addons.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.addons.read"
+  ]
+ },
+ "TryListPrimaryStorage": {
+  "method": "storage.primary.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListRepositories": {
+  "method": "repositories.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.read"
+  ]
+ },
+ "TryListSchedules": {
+  "method": "nar.schedules.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "TryListSecretAudit": {
+  "method": "secrets.audit.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.secrets.read",
+   "nelvi.audit.read"
+  ]
+ },
+ "TryListSecrets": {
+  "method": "secrets.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.secrets.read"
+  ]
+ },
+ "TryListServiceAccounts": {
+  "method": "service-accounts.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.serviceAccounts.manage"
+  ]
+ },
+ "TryListServiceSecretBindings": {
+  "method": "nar.services.secrets.bindings",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read",
+   "nelvi.secrets.read"
+  ]
+ },
+ "TryListServices": {
+  "method": "nar.services.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "TryListSessions": {
+  "method": "sessions.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.sessions.manage"
+  ]
+ },
+ "TryListShareTargets": {
+  "method": "files.shares.targets",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryListStorageAssignments": {
+  "method": "storage.assignments.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListStorageGroups": {
+  "method": "storage.groups.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListStorageSources": {
+  "method": "storage.sources.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryListTokens": {
+  "method": "tokens.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.tokens.manage"
+  ]
+ },
+ "TryListUsers": {
+  "method": "users.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "TryListWorkers": {
+  "method": "nar.workers.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.background.read"
+  ]
+ },
+ "TryMoveFile": {
+  "method": "files.move",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryMoveOrganization": {
+  "method": "organizations.move",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryMoveUserToOrganization": {
+  "method": "users.organization.move",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "TryMyConnections": {
+  "method": "auth.oauth2.my-connections",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.read"
+  ]
+ },
+ "TryNativeQuota": {
+  "method": "runtime.native.quota.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.runtime.manage"
+  ]
+ },
+ "TryNativeSessionAction": {
+  "method": "runtime.native.admin.action",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.runtime.manage"
+  ]
+ },
+ "TryNativeSessionDiagnostics": {
+  "method": "runtime.native.admin.diagnostics",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.runtime.manage"
+  ]
+ },
+ "TryNativeSessionRawDiagnostics": {
+  "method": "runtime.native.admin.diagnostics.raw",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.runtime.manage",
+   "nelvi.platform.manage"
+  ]
+ },
+ "TryNetworkStatus": {
+  "method": "network.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.network.read"
+  ]
+ },
+ "TryOrganizationBranding": {
+  "method": "organizations.branding.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryOrganizationHierarchy": {
+  "method": "organizations.hierarchy",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryOrganizationPath": {
+  "method": "organizations.path",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryPerformanceSnapshot": {
+  "method": "system.performance.snapshot",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "TryPermissionCatalog": {
+  "method": "permissions.catalog",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.groups.manage"
+  ]
+ },
+ "TryProbeSystemHealth": {
+  "method": "system.health.probe",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "TryPublishComposeSite": {
+  "method": "compose.publications.publish",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryQueryEntities": {
+  "method": "entities.query",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryRefreshRepository": {
+  "method": "repositories.refresh",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "TryRemoveComposeDomain": {
+  "method": "compose.domains.remove",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryRemoveJob": {
+  "method": "jobs.remove",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.jobs.manage"
+  ]
+ },
+ "TryRemoveRepository": {
+  "method": "repositories.remove",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "TryRemoveStorageGroupSource": {
+  "method": "storage.groups.source.remove",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryRepositoryCatalog": {
+  "method": "repositories.catalog",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.read"
+  ]
+ },
+ "TryRepositorySyncStatus": {
+  "method": "repositories.sync-status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.read"
+  ]
+ },
+ "TryRepositoryTrustPolicy": {
+  "method": "repositories.trust-policy",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "TryResolveComposeTemplates": {
+  "method": "compose.sites.templates.resolve",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryRestartService": {
+  "method": "nar.services.restart",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.platform.manage"
+  ]
+ },
+ "TryRestoreComposePublication": {
+  "method": "compose.publications.restore",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryRestoreComposeTemplates": {
+  "method": "compose.templates.revisions.restore",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryRestoreOrganization": {
+  "method": "organizations.restore",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryRetryJob": {
+  "method": "jobs.retry",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.jobs.manage"
+  ]
+ },
+ "TryRevokeSession": {
+  "method": "sessions.revoke",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.sessions.manage"
+  ]
+ },
+ "TryRevokeStorageAssignment": {
+  "method": "storage.assignments.revoke",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryRevokeToken": {
+  "method": "tokens.revoke",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.tokens.manage"
+  ]
+ },
+ "TryRollbackInstallation": {
+  "method": "nar.installations.rollback",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "TryRunTest": {
+  "method": "system.tests.run",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "TrySaveDomain": {
+  "method": "organizations.domains.save",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "TrySaveLoginProvider": {
+  "method": "auth.oauth2.providers.manage.save",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "TrySaveStorageGroup": {
+  "method": "storage.groups.save",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TrySaveStorageSource": {
+  "method": "storage.sources.save",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TrySearchUnsplash": {
+  "method": "wallpapers.unsplash.search",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.read"
+  ]
+ },
+ "TrySecretStatus": {
+  "method": "secrets.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.secrets.read"
+  ]
+ },
+ "TrySelectUnsplash": {
+  "method": "wallpapers.unsplash.select",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "TryServiceConfig": {
+  "method": "nar.services.config.get",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TryServiceLogs": {
+  "method": "nar.services.logs",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.platform.manage"
+  ]
+ },
+ "TrySetBundleAudience": {
+  "method": "organizations.bundles.audience.set",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TrySetDomainDelegations": {
+  "method": "organizations.domains.delegations.set",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "TrySetFileShare": {
+  "method": "files.shares.set",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TrySetNativeQuota": {
+  "method": "runtime.native.quota.set",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.runtime.manage"
+  ]
+ },
+ "TrySetOrganizationStorage": {
+  "method": "organizations.storage.set",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TrySetOrganizationUserPassword": {
+  "method": "organizations.users.password",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TrySetServiceConfig": {
+  "method": "nar.services.config.set",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TrySetUserPassword": {
+  "method": "users.password",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "TrySettings": {
+  "method": "settings.get",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryStartService": {
+  "method": "nar.services.start",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.platform.manage"
+  ]
+ },
+ "TryStatFile": {
+  "method": "files.stat",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryStopService": {
+  "method": "nar.services.stop",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.platform.manage"
+  ]
+ },
+ "TryStorageAssignmentOptions": {
+  "method": "storage.assignments.options",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.read"
+  ]
+ },
+ "TrySubscribePerformance": {
+  "method": "system.performance.subscribe",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "TrySystemActivity": {
+  "method": "system.activity.snapshot",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "TrySystemInfo": {
+  "method": "system.info",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "TryTestCatalog": {
+  "method": "system.tests.catalog",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "TryTestStorageSource": {
+  "method": "storage.sources.test",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryTrustRepositoryKey": {
+  "method": "repositories.trust-key",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "TryUnassignOrganizationBundle": {
+  "method": "organizations.bundles.unassign",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUnbindLoginSubject": {
+  "method": "auth.oauth2.providers.manage.subject.unbind",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "TryUninstallInstallation": {
+  "method": "nar.installations.uninstall",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "TryUnpublishComposeSite": {
+  "method": "compose.publications.unpublish",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUnsplashStatus": {
+  "method": "wallpapers.unsplash.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.read"
+  ]
+ },
+ "TryUnsubscribePerformance": {
+  "method": "system.performance.unsubscribe",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "TryUntrustRepositoryKey": {
+  "method": "repositories.untrust-key",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "TryUpdateComposeChrome": {
+  "method": "compose.sites.chrome.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateComposeMedia": {
+  "method": "compose.sites.media.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateComposePage": {
+  "method": "compose.pages.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateComposeSeo": {
+  "method": "compose.pages.seo.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateComposeSite": {
+  "method": "compose.sites.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateComposeSiteTemplates": {
+  "method": "compose.sites.templates.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateComposeTemplateLibrary": {
+  "method": "compose.templates.libraries.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateComposeTheme": {
+  "method": "compose.sites.theme.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateDomainAccess": {
+  "method": "organizations.domains.access.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "TryUpdateEntity": {
+  "method": "entities.update",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryUpdateGroup": {
+  "method": "groups.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.groups.manage"
+  ]
+ },
+ "TryUpdateOrganization": {
+  "method": "organizations.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateOrganizationBranding": {
+  "method": "organizations.branding.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateOrganizationGroup": {
+  "method": "organizations.groups.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateOrganizationUser": {
+  "method": "organizations.users.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUpdateServiceAccount": {
+  "method": "service-accounts.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.serviceAccounts.manage"
+  ]
+ },
+ "TryUpdateSettings": {
+  "method": "settings.update",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "TryUpdateUser": {
+  "method": "users.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "TryUpdateUserAssignment": {
+  "method": "organizations.users.assignment.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "TryUserOrganizations": {
+  "method": "users.organizations.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "TryVerifyDomain": {
+  "method": "organizations.domains.verify",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "UnassignOrganizationBundle": {
+  "method": "organizations.bundles.unassign",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UnbindLoginSubject": {
+  "method": "auth.oauth2.providers.manage.subject.unbind",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.write"
+  ]
+ },
+ "UninstallInstallation": {
+  "method": "nar.installations.uninstall",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.bundles.manage"
+  ]
+ },
+ "UnpublishComposeSite": {
+  "method": "compose.publications.unpublish",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UnsplashStatus": {
+  "method": "wallpapers.unsplash.status",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.settings.read"
+  ]
+ },
+ "UnsubscribePerformance": {
+  "method": "system.performance.unsubscribe",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.system.read"
+  ]
+ },
+ "UntrustRepositoryKey": {
+  "method": "repositories.untrust-key",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.repositories.manage"
+  ]
+ },
+ "UpdateComposeChrome": {
+  "method": "compose.sites.chrome.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateComposeMedia": {
+  "method": "compose.sites.media.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateComposePage": {
+  "method": "compose.pages.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateComposeSeo": {
+  "method": "compose.pages.seo.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateComposeSite": {
+  "method": "compose.sites.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateComposeSiteTemplates": {
+  "method": "compose.sites.templates.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateComposeTemplateLibrary": {
+  "method": "compose.templates.libraries.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateComposeTheme": {
+  "method": "compose.sites.theme.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateDomainAccess": {
+  "method": "organizations.domains.access.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ },
+ "UpdateEntity": {
+  "method": "entities.update",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "UpdateGroup": {
+  "method": "groups.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.groups.manage"
+  ]
+ },
+ "UpdateOrganization": {
+  "method": "organizations.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateOrganizationBranding": {
+  "method": "organizations.branding.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateOrganizationGroup": {
+  "method": "organizations.groups.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateOrganizationUser": {
+  "method": "organizations.users.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UpdateServiceAccount": {
+  "method": "service-accounts.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.serviceAccounts.manage"
+  ]
+ },
+ "UpdateSettings": {
+  "method": "settings.update",
+  "appCallable": true,
+  "dynamic": true,
+  "permissions": []
+ },
+ "UpdateUser": {
+  "method": "users.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "UpdateUserAssignment": {
+  "method": "organizations.users.assignment.update",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.organizations.manage"
+  ]
+ },
+ "UserOrganizations": {
+  "method": "users.organizations.list",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": [
+   "nelvi.users.manage"
+  ]
+ },
+ "VerifyDomain": {
+  "method": "organizations.domains.verify",
+  "appCallable": true,
+  "dynamic": false,
+  "permissions": []
+ }
+}

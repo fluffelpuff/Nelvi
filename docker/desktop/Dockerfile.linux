@@ -1,0 +1,7 @@
+# syntax=docker/dockerfile:1.7
+FROM electronuserland/builder:24-05.26
+RUN --mount=type=secret,id=nelvi_build_authorization,required=true sh -ec 'test "$(wc -c </run/secrets/nelvi_build_authorization)" -ge 32 || { echo "Nelvi: use install.sh or update.sh for builds" >&2; exit 1; }'
+USER root
+COPY docker/desktop/build-desktop.sh /usr/local/bin/nelvi-build-desktop
+RUN chmod +x /usr/local/bin/nelvi-build-desktop
+ENTRYPOINT ["/usr/local/bin/nelvi-build-desktop"]

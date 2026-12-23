@@ -1,0 +1,728 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** The right side of the page editor: one element with its content, its appearance and its bindings to page values. **/
+
+/** The fields of a form, one group per field. **/
+component FormFields(map[string, string] t, string group, ComposeFormField[] fields, int[] places, string kinds) {
+	event change(string name, string value);
+	viewnml {
+		<stack direction="column" gap="10" variant="">
+			<for each={places} as="i" key={i}>
+				<FormFieldEdit t={t} prefix={group} index={i} item={fields[i]} kinds={kinds} single={len(fields) == 1} on:change={forward} />
+			</for>
+			<NamedBtn name="add" label={unwrap(t["Add field"])} icon="add" tone="default" disabled={len(fields) >= 12} on:press={add} />
+		</stack>
+	}
+	fn forward(string name, string value) {
+		emit change(name, value);
+	}
+	fn add(string name) {
+		emit change(fuse(group, "add"), "");
+	}
+}
+
+component FormFieldEdit(map[string, string] t, string prefix, int index, ComposeFormField item, string kinds, bool single) {
+	event change(string name, string value);
+	state string kindNames = "";
+	on mount {
+		kindNames = kindLabels(t, kinds);
+	}
+	viewnml {
+		<section title={item.label} description="" icon="" variant="group">
+			<stack direction="column" gap="6" variant="">
+				<NamedInput name="label" label={unwrap(t["Label"])} value={item.label} kind="text" placeholder="" on:change={forward} />
+				<NamedInput name="key" label={unwrap(t["Field name"])} value={item.key} kind="text" placeholder="" on:change={forward} />
+				<NamedSelect name="kind" label={unwrap(t["Type"])} value={item.kind} options={kinds} labels={kindNames} placeholder="" on:change={forward} />
+				<NamedToggle name="required" label={unwrap(t["Required"])} checked={item.required} on:change={forward} />
+				<NamedBtn name="remove" label={unwrap(t["Remove field"])} icon="remove" tone="default" disabled={single} on:press={drop} />
+			</stack>
+		</section>
+	}
+	fn forward(string name, string value) {
+		if name == "kind" && value == "" {
+			return;
+		}
+		emit change(strings::Join(string[]{prefix, convert::IntToString(index), ".", name}, ""), value);
+	}
+	fn drop(string name) {
+		forward(name, "");
+	}
+}
+
+fn kindLabels(map[string, string] t, string kinds) string {
+	string[] found = string[]{};
+	string[] all = strings::Split(kinds, "\n");
+	for int i = range all {
+		switch all[i] {
+			case "textarea":
+			found = append(found, say(t, "Multi-line text"));
+			case "email":
+			found = append(found, say(t, "Email"));
+			case "number":
+			found = append(found, say(t, "Number"));
+			case "boolean":
+			found = append(found, say(t, "Yes/no"));
+			default:
+			found = append(found, say(t, "Text"));
+		}
+	}
+	return lines(found);
+}
+
+/** Tabs, accordion or dialog. **/
+component InteractionFields(map[string, string] t, ComposeInteraction interaction, int[] places) {
+	event change(string name, string value);
+	viewnml {
+		<stack direction="column" gap="10" variant="">
+			<NamedSelect name="kind" label={unwrap(t["Type"])} value={interaction.kind} options={"tabs\naccordion\ndialog"} labels={strings::Join(string[]{unwrap(t["Tabs"]), unwrap(t["Accordion"]), unwrap(t["Dialog"])}, "\n")} placeholder="" on:change={forward} />
+			<for each={places} as="i" key={i}>
+				<InteractionEntry t={t} index={i} label={interaction.items[i].label} text={interaction.items[i].text} fixed={interaction.kind == "dialog" || len(interaction.items) <= 2} on:change={forward} />
+			</for>
+			<if when={interaction.kind != "dialog"}>
+				<NamedBtn name="add" label={unwrap(t["Add entry"])} icon="add" tone="default" disabled={len(interaction.items) >= 8} on:press={add} />
+			</if>
+		</stack>
+	}
+	fn forward(string name, string value) {
+		if name != "kind" || value != "" {
+			emit change(fuse("items/", name), value);
+		}
+	}
+	fn add(string name) {
+		emit change("items/add", "");
+	}
+}
+
+component InteractionEntry(map[string, string] t, int index, string label, string text, bool fixed) {
+	event change(string name, string value);
+	viewnml {
+		<section title={label} description="" icon="" variant="group">
+			<stack direction="column" gap="6" variant="">
+				<NamedInput name="label" label={unwrap(t["Label"])} value={label} kind="text" placeholder="" on:change={forward} />
+				<NamedInput name="text" label={unwrap(t["Text"])} value={text} kind="textarea" placeholder="" on:change={forward} />
+				<if when={!fixed}>
+					<NamedBtn name="remove" label={unwrap(t["Remove entry"])} icon="remove" tone="default" disabled={false} on:press={drop} />
+				</if>
+			</stack>
+		</section>
+	}
+	fn forward(string name, string value) {
+		emit change(strings::Join(string[]{convert::IntToString(index), ".", name}, ""), value);
+	}
+	fn drop(string name) {
+		forward(name, "");
+	}
+}
+
+component SubmissionFields(map[string, string] t, ComposeSubmissionForm form, int[] places) {
+	event change(string name, string value);
+	viewnml {
+		<stack direction="column" gap="10" variant="">
+			<text value={unwrap(t["Entries are stored in the Nelvi Core and appear under Form submissions."])} tone="muted" />
+			<NamedSelect name="form/kind" label={unwrap(t["Purpose"])} value={form.kind} options={"contact\nfeedback\nsurvey"} labels={strings::Join(string[]{unwrap(t["Contact"]), unwrap(t["Feedback"]), unwrap(t["Survey"])}, "\n")} placeholder="" on:change={forward} />
+			<NamedInput name="form/title" label={unwrap(t["Title"])} value={form.title} kind="text" placeholder="" on:change={forward} />
+			<NamedInput name="form/submit" label={unwrap(t["Button label"])} value={form.submitLabel} kind="text" placeholder="" on:change={forward} />
+			<FormFields t={t} group="form/" fields={form.fields} places={places} kinds={"text\ntextarea\nemail\nnumber\nboolean"} on:change={forward} />
+		</stack>
+	}
+	fn forward(string name, string value) {
+		if name != "form/kind" || value != "" {
+			emit change(name, value);
+		}
+	}
+}
+
+component CollectionFields(map[string, string] t, ComposePublicCollection collection) {
+	event change(string name, string value);
+	viewnml {
+		<stack direction="column" gap="10" variant="">
+			<text value={unwrap(t["Only the chosen records are published, each with a page of its own."])} tone="muted" />
+			<NamedInput name="collection/title" label={unwrap(t["Title"])} value={collection.title} kind="text" placeholder="" on:change={forward} />
+			<NamedInput name="collection/entityType" label={unwrap(t["Record type"])} value={collection.entityType} kind="text" placeholder="app.example.article" on:change={forward} />
+			<NamedInput name="collection/titleField" label={unwrap(t["Title field"])} value={collection.titleField} kind="text" placeholder="title" on:change={forward} />
+			<NamedInput name="collection/summaryField" label={unwrap(t["Summary field"])} value={collection.summaryField} kind="text" placeholder="" on:change={forward} />
+			<NamedSelect name="collection/layout" label={unwrap(t["Layout"])} value={collection.layout} options={"cards\nlist"} labels={strings::Join(string[]{unwrap(t["Cards"]), unwrap(t["List"])}, "\n")} placeholder="" on:change={forward} />
+			<NamedInput name="collection/recordIds" label={unwrap(t["Record IDs, one per line"])} value={strings::Join(collection.recordIds, "\n")} kind="textarea" placeholder="" on:change={forward} />
+		</stack>
+	}
+	fn forward(string name, string value) {
+		if name != "collection/layout" || value != "" {
+			emit change(name, value);
+		}
+	}
+}
+
+/** The entry form and the record list that Compose adds to an app for signed-in visitors. **/
+component AppRecordFields(map[string, string] t, ComposeNode node, int[] places) {
+	event change(string name, string value);
+	viewnml {
+		<stack direction="column" gap="10" variant="">
+			<NamedToggle name="hasEntry" label={unwrap(t["Entry form for signed-in visitors"])} checked={isSome(node.entityForm)} on:change={forward} />
+			<if when={isSome(node.entityForm)}>
+				<stack direction="column" gap="8" variant="">
+					<NamedInput name="entry/title" label={unwrap(t["Title"])} value={unwrap(node.entityForm).title} kind="text" placeholder="" on:change={forward} />
+					<NamedInput name="entry/entityType" label={unwrap(t["Record type"])} value={unwrap(node.entityForm).entityType} kind="text" placeholder="app.example.task" on:change={forward} />
+					<NamedToggle name="entry/showList" label={unwrap(t["Show own entries"])} checked={unwrap(node.entityForm).showList} on:change={forward} />
+					<NamedToggle name="entry/allowEdit" label={unwrap(t["Own entries can be edited"])} checked={unwrap(node.entityForm).allowEdit} on:change={forward} />
+					<NamedToggle name="entry/allowDelete" label={unwrap(t["Own entries can be deleted"])} checked={unwrap(node.entityForm).allowDelete} on:change={forward} />
+					<FormFields t={t} group="entry/" fields={unwrap(node.entityForm).fields} places={places} kinds={"text\nnumber\nboolean"} on:change={forward} />
+				</stack>
+			</if>
+			<NamedToggle name="hasRecords" label={unwrap(t["Record list for signed-in visitors"])} checked={isSome(node.entityCollection)} on:change={forward} />
+			<if when={isSome(node.entityCollection)}>
+				<RecordListFields t={t} records={unwrap(node.entityCollection)} on:change={forward} />
+			</if>
+		</stack>
+	}
+	fn forward(string name, string value) {
+		emit change(name, value);
+	}
+}
+
+component RecordListFields(map[string, string] t, ComposeEntityCollection records) {
+	event change(string name, string value);
+	viewnml {
+		<stack direction="column" gap="8" variant="">
+			<NamedInput name="title" label={unwrap(t["Title"])} value={records.title} kind="text" placeholder="" on:change={forward} />
+			<NamedInput name="entityType" label={unwrap(t["Record type"])} value={records.entityType} kind="text" placeholder="app.example.task" on:change={forward} />
+			<NamedInput name="titleField" label={unwrap(t["Title field"])} value={records.titleField} kind="text" placeholder="title" on:change={forward} />
+			<NamedInput name="summaryField" label={unwrap(t["Summary field"])} value={records.summaryField} kind="text" placeholder="" on:change={forward} />
+			<NamedSelect name="layout" label={unwrap(t["Layout"])} value={records.layout} options={"cards\nlist"} labels={strings::Join(string[]{unwrap(t["Cards"]), unwrap(t["List"])}, "\n")} placeholder="" on:change={forward} />
+			<field label={unwrap(t["Number of entries"])} value={convert::IntToString(records.limit)} kind="number" placeholder="" required={false} disabled={false} layout="stack" rows={0} min="1" max="25" step="1" options="" optionLabels="" help="" on:change={setLimit} />
+			<NamedInput name="filterField" label={unwrap(t["Filter field"])} value={records.filterField} kind="text" placeholder="" on:change={forward} />
+			<NamedInput name="filterValue" label={unwrap(t["Filter value"])} value={records.filterValue} kind="text" placeholder="" on:change={forward} />
+			<NamedInput name="sortField" label={unwrap(t["Sort field"])} value={records.sortField} kind="text" placeholder="" on:change={forward} />
+			<NamedSelect name="sortDirection" label={unwrap(t["Sort order"])} value={records.sortDirection} options={"asc\ndesc"} labels={strings::Join(string[]{unwrap(t["Ascending"]), unwrap(t["Descending"])}, "\n")} placeholder={unwrap(t["Standard"])} on:change={forward} />
+			<NamedInput name="relationType" label={unwrap(t["Related record type"])} value={records.relationType} kind="text" placeholder="" on:change={forward} />
+			<NamedInput name="relationField" label={unwrap(t["Relation field"])} value={records.relationField} kind="text" placeholder="" on:change={forward} />
+			<NamedInput name="relationTitleField" label={unwrap(t["Title field of the relation"])} value={records.relationTitleField} kind="text" placeholder="" on:change={forward} />
+			<NamedToggle name="allowDelete" label={unwrap(t["Own entries can be deleted"])} checked={records.allowDelete} on:change={forward} />
+			<NamedToggle name="hasAction" label={unwrap(t["Button that sets a field"])} checked={isSome(records.detailAction)} on:change={forward} />
+			<if when={isSome(records.detailAction)}>
+				<stack direction="column" gap="8" variant="">
+					<NamedInput name="actionLabel" label={unwrap(t["Button label"])} value={unwrap(records.detailAction).label} kind="text" placeholder="" on:change={forward} />
+					<NamedInput name="actionField" label={unwrap(t["Field name"])} value={unwrap(records.detailAction).field} kind="text" placeholder="" on:change={forward} />
+					<NamedInput name="actionValue" label={unwrap(t["Value"])} value={unwrap(records.detailAction).value} kind="text" placeholder="" on:change={forward} />
+				</stack>
+			</if>
+		</stack>
+	}
+	fn forward(string name, string value) {
+		if name != "layout" || value != "" {
+			emit change(fuse("records/", name), value);
+		}
+	}
+	fn setLimit(string value) {
+		emit change("records/limit", value);
+	}
+}
+
+/** The names of the page values of one kind; an empty kind means all. **/
+fn valueNames(ComposeStateEntry[] values, string kind) string {
+	string[] found = string[]{};
+	for int i = range values {
+		if kind == "" || values[i].kind == kind {
+			found = append(found, values[i].key);
+		}
+	}
+	return lines(found);
+}
+
+/** 0, 1, 2 … for lists whose entries are addressed by position. **/
+fn countUp(int length) int[] {
+	int[] found = int[]{};
+	for int i = 0; i < length; i++ {
+		found = append(found, i);
+	}
+	return found;
+}
+
+fn nodePlaces(ComposeNode node) int[] {
+	if isSome(node.submissionForm) {
+		return countUp(len(unwrap(node.submissionForm).fields));
+	}
+	if isSome(node.interaction) {
+		return countUp(len(unwrap(node.interaction).items));
+	}
+	if isSome(node.entityForm) {
+		return countUp(len(unwrap(node.entityForm).fields));
+	}
+	return int[]{};
+}
+
+fn actionNames(ComposeActionStep[] steps) string[] {
+	string[] found = string[]{};
+	for int i = range steps {
+		if !contains(found, steps[i].action) {
+			found = append(found, steps[i].action);
+		}
+	}
+	return found;
+}
+
+/** The names of the template variants for a type of element. **/
+fn variantNames(ComposeTemplates templates, string kind) string {
+	string[] found = string[]{};
+	for int i = range templates.registry {
+		if templates.registry[i].kind == kind {
+			found = append(found, templates.registry[i].id);
+		}
+	}
+	return lines(found);
+}
+
+/** Edits one element. The draft may be incomplete while typing; only a complete element is passed on. **/
+component Inspector(map[string, string] t, ComposeDocument document, int selected, string tab, ComposeTemplates templates, ComposeMediaAsset[] media, PickOption[] apps) {
+	event changed(ComposeNode node, string field);
+	event act(string name);
+	state ComposeNode node = ComposeNode{depth: 0, type_: "", template: "", text: "", label: "", href: "", level: 0, action: "", stateKey: "", inputKind: "", placeholder: "", required: false, visibleWhen: "", src: "", alt: "", fit: "", aspect: "", caption: "", tone: "", width: "", gap: "", collapse: "", columns: 0, appId: "", display: "", guestAllowed: false, visitorRegistrationAllowed: none(bool), visitorEntry: "", fragment: "", overrides: map[string, string]{}, submissionForm: none(ComposeSubmissionForm), publicCollection: none(ComposePublicCollection), interaction: none(ComposeInteraction), entityForm: none(ComposeEntityForm), entityCollection: none(ComposeEntityCollection)};
+	state string problem = "";
+	state string appIds = "";
+	state string appNames = "";
+	state string variants = "";
+	state string stringValues = "";
+	state string allValues = "";
+	state string flags = "";
+	state string actions = "";
+	state BlockText[] texts = BlockText[]{};
+	state int[] places = int[]{};
+	state bool ready = false;
+	state bool column = false;
+	state bool bindable = false;
+	computed textual = node.type_ == "heading" || node.type_ == "text";
+	computed labeled = node.type_ == "button" || node.type_ == "link" || node.type_ == "form" || node.type_ == "input";
+
+	on mount {
+		if selected >= 0 && selected < len(document.nodes) {
+			node = document.nodes[selected];
+			appIds = pickIds(apps);
+			appNames = pickLabels(apps);
+			variants = variantNames(templates, node.type_);
+			stringValues = valueNames(document.state_, "string");
+			allValues = valueNames(document.state_, "");
+			flags = valueNames(document.state_, "boolean");
+			actions = lines(actionNames(document.steps));
+			places = nodePlaces(node);
+			column = isGridColumn(document.nodes, selected);
+			bindable = node.type_ != "submission-form" && node.type_ != "public-collection" && node.type_ != "interactive" && node.type_ != "fragment";
+			int block = fragmentIndex(templates.fragments, node.fragment);
+			if block >= 0 {
+				texts = blockTexts(t, templates.fragments[block].nodes, node.overrides);
+			}
+			ready = true;
+		}
+	}
+
+	viewnml {
+		<stack direction="column" gap="10" variant="">
+			<if when={ready && tab == "content"}>
+				<stack direction="column" gap="10" variant="">
+					<if when={textual}>
+						<NamedInput name="text" label={unwrap(t["Text"])} value={node.text} kind="textarea" placeholder="" on:change={put} />
+					</if>
+					<if when={node.type_ == "heading"}>
+						<NamedSelect name="level" label={unwrap(t["Level"])} value={convert::IntToString(node.level)} options={"1\n2\n3"} labels={"H1\nH2\nH3"} placeholder="" on:change={choose} />
+					</if>
+					<if when={labeled}>
+						<NamedInput name="label" label={unwrap(t["Label"])} value={node.label} kind="text" placeholder="" on:change={put} />
+					</if>
+					<if when={node.type_ == "link" || node.type_ == "button" && node.action == ""}>
+						<NamedInput name="href" label={unwrap(t["Link target"])} value={node.href} kind="text" placeholder="/" on:change={put} />
+					</if>
+					<if when={node.type_ == "input"}>
+						<stack direction="column" gap="10" variant="">
+							<NamedSelect name="inputKind" label={unwrap(t["Type"])} value={node.inputKind} options={"text\nemail\ntextarea"} labels={strings::Join(string[]{unwrap(t["Text"]), unwrap(t["Email"]), unwrap(t["Multi-line text"])}, "\n")} placeholder="" on:change={choose} />
+							<NamedInput name="placeholder" label={unwrap(t["Placeholder"])} value={node.placeholder} kind="text" placeholder="" on:change={put} />
+							<NamedToggle name="required" label={unwrap(t["Required"])} checked={node.required} on:change={put} />
+						</stack>
+					</if>
+					<if when={node.type_ == "form"}>
+						<text value={unwrap(t["A local form works only on the page. Nothing is sent or stored."])} tone="muted" />
+					</if>
+					<if when={node.type_ == "image"}>
+						<stack direction="column" gap="10" variant="">
+							<NamedInput name="src" label={unwrap(t["Image address (https)"])} value={node.src} kind="url" placeholder="https://" on:change={put} />
+							<NamedInput name="alt" label={unwrap(t["Image description"])} value={node.alt} kind="text" placeholder="" on:change={put} />
+							<NamedInput name="caption" label={unwrap(t["Caption"])} value={node.caption} kind="text" placeholder="" on:change={put} />
+							<NamedBtn name="image" label={unwrap(t["Choose from media library"])} icon="image" tone="default" disabled={len(media) == 0} on:press={forward} />
+						</stack>
+					</if>
+					<if when={node.type_ == "navigation"}>
+						<text value={unwrap(t["Shows the links that are set under Navigation & footer."])} tone="muted" />
+					</if>
+					<if when={node.type_ == "submission-form"}>
+						<SubmissionFields t={t} form={unwrap(node.submissionForm)} places={places} on:change={put} />
+					</if>
+					<if when={node.type_ == "public-collection"}>
+						<CollectionFields t={t} collection={unwrap(node.publicCollection)} on:change={put} />
+					</if>
+					<if when={node.type_ == "interactive"}>
+						<InteractionFields t={t} interaction={unwrap(node.interaction)} places={places} on:change={put} />
+					</if>
+					<if when={node.type_ == "app"}>
+						<stack direction="column" gap="10" variant="">
+							<NamedSelect name="appId" label={unwrap(t["App"])} value={node.appId} options={appIds} labels={appNames} placeholder={node.appId} on:change={choose} />
+							<NamedToggle name="guestAllowed" label={unwrap(t["Visitors can use the app without signing in"])} checked={node.guestAllowed} on:change={put} />
+							<NamedToggle name="registration" label={unwrap(t["Visitors can create an account"])} checked={!isSome(node.visitorRegistrationAllowed) || unwrap(node.visitorRegistrationAllowed)} on:change={put} />
+							<NamedSelect name="visitorEntry" label={unwrap(t["First screen"])} value={node.visitorEntry} options={"login\nregister"} labels={strings::Join(string[]{unwrap(t["Sign in"]), unwrap(t["Create account"])}, "\n")} placeholder={unwrap(t["Standard"])} on:change={put} />
+							<AppRecordFields t={t} node={node} places={places} on:change={put} />
+						</stack>
+					</if>
+					<if when={node.type_ == "fragment"}>
+						<stack direction="column" gap="10" variant="">
+							<text value={unwrap(t["Changes to the building block appear here automatically. Fill in a text to use a different one in this place."])} tone="muted" />
+							<if when={len(texts) == 0}>
+								<status label="" value={unwrap(t["The linked building block is no longer available."])} tone="warning" />
+							</if>
+							<for each={texts} as="b" key={b.path}>
+								<NamedInput name={b.path} label={b.label} value={b.value} kind="text" placeholder={b.original} on:change={put} />
+							</for>
+							<NamedBtn name="detach" label={unwrap(t["Convert to normal elements"])} icon="edit" tone="default" disabled={len(texts) == 0} on:press={forward} />
+						</stack>
+					</if>
+					<if when={node.type_ == "section" || node.type_ == "card" || node.type_ == "container" || node.type_ == "layout"}>
+						<text value={unwrap(t["New elements are placed into this one while it is selected."])} tone="muted" />
+					</if>
+					<if when={node.type_ == "divider"}>
+						<text value={unwrap(t["A divider has no content."])} tone="muted" />
+					</if>
+				</stack>
+			</if>
+			<if when={ready && tab == "design"}>
+				<stack direction="column" gap="10" variant="">
+					<if when={textual || node.type_ == "button" || node.type_ == "section"}>
+						<NamedSelect name="template" label={unwrap(t["Template"])} value={node.template} options={variants} labels={variants} placeholder={node.template} on:change={choose} />
+					</if>
+					<if when={node.type_ == "section" || node.type_ == "container"}>
+						<NamedSelect name="width" label={unwrap(t["Width"])} value={node.width} options={"narrow\nstandard\nwide"} labels={strings::Join(string[]{unwrap(t["Narrow"]), unwrap(t["Standard"]), unwrap(t["Wide"])}, "\n")} placeholder={unwrap(t["As the website"])} on:change={put} />
+					</if>
+					<if when={node.type_ == "container"}>
+						<NamedSelect name="tone" label={unwrap(t["Background"])} value={node.tone} options={"default\nmuted"} labels={strings::Join(string[]{unwrap(t["Standard"]), unwrap(t["Muted"])}, "\n")} placeholder={unwrap(t["Standard"])} on:change={put} />
+					</if>
+					<if when={node.type_ == "layout"}>
+						<NamedSelect name="gap" label={unwrap(t["Spacing"])} value={node.gap} options={"small\nnormal\nlarge"} labels={strings::Join(string[]{unwrap(t["Small"]), unwrap(t["Normal"]), unwrap(t["Large"])}, "\n")} placeholder={unwrap(t["Normal"])} on:change={put} />
+					</if>
+					<if when={node.template == "layout.grid"}>
+						<stack direction="column" gap="10" variant="">
+							<NamedSelect name="columns" label={unwrap(t["Columns"])} value={convert::IntToString(node.columns)} options={"2\n3"} labels={"2\n3"} placeholder="" on:change={resize} />
+							<NamedSelect name="collapse" label={unwrap(t["One below the other from"])} value={node.collapse} options={"tablet\nmobile"} labels={strings::Join(string[]{unwrap(t["Tablet"]), unwrap(t["Phone"])}, "\n")} placeholder={unwrap(t["As the website"])} on:change={put} />
+						</stack>
+					</if>
+					<if when={node.type_ == "image"}>
+						<stack direction="column" gap="10" variant="">
+							<NamedSelect name="aspect" label={unwrap(t["Format"])} value={node.aspect} options={"wide\nsquare\nportrait\nnatural"} labels={strings::Join(string[]{unwrap(t["Landscape"]), unwrap(t["Square"]), unwrap(t["Portrait"]), unwrap(t["Original"])}, "\n")} placeholder="" on:change={choose} />
+							<NamedSelect name="fit" label={unwrap(t["Crop"])} value={node.fit} options={"cover\ncontain"} labels={strings::Join(string[]{unwrap(t["Fill the area"]), unwrap(t["Show the whole image"])}, "\n")} placeholder="" on:change={choose} />
+						</stack>
+					</if>
+					<text value={unwrap(t["Colors, font and spacing come from the design of the website."])} tone="muted" />
+				</stack>
+			</if>
+			<if when={ready && tab == "logic"}>
+				<stack direction="column" gap="10" variant="">
+					<if when={node.type_ == "text"}>
+						<NamedSelect name="stateKey" label={unwrap(t["Show a page value"])} value={node.stateKey} options={allValues} labels={allValues} placeholder={unwrap(t["None"])} on:change={put} />
+					</if>
+					<if when={node.type_ == "input"}>
+						<NamedSelect name="stateKey" label={unwrap(t["Writes the page value"])} value={node.stateKey} options={stringValues} labels={stringValues} placeholder="" on:change={choose} />
+					</if>
+					<if when={node.type_ == "button"}>
+						<NamedSelect name="action" label={unwrap(t["Action on click"])} value={node.action} options={actions} labels={actions} placeholder={unwrap(t["Open the link target"])} on:change={put} />
+					</if>
+					<if when={node.type_ == "form"}>
+						<NamedSelect name="action" label={unwrap(t["Action on confirm"])} value={node.action} options={actions} labels={actions} placeholder="" on:change={choose} />
+					</if>
+					<if when={bindable}>
+						<NamedSelect name="visibleWhen" label={unwrap(t["Only visible when"])} value={node.visibleWhen} options={flags} labels={flags} placeholder={unwrap(t["Always visible"])} on:change={put} />
+					</if>
+				</stack>
+			</if>
+			<Notice text={problem} tone="warning" />
+			<if when={ready}>
+				<stack direction="row" gap="6" variant="">
+					<NamedIcon name="up" label={unwrap(t["Move up"])} icon="arrowUp" disabled={column} on:press={forward} />
+					<NamedIcon name="down" label={unwrap(t["Move down"])} icon="chevronDown" disabled={column} on:press={forward} />
+					<NamedIcon name="copy" label={unwrap(t["Duplicate"])} icon="add" disabled={column} on:press={forward} />
+					<NamedIcon name="block" label={unwrap(t["Save as building block"])} icon="components" disabled={node.type_ != "section" && node.type_ != "layout"} on:press={forward} />
+					<NamedIcon name="delete" label={unwrap(t["Delete element"])} icon="delete" disabled={column} on:press={forward} />
+				</stack>
+			</if>
+		</stack>
+	}
+
+	fn put(string name, string value) {
+		node = setNode(t, node, name, value);
+		places = nodePlaces(node);
+		if node.type_ == "fragment" {
+			texts = blockTexts(t, templates.fragments[fragmentIndex(templates.fragments, node.fragment)].nodes, node.overrides);
+		}
+		string found = nodeProblem(node);
+		problem = "";
+		if found != "" {
+			problem = say(t, found);
+			return;
+		}
+		emit changed(node, name);
+	}
+
+	/** A choice that cannot be empty. **/
+	fn choose(string name, string value) {
+		if value != "" {
+			put(name, value);
+		}
+	}
+
+	fn resize(string name, string value) {
+		if value != "" && value != convert::IntToString(node.columns) {
+			emit act(fuse("columns", value));
+		}
+	}
+
+	fn forward(string name) {
+		emit act(name);
+	}
+}
+
+/** Values and actions of the page: the owner takes over the values and steps, not the elements. What buttons change and what texts and conditions show. **/
+component LogicPanel(map[string, string] t, ComposeDocument source) {
+	event changed(ComposeDocument document, string field);
+	state ComposeDocument document = ComposeDocument{nodes: ComposeNode[]{}, state_: ComposeStateEntry[]{}, steps: ComposeActionStep[]{}};
+	state string newValue = "";
+	state string newKind = "boolean";
+	state string stepAction = "";
+	state string stepKind = "toggle";
+	state string stepValue = "";
+	state string stepContent = "";
+	state string problem = "";
+	computed kindNames = strings::Join(string[]{unwrap(t["Yes/no"]), unwrap(t["Text"]), unwrap(t["Number"])}, "\n");
+
+	viewnml {
+		<stack direction="column" gap="10" variant="">
+			<Area title={unwrap(t["Page values"])} description={unwrap(t["Values live only in the open page of a visitor."])}>
+				<stack slot="content" direction="column" gap="8" variant="">
+					<for each={document.state_} as="v" key={v.key}>
+						<ValueRow t={t} entry={v} on:change={setValue} on:remove={removeValue} />
+					</for>
+					<TextInput label={unwrap(t["Name"])} value={newValue} placeholder="menuOpen" kind="text" on:change={setNewValue} />
+					<SelectInput label={unwrap(t["Type"])} value={newKind} options={"boolean\nstring\nnumber"} optionLabels={kindNames} on:change={setNewKind} />
+					<Btn label={unwrap(t["Add value"])} icon="add" tone="default" busy={false} disabled={newValue == ""} on:click={addValue} />
+				</stack>
+			</Area>
+			<Area title={unwrap(t["Actions"])} description={unwrap(t["An action changes page values, step by step."])}>
+				<stack slot="content" direction="column" gap="8" variant="">
+					<for each={stepPlaces} as="i" key={i}>
+						<StepRow t={t} index={i} step={document.steps[i]} on:remove={removeStep} />
+					</for>
+					<TextInput label={unwrap(t["Action"])} value={stepAction} placeholder="openMenu" kind="text" on:change={setStepAction} />
+					<SelectInput label={unwrap(t["Page value"])} value={stepValue} options={valueList} optionLabels={valueList} on:change={setStepValue} />
+					<SelectInput label={unwrap(t["Step"])} value={stepKind} options={"set\ntoggle\nincrement\nreset"} optionLabels={strings::Join(string[]{unwrap(t["Set to"]), unwrap(t["Switch over"]), unwrap(t["Change by"]), unwrap(t["Reset"])}, "\n")} on:change={setStepKind} />
+					<if when={stepKind == "set" || stepKind == "increment"}>
+						<TextInput label={unwrap(t["Value"])} value={stepContent} placeholder="" kind="text" on:change={setStepContent} />
+					</if>
+					<Btn label={unwrap(t["Add step"])} icon="add" tone="default" busy={false} disabled={stepAction == "" || stepValue == ""} on:click={addStep} />
+				</stack>
+			</Area>
+			<Notice text={problem} tone="warning" />
+		</stack>
+	}
+	state string valueList = "";
+	state int[] stepPlaces = int[]{};
+	on mount {
+		document = source;
+		stepPlaces = countUp(len(document.steps));
+		valueList = valueNames(document.state_, "");
+	}
+
+	fn setNewValue(string value) {
+		newValue = value;
+	}
+	fn setNewKind(string value) {
+		if value != "" {
+			newKind = value;
+		}
+	}
+	fn setStepAction(string value) {
+		stepAction = value;
+	}
+	fn setStepKind(string value) {
+		if value != "" {
+			stepKind = value;
+		}
+	}
+	fn setStepValue(string value) {
+		stepValue = value;
+	}
+	fn setStepContent(string value) {
+		stepContent = value;
+	}
+
+	fn addValue() {
+		if !validName(newValue) || stateIndex(document.state_, newValue) >= 0 {
+			problem = say(t, "Names start with a small letter, hold only letters, digits, - and _, and occur once.");
+			return;
+		}
+		if len(document.state_) >= 32 {
+			problem = say(t, "A page holds at most 32 values.");
+			return;
+		}
+		string value = "";
+		if newKind == "boolean" {
+			value = "false";
+		}
+		if newKind == "number" {
+			value = "0";
+		}
+		ComposeDocument next = document;
+		next.state_ = append(next.state_, ComposeStateEntry{key: newValue, kind: newKind, value: value});
+		publish(next, "value.add");
+		newValue = "";
+	}
+
+	fn setValue(string key, string value) {
+		int at = stateIndex(document.state_, key);
+		if at < 0 {
+			return;
+		}
+		if !valueFits(document.state_[at].kind, value) {
+			problem = say(t, "The value does not match its type.");
+			return;
+		}
+		ComposeDocument next = document;
+		next.state_[at].value = value;
+		publish(next, fuse("value.", key));
+	}
+
+	fn removeValue(string key) {
+		document.nodes = source.nodes;
+		if valueUsed(document, key) {
+			problem = say(t, "This value is still used on the page.");
+			return;
+		}
+		ComposeStateEntry[] kept = ComposeStateEntry[]{};
+		for int i = range document.state_ {
+			if document.state_[i].key != key {
+				kept = append(kept, document.state_[i]);
+			}
+		}
+		ComposeDocument next = document;
+		next.state_ = kept;
+		publish(next, "value.remove");
+	}
+
+	fn addStep() {
+		int at = stateIndex(document.state_, stepValue);
+		if at < 0 || !validName(stepAction) {
+			problem = say(t, "Names start with a small letter, hold only letters, digits, - and _, and occur once.");
+			return;
+		}
+		int own = 0;
+		for int i = range document.steps {
+			if document.steps[i].action == stepAction {
+				own++;
+			}
+		}
+		if own >= 8 || own == 0 && len(actionNames(document.steps)) >= 16 {
+			problem = say(t, "A page holds at most 16 actions with 8 steps each.");
+			return;
+		}
+		string kind = document.state_[at].kind;
+		string value = "";
+		if stepKind == "set" {
+			value = stepContent;
+			if !valueFits(kind, value) {
+				problem = say(t, "The value does not match its type.");
+				return;
+			}
+		}
+		if stepKind == "toggle" && kind != "boolean" || stepKind == "increment" && kind != "number" {
+			problem = say(t, "This step does not match the type of the value.");
+			return;
+		}
+		if stepKind == "increment" {
+			value = stepContent;
+			if wholeNumber(value, -10, 10, 0) == 0 {
+				problem = say(t, "Enter a whole number from -10 to 10, except 0.");
+				return;
+			}
+		}
+		ComposeActionStep step = ComposeActionStep{action: stepAction, operation: stepKind, key: stepValue, value: value};
+		ComposeDocument next = document;
+		int end = len(document.steps);
+		for int i = range document.steps {
+			if document.steps[i].action == stepAction {
+				end = i + 1;
+			}
+		}
+		next.steps = append(append(slice(document.steps, 0, end), step), slice(document.steps, end, len(document.steps))...);
+		publish(next, "step.add");
+		stepContent = "";
+	}
+
+	fn removeStep(int index) {
+		document.nodes = source.nodes;
+		ComposeActionStep[] kept = append(slice(document.steps, 0, index), slice(document.steps, index + 1, len(document.steps))...);
+		string action = document.steps[index].action;
+		if !hasAction(kept, action) && actionUsed(document, action) {
+			problem = say(t, "This action is still used on the page.");
+			return;
+		}
+		ComposeDocument next = document;
+		next.steps = kept;
+		publish(next, "step.remove");
+	}
+
+	fn publish(ComposeDocument next, string field) {
+		problem = "";
+		document = next;
+		valueList = valueNames(next.state_, "");
+		stepPlaces = countUp(len(next.steps));
+		emit changed(next, field);
+	}
+}
+
+fn valueFits(string kind, string value) bool {
+	switch kind {
+		case "boolean":
+		return value == "true" || value == "false";
+		case "number":
+		return value == "0" || wholeNumber(value, 0, 1000000, -1) > 0;
+		default:
+		return value == "" || plainText(value, 240);
+	}
+}
+
+component ValueRow(map[string, string] t, ComposeStateEntry entry) {
+	event change(string key, string value);
+	event remove(string key);
+	viewnml {
+		<stack direction="column" gap="4" variant="">
+			<if when={entry.kind == "boolean"}>
+				<NamedToggle name={entry.key} label={entry.key} checked={entry.value == "true"} on:change={forward} />
+				<else>
+					<NamedInput name={entry.key} label={entry.key} value={entry.value} kind="text" placeholder="" on:change={forward} />
+				</else>
+			</if>
+			<NamedBtn name={entry.key} label={unwrap(t["Remove"])} icon="remove" tone="default" disabled={false} on:press={drop} />
+		</stack>
+	}
+	fn forward(string name, string value) {
+		emit change(name, value);
+	}
+	fn drop(string name) {
+		emit remove(name);
+	}
+}
+
+component StepRow(map[string, string] t, int index, ComposeActionStep step) {
+	event remove(int index);
+	viewnml {
+		<record primary={step.action} icon="command">
+			<property label={step.key} value={strings::Join(string[]{unwrap(t[strings::Join(string[]{"step.", step.operation}, "")]), step.value}, " ")} tone="default" />
+			<Btn slot="actions" label={unwrap(t["Remove"])} icon="" tone="default" busy={false} disabled={false} on:click={drop} />
+		</record>
+	}
+	fn drop() {
+		emit remove(index);
+	}
+}

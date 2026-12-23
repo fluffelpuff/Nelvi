@@ -1,0 +1,471 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+@use json "std/json"
+
+/** Compose: websites of the active organization. The first window chooses a website, each website opens in a window of its own. **/
+component Main() {
+	state map[string, string] t = map[string, string]{};
+	state string siteId = "";
+	state bool ready = false;
+
+	timer after 1 {
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		t = await nelviLabels(composeTexts());
+		siteId = await nelvi::LaunchParameter("siteId");
+		if siteId == "" {
+			title = say(t, "Websites");
+			description = say(t, "Choose a website to edit it in its own window.");
+			icon = "globe";
+			await nelvi::SetChrome("standard", "", false);
+		} else {
+			layout = "desktop";
+			chrome = "seamless";
+			await nelvi::SetChrome("seamless", "244px", true);
+		}
+		ready = true;
+	}
+
+	/** The Shell changed its language: every view reads the new texts through t. **/
+	async fn onLocale() {
+		t = await nelviLabels(composeTexts());
+		if siteId == "" {
+			title = say(t, "Websites");
+			description = say(t, "Choose a website to edit it in its own window.");
+		}
+	}
+
+	viewnml {
+		<page layout={layout} chrome={chrome} title={title} description={description} icon={icon}>
+			<if when={ready && siteId == ""}>
+				<SiteChooser t={t} />
+			</if>
+			<if when={ready && siteId != ""}>
+				<SiteWindow t={t} siteId={siteId} />
+			</if>
+		</page>
+	}
+	state string layout = "";
+	state string chrome = "";
+	state string title = "";
+	state string description = "";
+	state string icon = "";
+}
+
+component SiteChooser(map[string, string] t) {
+	state ComposeSite[] sites = ComposeSite[]{};
+	state map[string, string] details = map[string, string]{};
+	state bool loading = true;
+	state string problem = "";
+	state bool open_ = false;
+	state bool busy = false;
+	state string dialogProblem = "";
+	state string name = "";
+	state string slug = "";
+
+	timer after 1 {
+		await load();
+	}
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<stack direction="row" gap="8" variant="">
+				<Btn label={unwrap(t["New website"])} icon="add" tone="primary" busy={false} disabled={false} on:click={start} />
+				<Btn label={unwrap(t["Refresh"])} icon="refresh" tone="default" busy={loading} disabled={false} on:click={load} />
+			</stack>
+			<Notice text={problem} tone="danger" />
+			<if when={len(sites) == 0 && !loading}>
+				<empty title={unwrap(t["No websites yet"])} description={unwrap(t["Create the first website of this organization."])} icon="globe" />
+			</if>
+			<if when={len(sites) > 0}>
+				<tileGrid variant="" compact={false}>
+					<for each={sites} as="s" key={s.id}>
+						<NamedTile name={s.id} primary={s.name} secondary={s.slug} description={unwrap(details[s.id])} icon="globe" imageUrl="" selected={false} variant="" on:press={open} />
+					</for>
+				</tileGrid>
+			</if>
+			<FormDialog open={open_} title={unwrap(t["New website"])} submitLabel={unwrap(t["Create"])} cancelLabel={unwrap(t["Cancel"])} busy={busy} problem={dialogProblem} on:submit={create} on:cancel={close}>
+				<stack slot="content" direction="column" gap="10" variant="">
+					<TextInput label={unwrap(t["Name"])} value={name} placeholder="" kind="text" on:change={setName} />
+					<TextInput label={unwrap(t["Identifier"])} value={slug} placeholder="my-website" kind="text" on:change={setSlug} />
+				</stack>
+			</FormDialog>
+		</stack>
+	}
+
+	async fn load() {
+		loading = true;
+		problem = "";
+		ComposeSiteList list, error refused = await nelvi::TryListComposeSites();
+		if refused != nil {
+			problem = failure(t, refused);
+			loading = false;
+			return;
+		}
+		ComposeSite[] found = ComposeSite[]{};
+		map[string, string] texts = map[string, string]{};
+		for int i = range list.items {
+			if list.items[i].status == "archived" {
+				continue;
+			}
+			found = append(found, list.items[i]);
+			ComposePageList pages, error unread = await nelvi::TryListComposePages(list.items[i].id);
+			string text = "";
+			if unread == nil {
+				text = phrase(t, "{0} pages", convert::IntToString(len(pages.items)));
+				if len(pages.items) == 1 {
+					text = say(t, "1 page");
+				}
+			}
+			string day = await nelvi::FormatDateTime(list.items[i].updatedAt);
+			texts[list.items[i].id] = strings::Join(string[]{text, day}, " · ");
+		}
+		details = texts;
+		sites = found;
+		loading = false;
+	}
+
+	async fn open(string id) {
+		string parameters, error bad = json::Encode(map[string, string]{"siteId": id});
+		string window = await nelvi::OpenWindow("editor", parameters);
+		bool closed = await nelvi::CloseWindow();
+	}
+
+	fn start() {
+		name = "";
+		slug = "";
+		dialogProblem = "";
+		open_ = true;
+	}
+
+	fn close() {
+		open_ = false;
+	}
+
+	/** The identifier follows the name until someone writes one. **/
+	fn setName(string value) {
+		if slug == siteSlug(name) {
+			slug = siteSlug(value);
+		}
+		name = value;
+	}
+
+	fn setSlug(string value) {
+		slug = value;
+	}
+
+	async fn create() {
+		if busy {
+			return;
+		}
+		if !plainText(name, 120) {
+			dialogProblem = say(t, "Enter a name.");
+			return;
+		}
+		if !matches("^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$", slug) {
+			dialogProblem = say(t, "The identifier holds small letters, digits and -, and ends with a letter or digit.");
+			return;
+		}
+		busy = true;
+		dialogProblem = "";
+		ComposeSite site, error refused = await nelvi::TryCreateComposeSite(CreateComposeSiteRequest{name: name, slug: slug});
+		busy = false;
+		if refused != nil {
+			dialogProblem = failure(t, refused);
+			return;
+		}
+		open_ = false;
+		await open(site.id);
+	}
+}
+
+fn siteSlug(string name) string {
+	if strings::Trim(name) == "" {
+		return "";
+	}
+	ComposePage home = ComposePage{id: "", siteId: "", path: "/", title: "", seo: ComposeSeo{title: "", description: "", noIndex: false}, status: "", document: emptyDocument(), revision: 0, createdAt: "", updatedAt: ""};
+	string path = quickPath(name, ComposePage[]{home});
+	return cut(path, 1, strings::Len(path));
+}
+
+/** The window of one website: sidebar, history and the chosen area. **/
+component SiteWindow(map[string, string] t, string siteId) {
+	state ComposeSite[] sites = ComposeSite[]{};
+	state ComposePage[] pages = ComposePage[]{};
+	state PickOption[] apps = PickOption[]{};
+	state ComposeTemplates templates = ComposeTemplates{buttonPrimary: none(ComposeButtonTemplate), registry: ComposeTemplateEntry[]{}, fragments: ComposeFragment[]{}};
+	state ComposeLook look = ComposeLook{fragments: "[]", theme: "", primary: ""};
+	state string section = "pages";
+	state string[] history = string[]{"pages"};
+	state int place = 0;
+	state bool dirty = false;
+	state bool failed = false;
+	state string problem = "";
+	state string title = "";
+	computed area = strings::Split(section, "\n")[0];
+
+	timer after 1 {
+		await load();
+	}
+
+	viewnml {
+		<splitView variant="desktop" sidebarWidth="244px">
+			<pane role="sidebar" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="fixed-footer">
+				<section title={siteName} description="" icon="" variant="sidebar">
+					<stack direction="column" gap="1" variant="">
+						<AreaLink name="pages" label={unwrap(t["Pages"])} icon="fileDocument" current={area} on:go={go} />
+						<AreaLink name="design" label={unwrap(t["Design"])} icon="theme" current={area} on:go={go} />
+						<AreaLink name="components" label={unwrap(t["Components"])} icon="components" current={area} on:go={go} />
+						<AreaLink name="media" label={unwrap(t["Media"])} icon="image" current={area} on:go={go} />
+						<AreaLink name="submissions" label={unwrap(t["Form submissions"])} icon="inbox" current={area} on:go={go} />
+						<AreaLink name="chrome" label={unwrap(t["Navigation & footer"])} icon="menu" current={area} on:go={go} />
+					</stack>
+				</section>
+				<section title="" description="" icon="" variant="sidebar">
+					<stack direction="column" gap="1" variant="">
+						<AreaLink name="manage" label={unwrap(t["Administration"])} icon="settings" current={area} on:go={go} />
+						<SideItem label={unwrap(t["Choose website"])} icon="grid" active={false} on:click={chooser} />
+					</stack>
+				</section>
+			</pane>
+			<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+				<toolbar align="between" variant="desktop">
+					<stack direction="row" gap="10" variant="">
+						<stack direction="row" gap="1" variant="navigation">
+							<IconBtn label={unwrap(t["Back"])} icon="chevronLeft" disabled={place == 0} on:click={back} />
+							<IconBtn label={unwrap(t["Forward"])} icon="chevronRight" disabled={place >= len(history) - 1} on:click={forward} />
+						</stack>
+						<text value={title} tone="default" />
+					</stack>
+					<stack direction="row" gap="8" variant="">
+						<if when={dirty}>
+							<status label="" value={unwrap(t["Unsaved changes"])} tone="warning" />
+						</if>
+					</stack>
+				</toolbar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<Notice text={problem} tone="danger" />
+					<if when={failed}>
+						<empty title={unwrap(t["This website is not available"])} description={unwrap(t["It was archived or you may not open it."])} icon="warning" />
+					</if>
+					<if when={len(sites) == 1 && section == "pages"}>
+						<PagesPage t={t} site={sites[0]} pages={pages} apps={apps} on:open={openPage} on:created={pageCreated} />
+					</if>
+					<if when={len(sites) == 1 && area == "page"}>
+						<for each={editing} as="id" key={id}>
+							<PageEditor t={t} site={sites[0]} templates={templates} apps={apps} pageId={id} look={look} on:saved={pageSaved} on:siteChanged={siteChanged} on:dirtyChanged={setDirty} on:archived={pageArchived} />
+						</for>
+					</if>
+					<if when={len(sites) == 1 && section == "design"}>
+						<DesignPage t={t} site={sites[0]} templates={templates} on:siteChanged={siteChanged} on:dirtyChanged={setDirty} />
+					</if>
+					<if when={len(sites) == 1 && section == "components"}>
+						<ComponentsPage t={t} site={sites[0]} on:siteChanged={siteChanged} on:librariesChanged={resolve} />
+					</if>
+					<if when={len(sites) == 1 && section == "media"}>
+						<MediaPage t={t} site={sites[0]} on:siteChanged={siteChanged} />
+					</if>
+					<if when={len(sites) == 1 && section == "submissions"}>
+						<SubmissionsPage t={t} site={sites[0]} />
+					</if>
+					<if when={len(sites) == 1 && section == "chrome"}>
+						<ChromePage t={t} site={sites[0]} pages={pages} on:siteChanged={siteChanged} on:dirtyChanged={setDirty} />
+					</if>
+					<if when={len(sites) == 1 && section == "manage"}>
+						<ManagePage t={t} site={sites[0]} pages={pages} on:siteChanged={siteChanged} on:archived={siteArchived} />
+					</if>
+				</stack>
+				<section title="" description="" icon="" variant="statusbar">
+					<text value={strings::Join(string[]{siteName, "  ›  ", title}, "")} tone="muted" />
+					<text value="Compose" tone="muted" />
+				</section>
+			</pane>
+		</splitView>
+	}
+	state string siteName = "";
+	state string[] editing = string[]{};
+
+	async fn load() {
+		ComposeSite site, error refused = await nelvi::TryGetComposeSite(siteId);
+		if refused != nil || site.status == "archived" {
+			failed = true;
+			return;
+		}
+		ComposePageList list, error unread = await nelvi::TryListComposePages(siteId);
+		if unread != nil {
+			problem = failure(t, unread);
+		} else {
+			pages = list.items;
+		}
+		AppCatalogResult catalog, error hidden = await nelvi::TryAppCatalog();
+		PickOption[] found = PickOption[]{};
+		if hidden == nil {
+			for int i = range catalog.apps {
+				found = append(found, PickOption{id: catalog.apps[i].app.definition.id, label: catalog.apps[i].app.definition.name, checked: false});
+			}
+		}
+		apps = found;
+		title = titleOf(section);
+		await siteChanged(site);
+	}
+
+	async fn siteChanged(ComposeSite site) {
+		sites = ComposeSite[]{site};
+		siteName = site.name;
+		await nelvi::SetWindowTitle(strings::Join(string[]{"Compose – ", site.name}, ""));
+		await resolve();
+	}
+
+	/** The templates of organization, project and website together. **/
+	async fn resolve() {
+		ComposeTemplates found, error refused = await nelvi::TryResolveComposeTemplates(siteId);
+		if refused != nil {
+			problem = failure(t, refused);
+			return;
+		}
+		templates = found;
+		look = composeLook(sites[0].theme, found);
+	}
+
+	/** The Shell asks before the window closes while changes are unsaved. **/
+	async fn setDirty(bool value) {
+		dirty = value;
+		await nelvi::SetUnsaved(value);
+	}
+
+	fn titleOf(string target) string {
+		string[] parts = strings::Split(target, "\n");
+		switch parts[0] {
+			case "design":
+			return say(t, "Design");
+			case "components":
+			return say(t, "Components");
+			case "media":
+			return say(t, "Media");
+			case "submissions":
+			return say(t, "Form submissions");
+			case "chrome":
+			return say(t, "Navigation & footer");
+			case "manage":
+			return say(t, "Administration");
+			case "page":
+			for int i = range pages {
+				if pages[i].id == parts[1] {
+					return pages[i].title;
+				}
+			}
+			return say(t, "Page");
+			default:
+			return say(t, "Pages");
+		}
+	}
+
+	async fn show(string target) {
+		string[] parts = strings::Split(target, "\n");
+		editing = string[]{};
+		if parts[0] == "page" {
+			editing = string[]{parts[1]};
+		}
+		section = target;
+		title = titleOf(target);
+	}
+
+	/** Refuses to leave an area with unsaved changes. **/
+	async fn mayLeave() bool {
+		if dirty {
+			await nelvi::Notify(say(t, "Save or discard your changes first."), "error");
+			return false;
+		}
+		return true;
+	}
+
+	async fn go(string target) {
+		if section == target {
+			return;
+		}
+		bool free = await mayLeave();
+		if !free {
+			return;
+		}
+		history = append(slice(history, 0, place + 1), target);
+		place = len(history) - 1;
+		await show(target);
+	}
+
+	async fn back() {
+		bool free = await mayLeave();
+		if free && place > 0 {
+			place--;
+			await show(history[place]);
+		}
+	}
+
+	async fn forward() {
+		bool free = await mayLeave();
+		if free && place < len(history) - 1 {
+			place++;
+			await show(history[place]);
+		}
+	}
+
+	async fn openPage(string id) {
+		await go(strings::Join(string[]{"page", id}, "\n"));
+	}
+
+	async fn pageCreated(ComposePage page) {
+		pages = append(pages, page);
+		await openPage(page.id);
+	}
+
+	fn pageSaved(ComposePage page) {
+		ComposePage[] next = pages;
+		for int i = range next {
+			if next[i].id == page.id {
+				next[i] = page;
+			}
+		}
+		pages = next;
+		title = titleOf(section);
+		if area == "page" {
+			title = page.title;
+		}
+	}
+
+	/** The page leaves the list and the history. **/
+	async fn pageArchived(string id) {
+		ComposePage[] kept = ComposePage[]{};
+		for int i = range pages {
+			if pages[i].id != id {
+				kept = append(kept, pages[i]);
+			}
+		}
+		pages = kept;
+		await setDirty(false);
+		history = string[]{"pages"};
+		place = 0;
+		await show("pages");
+	}
+
+	async fn siteArchived() {
+		await setDirty(false);
+		await chooser();
+	}
+
+	async fn chooser() {
+		bool free = await mayLeave();
+		if free {
+			string window = await nelvi::OpenWindow("main", "{}");
+			bool closed = await nelvi::CloseWindow();
+		}
+	}
+}
+
+component AreaLink(string name, string label, string icon, string current) {
+	event go(string name);
+	viewnml {
+		<button label={label} icon={icon} tone="default" presentation="sidebar" active={current == name || name == "pages" && current == "page"} disabled={false} busy={false} on:click={press} />
+	}
+	fn press() {
+		emit go(name);
+	}
+}

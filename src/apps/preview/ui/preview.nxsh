@@ -1,0 +1,316 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Preview: shows the one image, PDF or Markdown file the user opened. **/
+component Main() {
+	state bool ready = false;
+	state string fileId = "";
+	state string mime = "";
+	state string updatedAt = "";
+	state string name = "";
+	state string meta = "";
+	state int revision = 0;
+	state int zoom = 100;
+	state int rotation = 0;
+	state bool canZoom = false;
+	state bool canRotate = false;
+	state bool confirmDelete = false;
+	state string deleteQuestion = "";
+	state string appTitle = "";
+	state string defaultName = "";
+	state string openLabel = "";
+	state string openTitle = "";
+	state string zoomOutLabel = "";
+	state string zoomInLabel = "";
+	state string fitLabel = "";
+	state string rotateLeftLabel = "";
+	state string rotateRightLabel = "";
+	state string deleteLabel = "";
+	state string cancelLabel = "";
+	state string emptyTitle = "";
+	state string emptyText = "";
+
+	timer after 1 {
+		HostSubscription commandSub = subscribeHost(nelvi::CommandInvoked, onCommand);
+		HostSubscription createdSub = subscribeHost(nelvi::FileCreated, onFileChanged);
+		HostSubscription updatedSub = subscribeHost(nelvi::FileUpdated, onFileChanged);
+		HostSubscription deletedSub = subscribeHost(nelvi::FileDeleted, onFileChanged);
+		HostSubscription gapSub = subscribeHost(nelvi::ReplayGap, onFileChanged);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		await nelvi::SetChrome("frame", "", false);
+		await labels();
+		await nelvi::SetCommand("preview.delete", deleteLabel, "", "delete", "", "", true);
+		await nelvi::SetCommandState("preview.delete", true, false, false, false);
+		name = appTitle;
+		ready = true;
+		FileView launched = await nelvi::LaunchFile();
+		if launched.id != "" && previewable(launched) {
+			await show(launched);
+			return;
+		}
+		/** The Shell already asked for a file; an unsupported one must not leave an empty window. **/
+		bool closed = await nelvi::CloseWindow();
+	}
+
+	async fn onCommand(string id) {
+		if id == "preview.delete" {
+			await askDelete();
+		}
+	}
+
+	/** Events carry no payload, so the open file is read again. Other files never replace it. **/
+	async fn onFileChanged() {
+		string id = fileId;
+		if id == "" {
+			return;
+		}
+		FileView fresh, error problem = await nelvi::TryStatFile(id);
+		if id != fileId {
+			return;
+		}
+		if problem != nil || !previewable(fresh) {
+			await clear();
+			return;
+		}
+		if fresh.updatedAt != updatedAt || fresh.name != name {
+			await apply(fresh);
+		}
+	}
+
+	/** The Shell changed its language: texts, the command label and, without a file, the title. **/
+	async fn onLocale() {
+		await labels();
+		await nelvi::SetCommand("preview.delete", deleteLabel, "", "delete", "", "", true);
+		await nelvi::SetCommandState("preview.delete", true, fileId != "", false, false);
+		if fileId == "" {
+			name = appTitle;
+			await nelvi::SetWindowTitle(appTitle);
+		}
+	}
+
+	async fn translate(string key) string {
+		return await nelvi::Translate(key, "");
+	}
+
+	async fn labels() {
+		appTitle = await translate("preview.title");
+		defaultName = await translate("preview.defaultName");
+		openLabel = await translate("preview.open");
+		openTitle = await translate("preview.openFile");
+		zoomOutLabel = await translate("preview.zoomOut");
+		zoomInLabel = await translate("preview.zoomIn");
+		fitLabel = await translate("preview.fit");
+		rotateLeftLabel = await translate("preview.rotateLeft");
+		rotateRightLabel = await translate("preview.rotateRight");
+		deleteLabel = await translate("preview.delete");
+		cancelLabel = await translate("preview.cancel");
+		emptyTitle = await translate("preview.emptyTitle");
+		emptyText = await translate("preview.emptyText");
+	}
+
+	fn extension(string fileName) string {
+		string[] parts = strings::Split(strings::ToLower(fileName), ".");
+		if len(parts) < 2 {
+			return "";
+		}
+		return parts[len(parts) - 1];
+	}
+
+	fn isImage(FileView item) bool {
+		string ext = extension(item.name);
+		return strings::StartsWith(strings::ToLower(item.mime), "image/") || ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp" || ext == "gif" || ext == "svg" || ext == "bmp" || ext == "avif";
+	}
+
+	fn isPdf(FileView item) bool {
+		return strings::ToLower(item.mime) == "application/pdf" || extension(item.name) == "pdf";
+	}
+
+	fn isMarkdown(FileView item) bool {
+		string ext = extension(item.name);
+		return strings::ToLower(item.mime) == "text/markdown" || ext == "md" || ext == "markdown";
+	}
+
+	fn previewable(FileView item) bool {
+		return isImage(item) || isPdf(item) || isMarkdown(item);
+	}
+
+	fn typeLabel(FileView item) string {
+		if isPdf(item) {
+			return "PDF";
+		}
+		if isMarkdown(item) {
+			return "MARKDOWN";
+		}
+		string kind = strings::ToLower(item.mime);
+		if kind != "" {
+			return strings::ToUpper(strings::ReplaceAll(kind, "image/", ""));
+		}
+		string ext = extension(item.name);
+		if ext == "" {
+			return strings::ToUpper(defaultName);
+		}
+		return strings::ToUpper(ext);
+	}
+
+	/** "1.5 MB" with the decimal separator of the language; empty for an unknown size. **/
+	fn sizeLabel(int total, string separator) string {
+		if total <= 0 {
+			return "";
+		}
+		string[] units = string[]{"B", "KB", "MB", "GB"};
+		int unit = 0;
+		int divisor = 1;
+		for int step = range units {
+			if step < 3 && total / divisor >= 1024 {
+				divisor = divisor * 1024;
+				unit = step + 1;
+			}
+		}
+		int tenths = (total * 10 + divisor / 2) / divisor;
+		string number = convert::IntToString((total + divisor / 2) / divisor);
+		if unit > 0 && tenths < 100 && tenths % 10 != 0 {
+			number = strings::Join(string[]{convert::IntToString(tenths / 10), convert::IntToString(tenths % 10)}, separator);
+		}
+		return strings::Join(string[]{number, units[unit]}, " ");
+	}
+
+	/** Shows a changed version of the open file and keeps zoom and rotation. **/
+	async fn apply(FileView item) {
+		string separator = ".";
+		string language = await nelvi::Locale();
+		if strings::StartsWith(language, "de") {
+			separator = ",";
+		}
+		fileId = item.id;
+		mime = item.mime;
+		updatedAt = item.updatedAt;
+		name = item.name;
+		if name == "" {
+			name = defaultName;
+		}
+		revision = revision + 1;
+		string size = sizeLabel(item.size, separator);
+		meta = typeLabel(item);
+		if size != "" {
+			meta = strings::Join(string[]{meta, size}, " · ");
+		}
+		canRotate = isImage(item);
+		canZoom = isImage(item) || isPdf(item);
+		await nelvi::SetCommandState("preview.delete", true, true, false, false);
+		await nelvi::SetWindowTitle(name);
+	}
+
+	async fn show(FileView item) {
+		zoom = 100;
+		rotation = 0;
+		await apply(item);
+	}
+
+	async fn clear() {
+		fileId = "";
+		mime = "";
+		updatedAt = "";
+		name = appTitle;
+		meta = "";
+		zoom = 100;
+		rotation = 0;
+		canZoom = false;
+		canRotate = false;
+		confirmDelete = false;
+		await nelvi::SetCommandState("preview.delete", true, false, false, false);
+		await nelvi::SetWindowTitle(appTitle);
+	}
+
+	async fn openPicker() {
+		FileView picked = await nelvi::PickFile("image/*,application/pdf,text/markdown,.md,.markdown,.svg,.bmp,.avif", openTitle);
+		if picked.id != "" && previewable(picked) {
+			await show(picked);
+		}
+	}
+
+	fn setZoom(int value) {
+		zoom = value;
+		if zoom < 10 {
+			zoom = 10;
+		}
+		if zoom > 800 {
+			zoom = 800;
+		}
+	}
+
+	fn zoomOut() {
+		setZoom((zoom * 4 + 2) / 5);
+	}
+
+	fn zoomIn() {
+		setZoom((zoom * 5 + 2) / 4);
+	}
+
+	fn zoomReset() {
+		zoom = 100;
+	}
+
+	fn rotateLeft() {
+		rotation = rotation - 90;
+	}
+
+	fn rotateRight() {
+		rotation = rotation + 90;
+	}
+
+	async fn askDelete() {
+		if fileId == "" {
+			return;
+		}
+		deleteQuestion = await nelvi::Translate("preview.deleteQuestion", strings::Join(string[]{"{\"name\":", strings::ReplaceAll(strings::ReplaceAll(name, "\\", "\\\\"), "\"", "\\\""), "}"}, "\""));
+		confirmDelete = true;
+	}
+
+	fn cancelDelete() {
+		confirmDelete = false;
+	}
+
+	async fn deleteCurrent() {
+		confirmDelete = false;
+		string id = fileId;
+		if id == "" {
+			return;
+		}
+		DeleteFileResult result, error problem = await nelvi::TryDeleteFile(DeleteFileRequest{id: id, scope: "", sourceID: "", path: ""});
+		if problem != nil {
+			await nelvi::Notify(errorMessage(problem), "danger");
+			return;
+		}
+		if fileId == id {
+			await clear();
+		}
+	}
+
+	viewnml {
+		<page layout="viewer" chrome="" title="" description="" icon="">
+			<if when={ready}>
+				<toolbar align="between" variant="desktop">
+					<stack direction="row" gap="10" variant="">
+						<text value={name} tone="default" />
+						<button label={openLabel} icon="folderOpen" tone="default" presentation="icon" active={false} disabled={false} busy={false} on:click={openPicker} />
+					</stack>
+					<stack direction="row" gap="6" variant="">
+						<button label={zoomOutLabel} icon="remove" tone="default" presentation="icon" active={false} disabled={!canZoom} busy={false} on:click={zoomOut} />
+						<text value={strings::Join(string[]{convert::IntToString(zoom), "%"}, " ")} tone="muted" />
+						<button label={zoomInLabel} icon="add" tone="default" presentation="icon" active={false} disabled={!canZoom} busy={false} on:click={zoomIn} />
+						<button label={fitLabel} icon="expand" tone="default" presentation="icon" active={false} disabled={!canZoom} busy={false} on:click={zoomReset} />
+						<button label={rotateLeftLabel} icon="rotateLeft" tone="default" presentation="icon" active={false} disabled={!canRotate} busy={false} on:click={rotateLeft} />
+						<button label={rotateRightLabel} icon="rotateRight" tone="default" presentation="icon" active={false} disabled={!canRotate} busy={false} on:click={rotateRight} />
+						<button label={deleteLabel} icon="delete" tone="default" presentation="icon" active={false} disabled={fileId == ""} busy={false} on:click={askDelete} />
+					</stack>
+				</toolbar>
+				<filePreview file={fileId} revision={revision} name={name} mime={mime} zoom={zoom} rotation={rotation} emptyTitle={emptyTitle} emptyDescription={emptyText} />
+				<section title="" description="" icon="" variant="statusbar">
+					<text value={meta} tone="muted" />
+				</section>
+				<ConfirmDialog open={confirmDelete} title={deleteLabel} message={deleteQuestion} confirmLabel={deleteLabel} cancelLabel={cancelLabel} confirmTone="danger" on:confirm={deleteCurrent} on:cancel={cancelDelete} />
+			</if>
+		</page>
+	}
+}

@@ -1,0 +1,308 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Building blocks shared by the Nelvi applications: forms, dialogs, pickers and translated labels. **/
+struct PickOption {
+	string id;
+	string label;
+	bool checked;
+}
+
+/** The translations of the given keys, for `unwrap(t["key"])` in views. **/
+async fn nelviLabels(string[] keys) map[string, string] {
+	map[string, string] next = map[string, string]{};
+	for int i = range keys {
+		next[keys[i]] = await nelvi::Translate(keys[i], "");
+	}
+	return next;
+}
+
+component Btn(string label, string icon, string tone, bool busy, bool disabled) {
+	event click();
+	viewnml {
+		<button label={label} icon={icon} tone={tone} presentation="normal" active={false} disabled={disabled} busy={busy} on:click={press} />
+	}
+	fn press() {
+		emit click();
+	}
+}
+
+component SideItem(string label, string icon, bool active) {
+	event click();
+	viewnml {
+		<button label={label} icon={icon} tone="default" presentation="sidebar" active={active} disabled={false} busy={false} on:click={press} />
+	}
+	fn press() {
+		emit click();
+	}
+}
+
+component RowLink(string label, string icon) {
+	event click();
+	viewnml {
+		<button label={label} icon={icon} tone="default" presentation="row" active={false} disabled={false} busy={false} on:click={press} />
+	}
+	fn press() {
+		emit click();
+	}
+}
+
+component IconBtn(string label, string icon, bool disabled) {
+	event click();
+	viewnml {
+		<button label={label} icon={icon} tone="default" presentation="icon" active={false} disabled={disabled} busy={false} on:click={press} />
+	}
+	fn press() {
+		emit click();
+	}
+}
+
+component Card(string title, string description, string icon) {
+	slot content;
+	viewnml {
+		<section title={title} description={description} icon={icon} variant="group">
+			<slot name="content" />
+		</section>
+	}
+}
+
+component Banner(string title, string description, string icon) {
+	viewnml {
+		<section title={title} description={description} icon={icon} variant="hero" />
+	}
+}
+
+component TextInput(string label, string value, string placeholder, string kind) {
+	event change(string value);
+	viewnml {
+		<field label={label} value={value} kind={kind} placeholder={placeholder} required={false} disabled={false} layout="" rows={0} min="" max="" step="" options="" optionLabels="" help="" on:change={forward} />
+	}
+	fn forward(string next) {
+		emit change(next);
+	}
+}
+
+component SelectInput(string label, string value, string options, string optionLabels) {
+	event change(string value);
+	viewnml {
+		<field label={label} value={value} kind="select" placeholder="" required={false} disabled={false} layout="" rows={0} min="" max="" step="" options={options} optionLabels={optionLabels} help="" on:change={forward} />
+	}
+	fn forward(string next) {
+		emit change(next);
+	}
+}
+
+component Toggle(string label, bool checked) {
+	event change(bool checked);
+	viewnml {
+		<checkbox label={label} checked={checked} required={false} disabled={false} on:change={forward} />
+	}
+	fn forward(bool next) {
+		emit change(next);
+	}
+}
+
+component Notice(string text, string tone) {
+	viewnml {
+		<stack direction="column" gap="0" variant="">
+			<if when={text != ""}>
+				<status label="" value={text} tone={tone} />
+			</if>
+		</stack>
+	}
+}
+
+component PickRow(string id, string label, bool checked) {
+	event toggle(string id, bool checked);
+	viewnml {
+		<checkbox label={label} checked={checked} required={false} disabled={false} on:change={flip} />
+	}
+	fn flip(bool next) {
+		emit toggle(id, next);
+	}
+}
+
+/** Several values out of a list; the program keeps `checked` in its options. **/
+component MultiSelect(string label, PickOption[] options, string emptyText) {
+	event toggle(string id, bool checked);
+	viewnml {
+		<stack direction="column" gap="4" variant="">
+			<text value={label} tone="muted" />
+			<if when={len(options) == 0}>
+				<text value={emptyText} tone="muted" />
+			</if>
+			<for each={options} as="o" key={o.id}>
+				<PickRow id={o.id} label={o.label} checked={o.checked} on:toggle={forward} />
+			</for>
+		</stack>
+	}
+	fn forward(string id, bool next) {
+		emit toggle(id, next);
+	}
+}
+
+/** A dialog with a form: Cancel and a submit button. **/
+component FormDialog(bool open, string title, string submitLabel, string cancelLabel, bool busy, string problem) {
+	event submit();
+	event cancel();
+	slot content;
+	viewnml {
+		<dialog open={open} title={title} size="small" closeLabel={cancelLabel} on:close={abort}>
+			<stack direction="column" gap="10" variant="">
+				<slot name="content" />
+				<Notice text={problem} tone="danger" />
+			</stack>
+			<Btn slot="actions" label={cancelLabel} icon="" tone="default" busy={false} disabled={busy} on:click={abort} />
+			<Btn slot="actions" label={submitLabel} icon="" tone="primary" busy={busy} disabled={false} on:click={send} />
+		</dialog>
+	}
+	fn abort() {
+		emit cancel();
+	}
+	fn send() {
+		emit submit();
+	}
+}
+
+/** A question with a confirming and a cancelling button. **/
+component ConfirmDialog(bool open, string title, string message, string confirmLabel, string cancelLabel, string confirmTone) {
+	event confirm();
+	event cancel();
+	viewnml {
+		<dialog open={open} title={title} size="small" closeLabel={cancelLabel} on:close={abort}>
+			<text value={message} tone="default" />
+			<Btn slot="actions" label={cancelLabel} icon="" tone="default" busy={false} disabled={false} on:click={abort} />
+			<Btn slot="actions" label={confirmLabel} icon="" tone={confirmTone} busy={false} disabled={false} on:click={accept} />
+		</dialog>
+	}
+	fn abort() {
+		emit cancel();
+	}
+	fn accept() {
+		emit confirm();
+	}
+}
+
+/** `1536` as `1.5 KiB`. **/
+fn nelviBytes(int bytes) string {
+	if bytes < 1024 {
+		return strings::Join(string[]{convert::IntToString(bytes), " B"}, "");
+	}
+	string[] units = string[]{"KiB", "MiB", "GiB", "TiB"};
+	int scaled = bytes * 10 / 1024;
+	int unit = 0;
+	if scaled >= 10240 {
+		scaled = scaled / 1024;
+		unit = 1;
+	}
+	if scaled >= 10240 && unit == 1 {
+		scaled = scaled / 1024;
+		unit = 2;
+	}
+	if scaled >= 10240 && unit == 2 {
+		scaled = scaled / 1024;
+		unit = 3;
+	}
+	return strings::Join(string[]{convert::IntToString(scaled / 10), ".", convert::IntToString(scaled % 10), " ", units[unit]}, "");
+}
+
+/** The ids of the checked options. **/
+fn pickedIds(PickOption[] options) string[] {
+	string[] ids = string[]{};
+	for int i = range options {
+		if options[i].checked {
+			ids = append(ids, options[i].id);
+		}
+	}
+	return ids;
+}
+
+/** The options with one of them checked or unchecked. **/
+fn pickToggle(PickOption[] options, string id, bool checked) PickOption[] {
+	PickOption[] next = PickOption[]{};
+	for int i = range options {
+		bool value = options[i].checked;
+		if options[i].id == id {
+			value = checked;
+		}
+		next = append(next, PickOption{id: options[i].id, label: options[i].label, checked: value});
+	}
+	return next;
+}
+
+/** The options with all boxes cleared. **/
+fn pickClear(PickOption[] options) PickOption[] {
+	PickOption[] next = PickOption[]{};
+	for int i = range options {
+		next = append(next, PickOption{id: options[i].id, label: options[i].label, checked: false});
+	}
+	return next;
+}
+
+/** The ids of the options one per line, for a select. **/
+fn pickIds(PickOption[] options) string {
+	string[] ids = string[]{};
+	for int i = range options {
+		ids = append(ids, options[i].id);
+	}
+	return strings::Join(ids, "\n");
+}
+
+/** The labels of the options one per line, for a select. **/
+fn pickLabels(PickOption[] options) string {
+	string[] labels = string[]{};
+	for int i = range options {
+		labels = append(labels, options[i].label);
+	}
+	return strings::Join(labels, "\n");
+}
+
+/** The characters of a text, one string each. **/
+fn nelviCharacters(string value) string[] {
+	string[] found = string[]{};
+	string[] parts = strings::Split(value, "");
+	for int i = range parts {
+		if parts[i] != "" {
+			found = append(found, parts[i]);
+		}
+	}
+	return found;
+}
+
+/** -1, 0 or 1 by the position of the characters in the alphabet; unknown characters come first. **/
+fn nelviCompareIn(string left, string right, string alphabet) int {
+	string[] a = nelviCharacters(left);
+	string[] b = nelviCharacters(right);
+	for int i = range a {
+		if i >= len(b) {
+			return 1;
+		}
+		int x = strings::Index(alphabet, a[i]);
+		int y = strings::Index(alphabet, b[i]);
+		if x < y {
+			return -1;
+		}
+		if x > y {
+			return 1;
+		}
+	}
+	if len(b) > len(a) {
+		return -1;
+	}
+	return 0;
+}
+
+/** Orders names without regard to case. Nexa compares numbers, not texts. **/
+fn nelviBefore(string left, string right) bool {
+	string alphabet = " !#$%&'()*+,-./0123456789:;<=>?@[]^_`{|}~abcdefghijklmnopqrstuvwxyz";
+	return nelviCompareIn(nelviPlain(left), nelviPlain(right), alphabet) < 0;
+}
+
+fn nelviPlain(string value) string {
+	string lower = strings::ToLower(value);
+	lower = strings::ReplaceAll(lower, "ä", "a");
+	lower = strings::ReplaceAll(lower, "ö", "o");
+	lower = strings::ReplaceAll(lower, "ü", "u");
+	return strings::ReplaceAll(lower, "ß", "ss");
+}

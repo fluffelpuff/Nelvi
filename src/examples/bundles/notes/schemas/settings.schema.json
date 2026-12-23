@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nelvi:schema:example.notes.settings",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "defaultStatus": {
+      "type": "string",
+      "enum": ["open", "done"]
+    },
+    "showCompleted": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

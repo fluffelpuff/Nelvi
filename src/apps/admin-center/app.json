@@ -1,0 +1,61 @@
+{
+  "schema": "nelvi.app-source/v1",
+  "id": "nelvi.admin-center",
+  "name": "Admin Center",
+  "version": "26.12.0.26122316",
+  "publisher": "Nelvi",
+  "description": "Central administration for organization settings and platform policies.",
+  "icon": "shield",
+  "entry": "ui/admin-center.nxsh",
+  "launchPermission": "nelvi.organizations.read",
+  "permissions": [
+    "nelvi.background.read",
+    "nelvi.bundles.manage",
+    "nelvi.bundles.read",
+    "nelvi.files.use",
+    "nelvi.groups.manage",
+    "nelvi.organizations.domains.delegate",
+    "nelvi.organizations.domains.manage",
+    "nelvi.organizations.manage",
+    "nelvi.organizations.read",
+    "nelvi.platform.manage",
+    "nelvi.registry.read",
+    "nelvi.secrets.manage",
+    "nelvi.secrets.read",
+    "nelvi.serviceAccounts.manage",
+    "nelvi.sessions.manage",
+    "nelvi.settings.read",
+    "nelvi.settings.write",
+    "nelvi.system.read",
+    "nelvi.tokens.manage",
+    "nelvi.users.manage",
+    "nelvi.repositories.read",
+    "nelvi.repositories.manage",
+    "nelvi.jobs.read",
+    "nelvi.jobs.manage",
+    "nelvi.runtime.use",
+    "nelvi.runtime.manage",
+    "nelvi.network.read",
+    "nelvi.addons.read",
+    "nelvi.audit.read"
+  ],
+  "singleInstance": true,
+  "windows": [
+    {
+      "id": "main",
+      "title": "Admin Center",
+      "initial": true,
+      "singleton": true,
+      "width": 1040,
+      "height": 720,
+      "minWidth": 680,
+      "minHeight": 460
+    }
+  ],
+  "delivery": "prebuilt",
+  "defaultLocale": "en-US",
+  "locales": {
+    "de-DE": "locales/de-DE.json",
+    "en-US": "locales/en-US.json"
+  }
+}

@@ -1,0 +1,506 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Repository sources and the publisher keys they trust. The App Store only reads their catalog. **/
+
+struct RepositoryRow {
+	string id;
+	string name;
+	string provider;
+	string url;
+	string refreshed;
+	string badge;
+	string trust;
+	string icon;
+	string failure;
+	string search;
+	bool builtin;
+	bool local;
+	bool strict;
+	bool removable;
+	bool revocable;
+	bool refreshable;
+}
+
+async fn repositoryTexts() map[string, string] {
+	return await adminLabels(string[]{"Organisation", "Repositories", "Keine Repositories", "Füge eine Repository-Quelle hinzu, um Apps und Erweiterungen zu beziehen.", "Repository hinzufügen …", "Repository hinzufügen", "Name", "Index-URL", "Mein Repository", "Die Quelle muss eine HTTPS-URL zu einer index.json im Schema nelvi.repository/v1 bereitstellen.", "Quelle hinzufügen", "Abbrechen", "Synchronisieren", "Entfernen", "Provider", "Index", "Aktualisiert", "Status", "Repository konnte nicht aktualisiert werden:", "Publisher-Vertrauen", "Sicherheitsmodus", "Kompatibilitätsmodus: Pakete ohne vertrauenswürdige Publisher-Signatur können installiert werden. Für einen geschützten App Store sichere Schlüssel hinterlegen und den strikten Modus aktivieren.", "Strikten Modus aktivieren", "Kompatibilitätsmodus", "Schlüssel hinzufügen", "Noch keine Publisher-Schlüssel freigegeben", "Repository aktualisieren", "Publisher-Schlüssel hinzufügen", "Publisher (genau wie im signierten Paket)", "Schlüssel-ID (NAR keyId)", "Öffentlicher Ed25519-Schlüssel (hex oder Base64)", "Fingerabdruck des Schlüssels vor der Freigabe über einen unabhängigen, vertrauenswürdigen Kanal überprüfen. Niemals einen privaten Signaturschlüssel eintragen.", "Schlüssel freigeben", "Publisher-Schlüssel", "Publisher", "Schlüssel-ID", "Schließen", "Vertrauen entziehen", "Publisher-Vertrauen entziehen", "Vertrauen in diesen Publisher-Schlüssel wirklich entziehen? Damit können betroffene App-Pakete nicht mehr als vertrauenswürdig gelten.", "Kompatibilitätsmodus aktivieren", "Signaturzwang wirklich deaktivieren? Nicht vertrauenswürdige Pakete können dann installiert werden."}, string[]{"apps.repo.integrated", "apps.repo.system", "apps.repo.noUrl", "apps.repo.never", "apps.repo.standard", "apps.repo.httpsIndex", "apps.repo.repository", "apps.status.active", "apps.status.error", "apps.notify.repoAdded", "apps.notify.repoUpdated", "apps.notify.repoRemoved", "apps.notify.repoRefreshFailed", "admincenter.repo.trustIntegrated", "admincenter.repo.trustStrict", "admincenter.repo.trustLegacy", "native.publisher.localScope", "native.publisher.localScopeDescription"});
+}
+
+async fn repositoryRow(map[string, string] t, Source source, bool local) RepositoryRow {
+	string name = source.name;
+	string provider = source.provider;
+	string url = source.url;
+	if provider == "http-index" {
+		provider = unwrap(t["apps.repo.httpsIndex"]);
+	}
+	if provider == "" {
+		provider = unwrap(t["apps.repo.repository"]);
+	}
+	if url == "" {
+		url = unwrap(t["apps.repo.noUrl"]);
+	}
+	if source.builtin {
+		provider = unwrap(t["apps.repo.integrated"]);
+		url = unwrap(t["apps.repo.system"]);
+	}
+	if local {
+		name = unwrap(t["native.publisher.localScope"]);
+		provider = unwrap(t["native.publisher.localScope"]);
+		url = unwrap(t["native.publisher.localScopeDescription"]);
+	}
+	string refreshed = unwrap(t["apps.repo.never"]);
+	if source.lastRefresh != "" {
+		refreshed = await nelvi::FormatDateTime(source.lastRefresh);
+	}
+	string badge = unwrap(t["apps.status.active"]);
+	if source.error_ != "" {
+		badge = unwrap(t["apps.status.error"]);
+	}
+	if source.builtin {
+		badge = unwrap(t["apps.repo.standard"]);
+	}
+	string trust = unwrap(t["admincenter.repo.trustLegacy"]);
+	if source.trustMode == "require-trusted" {
+		trust = unwrap(t["admincenter.repo.trustStrict"]);
+	}
+	if source.builtin {
+		trust = unwrap(t["admincenter.repo.trustIntegrated"]);
+	}
+	string icon = "globe";
+	if local {
+		icon = "key";
+	}
+	return RepositoryRow{id: source.id, name: name, provider: provider, url: url, refreshed: refreshed, badge: badge, trust: trust, icon: icon, failure: source.error_, search: strings::ToLower(strings::Join(string[]{name, provider, url, badge}, " ")), builtin: source.builtin, local: local, strict: source.trustMode == "require-trusted", removable: !source.builtin && !local, revocable: !source.builtin, refreshable: !local};
+}
+
+component RepositoriesPage(AdminNav nav, string search) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state RepositoryRow[] rows = RepositoryRow[]{};
+	state bool adding = false;
+	state bool busy = false;
+	state string name = "";
+	state string url = "";
+	state string problem = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Repositories"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<Btn label={unwrap(t["Repository hinzufügen …"])} icon="add" tone="primary" busy={false} disabled={false} on:click={openAdd} />
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<list variant="grouped">
+							<for each={rows} as="r" key={r.id}>
+								<if when={strings::Contains(r.search, search)}>
+									<AdminRow id={r.id} primary={r.name} secondary={r.url} status={r.badge} icon={r.icon} on:choose={open} />
+								</if>
+							</for>
+						</list>
+						<if when={len(rows) == 0}>
+							<empty title={unwrap(t["Keine Repositories"])} description={unwrap(t["Füge eine Repository-Quelle hinzu, um Apps und Erweiterungen zu beziehen."])} icon="globe" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Repositories"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<FormDialog open={adding} title={unwrap(t["Repository hinzufügen"])} submitLabel={unwrap(t["Quelle hinzufügen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={add} on:cancel={closeAdd}>
+					<TextInput label={unwrap(t["Name"])} value={name} placeholder={unwrap(t["Mein Repository"])} kind="text" on:change={setName} />
+					<TextInput label={unwrap(t["Index-URL"])} value={url} placeholder="https://raw.githubusercontent.com/.../index.json" kind="text" on:change={setUrl} />
+					<text value={unwrap(t["Die Quelle muss eine HTTPS-URL zu einer index.json im Schema nelvi.repository/v1 bereitstellen."])} tone="muted" />
+				</FormDialog>
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn open(string id) {
+		emit go(adminTarget("repository-detail", id));
+	}
+
+	fn openAdd() {
+		name = "";
+		url = "";
+		problem = "";
+		adding = true;
+	}
+
+	fn closeAdd() {
+		adding = false;
+	}
+
+	fn setName(string value) {
+		name = value;
+	}
+
+	fn setUrl(string value) {
+		url = value;
+	}
+
+	async fn load() {
+		ListRepositoriesResult found, error failure = await nelvi::TryListRepositories();
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		RepositoryRow[] next = RepositoryRow[]{};
+		Source[] sources = found.repositories;
+		for int i = range sources {
+			next = append(next, await repositoryRow(t, sources[i], false));
+		}
+		if found.localPublisherTrust.id != "" {
+			next = append(next, await repositoryRow(t, found.localPublisherTrust, true));
+		}
+		rows = next;
+	}
+
+	async fn add() {
+		string wantedName = strings::Trim(name);
+		string wantedUrl = strings::Trim(url);
+		if wantedName == "" || wantedUrl == "" {
+			return;
+		}
+		busy = true;
+		problem = "";
+		AddRepositoryResult added, error failure = await nelvi::TryAddRepository(AddRepositoryRequest{name: wantedName, url: wantedUrl});
+		if failure != nil {
+			busy = false;
+			problem = errorMessage(failure);
+			return;
+		}
+		bool refreshFailed = false;
+		if added.repository.id != "" {
+			RefreshRepositoryResult refreshed, error refreshFailure = await nelvi::TryRefreshRepository(added.repository.id);
+			refreshFailed = refreshFailure != nil;
+		}
+		await load();
+		busy = false;
+		adding = false;
+		await nelvi::Notify(unwrap(t["apps.notify.repoAdded"]), "success");
+		if refreshFailed {
+			await nelvi::Notify(unwrap(t["apps.notify.repoRefreshFailed"]), "warning");
+		}
+	}
+
+	async fn onChange() {
+		await load();
+	}
+
+	timer after 1 {
+		HostSubscription sub = subscribeHost(nelvi::RepositoriesUpdated, onChange);
+		t = await repositoryTexts();
+		await load();
+		ready = true;
+	}
+}
+
+component KeyRow(string keyId, string publisher, string fingerprint) {
+	event choose(string keyId, string publisher);
+	viewnml {
+		<listRow primary={publisher} secondary={fingerprint} status={keyId} icon="key" variant="grouped" clickable={true} on:click={press} />
+	}
+	fn press() {
+		emit choose(keyId, publisher);
+	}
+}
+
+component RepositoryDetailPage(AdminNav nav, string item) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool found = false;
+	state bool busy = false;
+	state RepositoryRow repository = RepositoryRow{id: "", name: "", provider: "", url: "", refreshed: "", badge: "", trust: "", icon: "", failure: "", search: "", builtin: false, local: false, strict: false, removable: false, revocable: false, refreshable: false};
+	state PublisherKey[] keys = PublisherKey[]{};
+	state bool legacy = false;
+	state bool strict = false;
+	state bool adding = false;
+	state bool confirmLegacy = false;
+	state bool keyOpen = false;
+	state bool confirmUntrust = false;
+	state string keyPublisher = "";
+	state string keyId = "";
+	state string keyFingerprint = "";
+	state string publisher = "";
+	state string newKeyId = "";
+	state string publicKey = "";
+	state string problem = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Repositories"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<if when={repository.refreshable}>
+							<Btn label={unwrap(t["Synchronisieren"])} icon="refresh" tone="default" busy={busy} disabled={false} on:click={refresh} />
+						</if>
+						<if when={repository.removable}>
+							<Btn label={unwrap(t["Entfernen"])} icon="delete" tone="danger" busy={false} disabled={busy} on:click={removeRepository} />
+						</if>
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<if when={found}>
+							<heading value={repository.name} level={1} />
+							<propertyList variant="rows">
+								<property label={unwrap(t["Provider"])} value={repository.provider} tone="default" />
+								<property label={unwrap(t["Index"])} value={repository.url} tone="default" />
+								<property label={unwrap(t["Aktualisiert"])} value={repository.refreshed} tone="default" />
+								<property label={unwrap(t["Status"])} value={repository.badge} tone="default" />
+							</propertyList>
+							<if when={repository.failure != ""}>
+								<status label={unwrap(t["Repository konnte nicht aktualisiert werden:"])} value={repository.failure} tone="warning" />
+							</if>
+							<section title={unwrap(t["Publisher-Vertrauen"])} description="" icon="" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<propertyList variant="rows">
+										<property label={unwrap(t["Sicherheitsmodus"])} value={repository.trust} tone="default" />
+									</propertyList>
+									<if when={legacy}>
+										<status label="" value={unwrap(t["Kompatibilitätsmodus: Pakete ohne vertrauenswürdige Publisher-Signatur können installiert werden. Für einen geschützten App Store sichere Schlüssel hinterlegen und den strikten Modus aktivieren."])} tone="warning" />
+									</if>
+									<toolbar align="end" variant="">
+										<if when={legacy}>
+											<Btn label={unwrap(t["Strikten Modus aktivieren"])} icon="check" tone="default" busy={false} disabled={busy} on:click={makeStrict} />
+										</if>
+										<if when={strict}>
+											<Btn label={unwrap(t["Kompatibilitätsmodus"])} icon="info" tone="default" busy={false} disabled={busy} on:click={askLegacy} />
+										</if>
+										<if when={repository.removable}>
+											<Btn label={unwrap(t["Schlüssel hinzufügen"])} icon="add" tone="default" busy={false} disabled={busy} on:click={openAdd} />
+										</if>
+									</toolbar>
+									<list variant="grouped">
+										<for each={keys} as="k" key={k.keyId}>
+											<KeyRow keyId={k.keyId} publisher={k.publisher} fingerprint={k.fingerprint} on:choose={openKey} />
+										</for>
+									</list>
+									<if when={len(keys) == 0}>
+										<empty title={unwrap(t["Noch keine Publisher-Schlüssel freigegeben"])} description="" icon="key" />
+									</if>
+								</stack>
+							</section>
+							<toolbar align="end" variant="">
+								<if when={repository.refreshable}>
+									<Btn label={unwrap(t["Repository aktualisieren"])} icon="refresh" tone="default" busy={busy} disabled={false} on:click={refresh} />
+								</if>
+								<if when={repository.removable}>
+									<Btn label={unwrap(t["Entfernen"])} icon="delete" tone="danger" busy={false} disabled={busy} on:click={removeRepository} />
+								</if>
+							</toolbar>
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Repositories"])} workspaceLabel={unwrap(t["Organisation"])} />
+				<FormDialog open={adding} title={unwrap(t["Publisher-Schlüssel hinzufügen"])} submitLabel={unwrap(t["Schlüssel freigeben"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={trustKey} on:cancel={closeAdd}>
+					<TextInput label={unwrap(t["Publisher (genau wie im signierten Paket)"])} value={publisher} placeholder="" kind="text" on:change={setPublisher} />
+					<TextInput label={unwrap(t["Schlüssel-ID (NAR keyId)"])} value={newKeyId} placeholder="" kind="text" on:change={setKeyId} />
+					<TextInput label={unwrap(t["Öffentlicher Ed25519-Schlüssel (hex oder Base64)"])} value={publicKey} placeholder="" kind="text" on:change={setPublicKey} />
+					<status label="" value={unwrap(t["Fingerabdruck des Schlüssels vor der Freigabe über einen unabhängigen, vertrauenswürdigen Kanal überprüfen. Niemals einen privaten Signaturschlüssel eintragen."])} tone="warning" />
+				</FormDialog>
+				<ConfirmDialog open={confirmLegacy} title={unwrap(t["Kompatibilitätsmodus aktivieren"])} message={unwrap(t["Signaturzwang wirklich deaktivieren? Nicht vertrauenswürdige Pakete können dann installiert werden."])} confirmLabel={unwrap(t["Kompatibilitätsmodus aktivieren"])} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={makeLegacy} on:cancel={cancelLegacy} />
+				<if when={keyOpen}>
+					<dialog open={true} title={unwrap(t["Publisher-Schlüssel"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeKey}>
+						<propertyList variant="rows">
+							<property label={unwrap(t["Publisher"])} value={keyPublisher} tone="default" />
+							<property label={unwrap(t["Schlüssel-ID"])} value={keyId} tone="default" />
+							<property label="SHA-256 Fingerprint" value={keyFingerprint} tone="default" />
+						</propertyList>
+						<stack slot="actions" direction="row" gap="8" variant="">
+							<Btn label={unwrap(t["Schließen"])} icon="" tone="default" busy={false} disabled={false} on:click={closeKey} />
+							<if when={repository.revocable}>
+								<Btn label={unwrap(t["Vertrauen entziehen"])} icon="" tone="danger" busy={false} disabled={busy} on:click={askUntrust} />
+							</if>
+						</stack>
+					</dialog>
+				</if>
+				<ConfirmDialog open={confirmUntrust} title={unwrap(t["Publisher-Vertrauen entziehen"])} message={unwrap(t["Vertrauen in diesen Publisher-Schlüssel wirklich entziehen? Damit können betroffene App-Pakete nicht mehr als vertrauenswürdig gelten."])} confirmLabel={unwrap(t["Vertrauen entziehen"])} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={untrust} on:cancel={cancelUntrust} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn openAdd() {
+		publisher = "";
+		newKeyId = "";
+		publicKey = "";
+		problem = "";
+		adding = true;
+	}
+
+	fn closeAdd() {
+		adding = false;
+	}
+
+	fn setPublisher(string value) {
+		publisher = value;
+	}
+
+	fn setKeyId(string value) {
+		newKeyId = value;
+	}
+
+	fn setPublicKey(string value) {
+		publicKey = value;
+	}
+
+	fn askLegacy() {
+		confirmLegacy = true;
+	}
+
+	fn cancelLegacy() {
+		confirmLegacy = false;
+	}
+
+	fn openKey(string id, string owner) {
+		for int i = range keys {
+			if keys[i].keyId == id && keys[i].publisher == owner {
+				keyPublisher = keys[i].publisher;
+				keyId = keys[i].keyId;
+				keyFingerprint = keys[i].fingerprint;
+				keyOpen = true;
+			}
+		}
+	}
+
+	fn closeKey() {
+		keyOpen = false;
+	}
+
+	fn askUntrust() {
+		keyOpen = false;
+		confirmUntrust = true;
+	}
+
+	fn cancelUntrust() {
+		confirmUntrust = false;
+	}
+
+	async fn load() {
+		ListRepositoriesResult result, error failure = await nelvi::TryListRepositories();
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		bool seen = false;
+		Source[] sources = result.repositories;
+		for int i = range sources {
+			if sources[i].id == item {
+				seen = true;
+				repository = await repositoryRow(t, sources[i], false);
+				keys = sources[i].trustedKeys;
+			}
+		}
+		if result.localPublisherTrust.id == item {
+			seen = true;
+			repository = await repositoryRow(t, result.localPublisherTrust, true);
+			keys = result.localPublisherTrust.trustedKeys;
+		}
+		found = seen;
+		legacy = seen && !repository.local && !repository.builtin && !repository.strict;
+		strict = seen && !repository.local && !repository.builtin && repository.strict;
+	}
+
+	async fn finish(string failure) {
+		await load();
+		busy = false;
+		if failure != "" {
+			await nelvi::Notify(failure, "error");
+			return;
+		}
+		await nelvi::Notify(unwrap(t["apps.notify.repoUpdated"]), "success");
+	}
+
+	async fn refresh() {
+		busy = true;
+		RefreshRepositoryResult done, error failure = await nelvi::TryRefreshRepository(item);
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn removeRepository() {
+		busy = true;
+		RemoveRepositoryResult done, error failure = await nelvi::TryRemoveRepository(item);
+		busy = false;
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+			return;
+		}
+		await nelvi::Notify(unwrap(t["apps.notify.repoRemoved"]), "success");
+		emit go("repositories");
+	}
+
+	async fn trustKey() {
+		string owner = strings::Trim(publisher);
+		string id = strings::Trim(newKeyId);
+		string key = strings::Trim(publicKey);
+		if owner == "" || id == "" || key == "" {
+			return;
+		}
+		busy = true;
+		problem = "";
+		TrustRepositoryKeyResult done, error failure = await nelvi::TryTrustRepositoryKey(TrustRepositoryKeyRequest{id: item, publisher: owner, keyId: id, publicKey: key});
+		if failure != nil {
+			busy = false;
+			problem = errorMessage(failure);
+			return;
+		}
+		adding = false;
+		await finish("");
+	}
+
+	async fn untrust() {
+		confirmUntrust = false;
+		busy = true;
+		UntrustRepositoryKeyResult done, error failure = await nelvi::TryUntrustRepositoryKey(UntrustRepositoryKeyRequest{id: item, publisher: keyPublisher, keyId: keyId});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn policy(string mode) {
+		busy = true;
+		RepositoryTrustPolicyResult done, error failure = await nelvi::TryRepositoryTrustPolicy(RepositoryTrustPolicyRequest{id: item, mode: mode});
+		busy = false;
+		if failure != nil {
+			await nelvi::Notify(errorMessage(failure), "error");
+		}
+		await load();
+	}
+
+	async fn makeStrict() {
+		await policy("require-trusted");
+	}
+
+	async fn makeLegacy() {
+		confirmLegacy = false;
+		await policy("legacy");
+	}
+
+	async fn onChange() {
+		await load();
+	}
+
+	timer after 1 {
+		HostSubscription sub = subscribeHost(nelvi::RepositoriesUpdated, onChange);
+		t = await repositoryTexts();
+		await load();
+		ready = true;
+	}
+}

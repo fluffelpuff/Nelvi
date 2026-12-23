@@ -1,0 +1,51 @@
+.nx-toolbar.variant-desktop .nx-stack.variant-navigation{gap:0!important;flex:0 0 auto;min-width:auto;padding:2px;border:1px solid color-mix(in srgb,var(--nelvi-border-strong) 28%,transparent);border-radius:10px;background:color-mix(in srgb,var(--nelvi-window-frame-current,var(--nelvi-window-frame)) 76%,transparent);box-shadow:none}
+.nx-toolbar.variant-desktop .nx-stack.variant-navigation > .nx-button.presentation-icon,.nx-toolbar.variant-desktop .nx-stack.variant-navigation > nexa-slot > nexa-node > * > .nx-button.presentation-icon{border:0;background:transparent;box-shadow:none}
+.nx-toolbar.variant-desktop .nx-stack.variant-navigation > .nx-button.presentation-icon + .nx-button.presentation-icon,.nx-toolbar.variant-desktop .nx-stack.variant-navigation > nexa-slot > nexa-node:has(> * > .nx-button.presentation-icon) + nexa-node > * > .nx-button.presentation-icon{border-inline-start:1px solid color-mix(in srgb,var(--nelvi-border-strong) 24%,transparent)}
+.nx-stack.variant-segmented.is-row{display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  align-self: center;
+  flex-wrap: nowrap;
+  gap: 0 !important;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px;
+  border: 1px solid var(--nelvi-border-subtle);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--nelvi-window-frame-current,var(--nelvi-window-frame)) 82%, var(--nelvi-surface));
+  box-shadow: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;}
+.nx-stack.variant-segmented.is-row > .nx-button.presentation-segment,.nx-stack.variant-segmented.is-row > nexa-slot > nexa-node > * > .nx-button.presentation-segment{display: inline-flex;
+  width: auto;
+  min-width: max-content;
+  height: 31px;
+  min-height: 31px;
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--nelvi-text-secondary);
+  font-size: .75rem;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+  transition: background-color .12s ease, color .12s ease;}
+.nx-stack.variant-segmented.is-row > .nx-button.presentation-segment + .nx-button.presentation-segment:not(.is-active),.nx-stack.variant-segmented.is-row > nexa-slot > nexa-node:has(> * > .nx-button.presentation-segment) + nexa-node > * > .nx-button.presentation-segment:not(.is-active){border-inline-start: 1px solid color-mix(in srgb,var(--nelvi-border-subtle) 65%,transparent);}
+.nx-stack.variant-segmented.is-row > .nx-button.presentation-segment:hover:not(:disabled),.nx-stack.variant-segmented.is-row > nexa-slot > nexa-node > * > .nx-button.presentation-segment:hover:not(:disabled){background: color-mix(in srgb,var(--nelvi-text) 7%,transparent);
+  color: var(--nelvi-text);
+  transform: none;}
+.nx-stack.variant-segmented.is-row > .nx-button.presentation-segment.is-active,.nx-stack.variant-segmented.is-row > nexa-slot > nexa-node > * > .nx-button.presentation-segment.is-active{background: var(--nelvi-surface-raised);
+  color: var(--nelvi-text);
+  font-weight: 680;
+  box-shadow: 0 1px 3px color-mix(in srgb,#000 12%,transparent);}
+.nx-stack.variant-segmented.is-row > .nx-button.presentation-segment:focus-visible,.nx-stack.variant-segmented.is-row > nexa-slot > nexa-node > * > .nx-button.presentation-segment:focus-visible{outline: 2px solid var(--nelvi-accent);
+  outline-offset: -2px;}
+@media (prefers-reduced-motion: reduce){
+.nx-stack.variant-segmented.is-row > .nx-button.presentation-segment,.nx-stack.variant-segmented.is-row > nexa-slot > nexa-node > * > .nx-button.presentation-segment{transition: none;}
+}

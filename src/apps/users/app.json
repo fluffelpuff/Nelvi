@@ -1,0 +1,35 @@
+{
+  "schema": "nelvi.app-source/v1",
+  "id": "nelvi.users",
+  "name": "User & Group Management",
+  "version": "26.12.0.26122316",
+  "publisher": "Nelvi",
+  "description": "Manage users and groups in the active organization only.",
+  "icon": "users",
+  "entry": "ui/users.nxsh",
+  "launchPermission": "nelvi.organizations.manage",
+  "permissions": [
+    "nelvi.organizations.read",
+    "nelvi.organizations.manage",
+    "nelvi.registry.read"
+  ],
+  "singleInstance": true,
+  "windows": [
+    {
+      "id": "main",
+      "title": "User & Group Management",
+      "initial": true,
+      "singleton": true,
+      "width": 1120,
+      "height": 760,
+      "minWidth": 720,
+      "minHeight": 500
+    }
+  ],
+  "delivery": "prebuilt",
+  "defaultLocale": "en-US",
+  "locales": {
+    "de-DE": "locales/de-DE.json",
+    "en-US": "locales/en-US.json"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "preview.defaultName": "File",
+  "preview.title": "Preview",
+  "app.name": "Preview",
+  "app.description": "View images, PDF documents and Markdown files.",
+  "app.keywords": "preview|image|images|pdf|markdown|document|viewer",
+  "window.main.title": "Preview",
+  "preview.openFile": "Open file",
+  "preview.open": "Open",
+  "preview.zoomOut": "Zoom out",
+  "preview.zoomIn": "Zoom in",
+  "preview.fit": "Fit to window",
+  "preview.rotateLeft": "Rotate left",
+  "preview.rotateRight": "Rotate right",
+  "preview.delete": "Delete",
+  "preview.cancel": "Cancel",
+  "preview.deleteQuestion": "Really delete {name}?",
+  "preview.emptyTitle": "No file open",
+  "preview.emptyText": "Choose a file using Open."
+}

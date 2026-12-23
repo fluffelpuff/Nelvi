@@ -1,0 +1,897 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** App grants. The Core is the only authority for installations and audiences; the organization is explicit. **/
+
+struct GrantApp {
+	string id;
+	string name;
+	string version;
+	string status;
+	bool enabled;
+	bool managed;
+	string search;
+}
+
+struct GrantOrg {
+	string id;
+	string name;
+	string path;
+	string access;
+	bool canManage;
+	bool assigned;
+	bool enabled;
+	bool restricted;
+	string[] userIds;
+	string[] groupIds;
+}
+
+struct GrantPerson {
+	string id;
+	string name;
+	string detail;
+	bool enabled;
+}
+
+struct SubjectApp {
+	string key;
+	string id;
+	string name;
+	string access;
+	string organization;
+}
+
+async fn grantTexts() map[string, string] {
+	return await adminLabels(string[]{"Organisation", "Freigaben", "App-Freigaben", "Benutzerfreigaben", "Gruppenfreigaben", "Benutzer", "Apps", "Gruppen", "Keine Benutzer in dieser Organisation", "Keine installierten Apps", "Installierte Apps werden hier unabhängig von bestehenden Freigaben angezeigt.", "Keine Gruppen", "Aktiv", "Deaktiviert", "App · Version", "Freigaben werden geladen …", "Organisationen", "Zuweisen …", "Noch keine Organisationen zugewiesen", "Wähle Zuweisen, um einer Organisation Zugriff auf diese App zu geben.", "Ausgewählte Personen und Gruppen", "Alle Mitglieder", "Aktivieren", "Deaktivieren", "Organisation auswählen", "Nur ausgewählte Benutzer und Gruppen", "Alle Mitglieder der Organisation", "Zugriff festlegen …", "Zuordnung entfernen …", "Keine individuellen Benutzerfreigaben", "Keine Gruppenfreigaben", "Einige Organisationen konnten nicht gelesen werden. Ihre Freigaben werden nicht verändert.", "Freigaben konnten nicht geladen werden:", "Mitglieder oder Gruppen dieser Organisation konnten nicht geladen werden.", "Organisation zuweisen", "Zuweisen", "Abbrechen", "Organisationsfreigabe entfernen", "Die App-Freigabe wird entfernt. Das kann den Zugriff der Mitglieder beenden.", "Zuordnung entfernen", "Zugriff festlegen", "Der Wechsel von „Alle Mitglieder“ auf „Nur ausgewählte“ kann bisherige Zugriffe entziehen. Beim Wechsel zurück erhalten wieder alle Organisationsmitglieder Zugriff.", "Änderung bestätigen", "Zugriff", "Benutzer zuweisen", "Benutzerfreigaben speichern", "Benutzer auswählen", "Gruppen zuweisen", "Gruppenfreigaben speichern", "Gruppen auswählen", "Benutzerfreigabe", "Gruppenfreigabe", "Schließen", "Direkte Freigabe entfernen", "Organisation zugewiesen.", "Organisationsfreigabe entfernt.", "Organisationsfreigabe aktiviert.", "Organisationsfreigabe deaktiviert.", "Zugriffsmodus gespeichert.", "Freigaben gespeichert.", "Direkte Freigabe entfernt; andere Zugriffswege bleiben bestehen.", "Freigegebene Apps", "Keine App-Freigaben", "Für dieses Objekt sind keine zugänglichen Apps zugewiesen.", "Organisation", "Direkt", "Gruppe", "Über Gruppe", "Einige Organisationen konnten nicht gelesen werden. Die Anzeige ist möglicherweise unvollständig."}, string[]{});
+}
+
+/** The installed apps, ordered by name. **/
+async fn grantApps(map[string, string] t) GrantApp[] {
+	InstallationData[] installed = await packageList();
+	GrantApp[] apps = GrantApp[]{};
+	for int i = range installed {
+		InstallationData x = installed[i];
+		if x.artifactKind == "app" {
+			GrantApp next = GrantApp{id: x.id, name: x.name, version: x.version, status: packageStatus(t, x.enabled), enabled: x.enabled, managed: x.managed, search: strings::ToLower(strings::Join(string[]{x.name, x.version}, " "))};
+			GrantApp[] sorted = GrantApp[]{};
+			bool placed = false;
+			for int j = range apps {
+				if !placed && nelviBefore(next.name, apps[j].name) {
+					sorted = append(sorted, next);
+					placed = true;
+				}
+				sorted = append(sorted, apps[j]);
+			}
+			if !placed {
+				sorted = append(sorted, next);
+			}
+			apps = sorted;
+		}
+	}
+	return apps;
+}
+
+async fn grantOrganizations() OrganizationHierarchyItemView[] {
+	OrganizationHierarchyView found, error problem = await nelvi::TryOrganizationHierarchy("");
+	OrganizationHierarchyItemView[] result = OrganizationHierarchyItemView[]{};
+	if problem != nil {
+		return result;
+	}
+	OrganizationHierarchyItemView[] items = found.items;
+	for int i = range items {
+		if items[i].id != "" && items[i].enabled {
+			result = append(result, items[i]);
+		}
+	}
+	return result;
+}
+
+fn grantHas(string[] ids, string id) bool {
+	for int i = range ids {
+		if ids[i] == id {
+			return true;
+		}
+	}
+	return false;
+}
+
+component PersonRow(string id, string name, string detail, string icon) {
+	event choose(string id);
+	viewnml {
+		<listRow primary={name} secondary={detail} status="" icon={icon} variant="grouped" clickable={true} on:click={press} />
+	}
+	fn press() {
+		emit choose(id);
+	}
+}
+
+component GrantsPage(AdminNav nav, string search, string organizationId) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state string tab = "apps";
+	state GrantApp[] apps = GrantApp[]{};
+	state GrantPerson[] users = GrantPerson[]{};
+	state GrantPerson[] groups = GrantPerson[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={unwrap(t["Freigaben"])} on:go={route}>
+					<stack slot="actions" direction="row" gap="0" variant="segmented">
+						<Segment label={unwrap(t["Benutzer"])} value="users" current={tab} on:choose={pick} />
+						<Segment label={unwrap(t["Apps"])} value="apps" current={tab} on:choose={pick} />
+						<Segment label={unwrap(t["Gruppen"])} value="groups" current={tab} on:choose={pick} />
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<if when={tab == "users"}>
+							<list variant="grouped">
+								<for each={users} as="u" key={u.id}>
+									<PersonRow id={u.id} name={u.name} detail={u.detail} icon="user" on:choose={openUser} />
+								</for>
+							</list>
+							<if when={len(users) == 0}>
+								<empty title={unwrap(t["Keine Benutzer in dieser Organisation"])} description="" icon="user" />
+							</if>
+						</if>
+						<if when={tab == "apps"}>
+							<list variant="grouped">
+								<for each={apps} as="a" key={a.id}>
+									<if when={strings::Contains(a.search, search)}>
+										<AdminRow id={a.id} primary={a.name} secondary={a.version} status={a.status} icon="apps" on:choose={openApp} />
+									</if>
+								</for>
+							</list>
+							<if when={len(apps) == 0}>
+								<empty title={unwrap(t["Keine installierten Apps"])} description={unwrap(t["Installierte Apps werden hier unabhängig von bestehenden Freigaben angezeigt."])} icon="apps" />
+							</if>
+						</if>
+						<if when={tab == "groups"}>
+							<list variant="grouped">
+								<for each={groups} as="g" key={g.id}>
+									<PersonRow id={g.id} name={g.name} detail={g.detail} icon="groups" on:choose={openGroup} />
+								</for>
+							</list>
+							<if when={len(groups) == 0}>
+								<empty title={unwrap(t["Keine Gruppen"])} description="" icon="groups" />
+							</if>
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={unwrap(t["Freigaben"])} workspaceLabel={unwrap(t["Organisation"])} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn pick(string value) {
+		tab = value;
+	}
+
+	fn openApp(string id) {
+		emit go(adminTarget("grant-app-detail", id));
+	}
+
+	fn openUser(string id) {
+		for int i = range users {
+			if users[i].id == id {
+				emit go(adminTarget("grant-user-detail", strings::Join(string[]{id, users[i].name, users[i].detail}, "\t")));
+			}
+		}
+	}
+
+	fn openGroup(string id) {
+		for int i = range groups {
+			if groups[i].id == id {
+				emit go(adminTarget("grant-group-detail", strings::Join(string[]{id, groups[i].name, groups[i].detail}, "\t")));
+			}
+		}
+	}
+
+	timer after 1 {
+		t = await grantTexts();
+		apps = await grantApps(t);
+		OrganizationAssignmentListView assigned, error assignedProblem = await nelvi::TryListOrganizationAssignments(organizationId);
+		if assignedProblem == nil {
+			OrganizationAssignmentView[] items = assigned.items;
+			GrantPerson[] next = GrantPerson[]{};
+			for int i = range items {
+				PublicUser user = items[i].user;
+				string name = user.displayName;
+				if name == "" {
+					name = user.username;
+				}
+				next = append(next, GrantPerson{id: user.id, name: name, detail: user.username, enabled: true});
+			}
+			users = next;
+		}
+		ListOrganizationGroupsResult found, error groupsProblem = await nelvi::TryListOrganizationGroups(organizationId);
+		if groupsProblem == nil {
+			Group[] items = found.items;
+			GrantPerson[] next = GrantPerson[]{};
+			for int i = range items {
+				next = append(next, GrantPerson{id: items[i].id, name: items[i].name, detail: items[i].description, enabled: true});
+			}
+			groups = next;
+		}
+		ready = true;
+	}
+}
+
+component GrantAppPage(AdminNav nav, string item) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool loading = false;
+	state bool busy = false;
+	state string failure = "";
+	state string dataFailure = "";
+	state string appName = "";
+	state string appVersion = "";
+	state bool managed = false;
+	state GrantOrg[] organizations = GrantOrg[]{};
+	state GrantOrg[] assigned = GrantOrg[]{};
+	state PickOption[] available = PickOption[]{};
+	state string orgIds = "";
+	state string orgLabels = "";
+	state bool canAdd = false;
+	state string activeId = "";
+	state string activeName = "";
+	state bool activeEnabled = true;
+	state bool restricted = false;
+	state bool canEdit = false;
+	state bool canEditMembers = false;
+	state string modeLabel = "";
+	state string toggleLabel = "";
+	state GrantPerson[] orgUsers = GrantPerson[]{};
+	state GrantPerson[] orgGroups = GrantPerson[]{};
+	state GrantPerson[] users = GrantPerson[]{};
+	state GrantPerson[] groups = GrantPerson[]{};
+	state string[] userIds = string[]{};
+	state string[] groupIds = string[]{};
+	state string dialog = "";
+	state string chosenOrg = "";
+	state string mode = "all";
+	state PickOption[] picks = PickOption[]{};
+	state string principalId = "";
+	state string principalName = "";
+	state string problem = "";
+	state string principalTitle = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={appName} on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="10" variant="">
+						<heading value={appName} level={2} />
+						<text value={strings::Join(string[]{unwrap(t["App · Version"]), appVersion}, " ")} tone="muted" />
+						<Notice text={failure} tone="warning" />
+						<if when={loading}>
+							<text value={unwrap(t["Freigaben werden geladen …"])} tone="muted" />
+						</if>
+						<toolbar align="between" variant="">
+							<heading value={unwrap(t["Organisationen"])} level={3} />
+							<if when={canAdd}>
+								<Btn label={unwrap(t["Zuweisen …"])} icon="add" tone="default" busy={false} disabled={busy} on:click={openAssign} />
+							</if>
+						</toolbar>
+						<list variant="grouped">
+							<for each={assigned} as="o" key={o.id}>
+								<AdminRow id={o.id} primary={o.name} secondary={o.path} status={o.access} icon="building" on:choose={selectOrg} />
+							</for>
+						</list>
+						<if when={len(assigned) == 0}>
+							<empty title={unwrap(t["Noch keine Organisationen zugewiesen"])} description={unwrap(t["Wähle Zuweisen, um einer Organisation Zugriff auf diese App zu geben."])} icon="building" />
+						</if>
+						<if when={activeId != ""}>
+							<stack direction="column" gap="4" variant="">
+								<text value={strings::Join(string[]{activeName, modeLabel}, ": ")} tone="muted" />
+								<if when={canEdit}>
+									<toolbar align="end" variant="">
+										<Btn label={toggleLabel} icon="" tone="default" busy={false} disabled={busy} on:click={toggle} />
+										<Btn label={unwrap(t["Zugriff festlegen …"])} icon="" tone="default" busy={false} disabled={busy} on:click={openAudience} />
+										<Btn label={unwrap(t["Zuordnung entfernen …"])} icon="" tone="danger" busy={false} disabled={busy} on:click={openRemove} />
+									</toolbar>
+								</if>
+							</stack>
+						</if>
+						<toolbar align="between" variant="">
+							<heading value={unwrap(t["Benutzer"])} level={3} />
+							<if when={canEditMembers}>
+								<Btn label={unwrap(t["Zuweisen …"])} icon="add" tone="default" busy={false} disabled={busy} on:click={openUsers} />
+							</if>
+						</toolbar>
+						<list variant="grouped">
+							<for each={users} as="u" key={u.id}>
+								<PersonRow id={u.id} name={u.name} detail={u.detail} icon="user" on:choose={showUser} />
+							</for>
+						</list>
+						<if when={len(users) == 0}>
+							<empty title={unwrap(t["Keine individuellen Benutzerfreigaben"])} description="" icon="user" />
+						</if>
+						<toolbar align="between" variant="">
+							<heading value={unwrap(t["Gruppen"])} level={3} />
+							<if when={canEditMembers}>
+								<Btn label={unwrap(t["Zuweisen …"])} icon="add" tone="default" busy={false} disabled={busy} on:click={openGroups} />
+							</if>
+						</toolbar>
+						<list variant="grouped">
+							<for each={groups} as="g" key={g.id}>
+								<PersonRow id={g.id} name={g.name} detail={g.detail} icon="groups" on:choose={showGroup} />
+							</for>
+						</list>
+						<if when={len(groups) == 0}>
+							<empty title={unwrap(t["Keine Gruppenfreigaben"])} description="" icon="groups" />
+						</if>
+						<Notice text={dataFailure} tone="warning" />
+					</stack>
+				</stack>
+				<PageFoot title={appName} workspaceLabel={unwrap(t["Organisation"])} />
+				<FormDialog open={dialog == "assign"} title={unwrap(t["Organisation zuweisen"])} submitLabel={unwrap(t["Zuweisen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={assign} on:cancel={closeDialog}>
+					<if when={dialog == "assign"}>
+						<SelectInput label={unwrap(t["Organisation"])} value={chosenOrg} options={orgIds} optionLabels={orgLabels} on:change={setOrg} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "remove"} title={unwrap(t["Organisationsfreigabe entfernen"])} submitLabel={unwrap(t["Zuordnung entfernen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={removeOrg} on:cancel={closeDialog}>
+					<status label={activeName} value={unwrap(t["Die App-Freigabe wird entfernt. Das kann den Zugriff der Mitglieder beenden."])} tone="warning" />
+				</FormDialog>
+				<FormDialog open={dialog == "audience"} title={unwrap(t["Zugriff festlegen"])} submitLabel={unwrap(t["Änderung bestätigen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={saveMode} on:cancel={closeDialog}>
+					<status label="" value={unwrap(t["Der Wechsel von „Alle Mitglieder“ auf „Nur ausgewählte“ kann bisherige Zugriffe entziehen. Beim Wechsel zurück erhalten wieder alle Organisationsmitglieder Zugriff."])} tone="warning" />
+					<if when={dialog == "audience"}>
+						<SelectInput label={unwrap(t["Zugriff"])} value={mode} options={"all\nselected"} optionLabels={strings::Join(string[]{unwrap(t["Alle Mitglieder der Organisation"]), unwrap(t["Nur ausgewählte Benutzer und Gruppen"])}, "\n")} on:change={setMode} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "users"} title={unwrap(t["Benutzer zuweisen"])} submitLabel={unwrap(t["Benutzerfreigaben speichern"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={saveUsers} on:cancel={closeDialog}>
+					<if when={dialog == "users"}>
+						<MultiSelect label={unwrap(t["Benutzer"])} options={picks} emptyText={unwrap(t["Keine Benutzer in dieser Organisation"])} on:toggle={flip} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "groups"} title={unwrap(t["Gruppen zuweisen"])} submitLabel={unwrap(t["Gruppenfreigaben speichern"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={saveGroups} on:cancel={closeDialog}>
+					<if when={dialog == "groups"}>
+						<MultiSelect label={unwrap(t["Gruppen"])} options={picks} emptyText={unwrap(t["Keine Gruppen"])} on:toggle={flip} />
+					</if>
+				</FormDialog>
+				<if when={dialog == "user" || dialog == "group"}>
+					<dialog open={true} title={principalTitle} size="small" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<stack direction="column" gap="8" variant="">
+							<text value={principalName} tone="default" />
+							<Notice text={problem} tone="danger" />
+						</stack>
+						<stack slot="actions" direction="row" gap="8" variant="">
+							<Btn label={unwrap(t["Schließen"])} icon="" tone="default" busy={false} disabled={busy} on:click={closeDialog} />
+							<if when={canEditMembers}>
+								<Btn label={unwrap(t["Direkte Freigabe entfernen"])} icon="" tone="danger" busy={busy} disabled={false} on:click={removePrincipal} />
+							</if>
+						</stack>
+					</dialog>
+				</if>
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn openAssign() {
+		chosenOrg = "";
+		if len(available) > 0 {
+			chosenOrg = available[0].id;
+		}
+		orgIds = pickIds(available);
+		orgLabels = pickLabels(available);
+		problem = "";
+		dialog = "assign";
+	}
+
+	fn openRemove() {
+		problem = "";
+		dialog = "remove";
+	}
+
+	fn openAudience() {
+		mode = "all";
+		if restricted {
+			mode = "selected";
+		}
+		problem = "";
+		dialog = "audience";
+	}
+
+	fn openUsers() {
+		PickOption[] next = PickOption[]{};
+		for int i = range orgUsers {
+			next = append(next, PickOption{id: orgUsers[i].id, label: orgUsers[i].name, checked: grantHas(userIds, orgUsers[i].id)});
+		}
+		picks = next;
+		problem = "";
+		dialog = "users";
+	}
+
+	fn openGroups() {
+		PickOption[] next = PickOption[]{};
+		for int i = range orgGroups {
+			next = append(next, PickOption{id: orgGroups[i].id, label: orgGroups[i].name, checked: grantHas(groupIds, orgGroups[i].id)});
+		}
+		picks = next;
+		problem = "";
+		dialog = "groups";
+	}
+
+	fn closeDialog() {
+		dialog = "";
+	}
+
+	fn setOrg(string value) {
+		chosenOrg = value;
+	}
+
+	fn setMode(string value) {
+		mode = value;
+	}
+
+	fn flip(string id, bool checked) {
+		picks = pickToggle(picks, id, checked);
+	}
+
+	fn showUser(string id) {
+		for int i = range users {
+			if users[i].id == id {
+				principalId = id;
+				principalName = users[i].name;
+				principalTitle = unwrap(t["Benutzerfreigabe"]);
+				problem = "";
+				dialog = "user";
+			}
+		}
+	}
+
+	fn showGroup(string id) {
+		for int i = range groups {
+			if groups[i].id == id {
+				principalId = id;
+				principalName = groups[i].name;
+				principalTitle = unwrap(t["Gruppenfreigabe"]);
+				problem = "";
+				dialog = "group";
+			}
+		}
+	}
+
+	async fn selectOrg(string id) {
+		await choose(id);
+	}
+
+	/** The audience of one organization with the people and groups that can be picked there. **/
+	async fn choose(string id) {
+		activeId = "";
+		canEdit = false;
+		canEditMembers = false;
+		restricted = false;
+		dataFailure = "";
+		orgUsers = GrantPerson[]{};
+		orgGroups = GrantPerson[]{};
+		users = GrantPerson[]{};
+		groups = GrantPerson[]{};
+		userIds = string[]{};
+		groupIds = string[]{};
+		for int i = range assigned {
+			if assigned[i].id == id {
+				GrantOrg org = assigned[i];
+				activeId = org.id;
+				activeName = org.name;
+				activeEnabled = org.enabled;
+				restricted = org.restricted;
+				canEdit = org.canManage && !managed;
+				canEditMembers = canEdit && restricted;
+				userIds = org.userIds;
+				groupIds = org.groupIds;
+			}
+		}
+		if activeId == "" {
+			return;
+		}
+		toggleLabel = unwrap(t["Deaktivieren"]);
+		modeLabel = unwrap(t["Alle Mitglieder der Organisation"]);
+		if restricted {
+			modeLabel = unwrap(t["Nur ausgewählte Benutzer und Gruppen"]);
+		}
+		if !activeEnabled {
+			toggleLabel = unwrap(t["Aktivieren"]);
+			modeLabel = unwrap(t["Deaktiviert"]);
+		}
+		OrganizationAssignmentListView members, error membersProblem = await nelvi::TryListOrganizationAssignments(activeId);
+		ListOrganizationGroupsResult found, error groupsProblem = await nelvi::TryListOrganizationGroups(activeId);
+		if membersProblem != nil || groupsProblem != nil {
+			canEditMembers = false;
+			dataFailure = unwrap(t["Mitglieder oder Gruppen dieser Organisation konnten nicht geladen werden."]);
+			return;
+		}
+		GrantPerson[] people = GrantPerson[]{};
+		GrantPerson[] granted = GrantPerson[]{};
+		OrganizationAssignmentView[] items = members.items;
+		for int i = range items {
+			PublicUser user = items[i].user;
+			if user.id != "" {
+				string name = user.displayName;
+				if name == "" {
+					name = user.username;
+				}
+				GrantPerson person = GrantPerson{id: user.id, name: name, detail: user.username, enabled: items[i].assignment.enabled};
+				bool direct = grantHas(userIds, user.id);
+				if person.enabled || direct {
+					people = append(people, person);
+				}
+				if direct {
+					granted = append(granted, person);
+				}
+			}
+		}
+		GrantPerson[] teams = GrantPerson[]{};
+		GrantPerson[] grantedTeams = GrantPerson[]{};
+		Group[] list = found.items;
+		for int i = range list {
+			GrantPerson team = GrantPerson{id: list[i].id, name: list[i].name, detail: list[i].description, enabled: true};
+			teams = append(teams, team);
+			if grantHas(groupIds, team.id) {
+				grantedTeams = append(grantedTeams, team);
+			}
+		}
+		orgUsers = people;
+		users = granted;
+		orgGroups = teams;
+		groups = grantedTeams;
+	}
+
+	async fn load(string preferred) {
+		loading = true;
+		failure = "";
+		GrantApp[] apps = await grantApps(t);
+		for int i = range apps {
+			if apps[i].id == item {
+				appName = apps[i].name;
+				appVersion = apps[i].version;
+				managed = apps[i].managed;
+			}
+		}
+		OrganizationHierarchyItemView[] all = await grantOrganizations();
+		GrantOrg[] readable = GrantOrg[]{};
+		GrantOrg[] granted = GrantOrg[]{};
+		PickOption[] open = PickOption[]{};
+		int failures = 0;
+		for int i = range all {
+			OrganizationBundleListView bundles, error bundlesProblem = await nelvi::TryListOrganizationBundles(all[i].id);
+			if bundlesProblem != nil {
+				failures = failures + 1;
+			}
+			if bundlesProblem == nil {
+				GrantOrg org = GrantOrg{id: all[i].id, name: all[i].name, path: all[i].pathLabel, access: "", canManage: all[i].canManage, assigned: false, enabled: true, restricted: false, userIds: string[]{}, groupIds: string[]{}};
+				OrganizationBundleView[] rows = bundles.items;
+				for int j = range rows {
+					OrganizationBundle grant = rows[j].assignment;
+					if grant.installationId == item && !org.assigned {
+						string access = unwrap(t["Alle Mitglieder"]);
+						if grant.audienceMode == "selected" {
+							access = unwrap(t["Ausgewählte Personen und Gruppen"]);
+						}
+						if !grant.enabled {
+							access = unwrap(t["Deaktiviert"]);
+						}
+						org = GrantOrg{id: org.id, name: org.name, path: org.path, access: access, canManage: org.canManage, assigned: true, enabled: grant.enabled, restricted: grant.audienceMode == "selected", userIds: grant.allowedUserIds, groupIds: grant.allowedGroupIds};
+					}
+				}
+				readable = append(readable, org);
+				if org.assigned {
+					granted = append(granted, org);
+				}
+				if !org.assigned && org.canManage {
+					open = append(open, PickOption{id: org.id, label: org.name, checked: false});
+				}
+			}
+		}
+		organizations = readable;
+		assigned = granted;
+		available = open;
+		canAdd = !managed && len(open) > 0;
+		if failures > 0 {
+			failure = unwrap(t["Einige Organisationen konnten nicht gelesen werden. Ihre Freigaben werden nicht verändert."]);
+		}
+		string wanted = preferred;
+		if wanted == "" {
+			wanted = activeId;
+		}
+		bool present = false;
+		for int i = range granted {
+			if granted[i].id == wanted {
+				present = true;
+			}
+		}
+		if !present && len(granted) > 0 {
+			wanted = granted[0].id;
+		}
+		await choose(wanted);
+		loading = false;
+	}
+
+	async fn finish(string error_, string preferred, string done) {
+		busy = false;
+		if error_ != "" {
+			problem = error_;
+			await nelvi::Notify(error_, "error");
+			return;
+		}
+		dialog = "";
+		await load(preferred);
+		await nelvi::Notify(done, "success");
+	}
+
+	async fn assignBundle(string id, bool enabled, string done) {
+		busy = true;
+		problem = "";
+		OrganizationBundle result, error failure_ = await nelvi::TryAssignOrganizationBundle(AssignOrganizationBundleRequest{organizationId: id, installationId: item, enabled: some(enabled)});
+		if failure_ != nil {
+			await finish(errorMessage(failure_), id, done);
+			return;
+		}
+		await finish("", id, done);
+	}
+
+	async fn assign() {
+		if chosenOrg == "" {
+			return;
+		}
+		await assignBundle(chosenOrg, true, unwrap(t["Organisation zugewiesen."]));
+	}
+
+	async fn toggle() {
+		string done = unwrap(t["Organisationsfreigabe deaktiviert."]);
+		if !activeEnabled {
+			done = unwrap(t["Organisationsfreigabe aktiviert."]);
+		}
+		await assignBundle(activeId, !activeEnabled, done);
+	}
+
+	async fn removeOrg() {
+		busy = true;
+		problem = "";
+		UnassignOrganizationBundleResult result, error failure_ = await nelvi::TryUnassignOrganizationBundle(UnassignOrganizationBundleRequest{organizationId: activeId, installationId: item});
+		if failure_ != nil {
+			await finish(errorMessage(failure_), "", "");
+			return;
+		}
+		activeId = "";
+		await finish("", "", unwrap(t["Organisationsfreigabe entfernt."]));
+	}
+
+	async fn audience(string nextMode, string[] people, string[] teams, string done) {
+		busy = true;
+		problem = "";
+		string id = activeId;
+		OrganizationBundle result, error failure_ = await nelvi::TrySetBundleAudience(SetBundleAudienceRequest{organizationId: id, installationId: item, audienceMode: nextMode, allowedUserIds: people, allowedGroupIds: teams, allowedUserIdsText: "", allowedGroupIdsText: ""});
+		if failure_ != nil {
+			await finish(errorMessage(failure_), id, done);
+			return;
+		}
+		await finish("", id, done);
+	}
+
+	async fn saveMode() {
+		string[] people = string[]{};
+		string[] teams = string[]{};
+		if mode == "selected" {
+			people = userIds;
+			teams = groupIds;
+		}
+		await audience(mode, people, teams, unwrap(t["Zugriffsmodus gespeichert."]));
+	}
+
+	async fn saveUsers() {
+		await audience("selected", pickedIds(picks), groupIds, unwrap(t["Freigaben gespeichert."]));
+	}
+
+	async fn saveGroups() {
+		await audience("selected", userIds, pickedIds(picks), unwrap(t["Freigaben gespeichert."]));
+	}
+
+	async fn removePrincipal() {
+		string[] people = string[]{};
+		string[] teams = string[]{};
+		for int i = range userIds {
+			if dialog != "user" || userIds[i] != principalId {
+				people = append(people, userIds[i]);
+			}
+		}
+		for int i = range groupIds {
+			if dialog != "group" || groupIds[i] != principalId {
+				teams = append(teams, groupIds[i]);
+			}
+		}
+		await audience("selected", people, teams, unwrap(t["Direkte Freigabe entfernt; andere Zugriffswege bleiben bestehen."]));
+	}
+
+	async fn onIdentity() {
+		await load("");
+	}
+
+	timer after 1 {
+		HostSubscription sub = subscribeHost(nelvi::IdentityUpdated, onIdentity);
+		t = await grantTexts();
+		ready = true;
+		await load("");
+	}
+}
+
+component SubjectRow(string id, string name, string access, string organization) {
+	event choose(string id);
+	viewnml {
+		<listRow primary={name} secondary={access} status={organization} icon="apps" variant="grouped" clickable={true} on:click={press} />
+	}
+	fn press() {
+		emit choose(id);
+	}
+}
+
+/** The apps that reach a user or a group, per organization. **/
+component GrantSubjectPage(AdminNav nav, string item, string kind) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool loading = true;
+	state string name = "";
+	state string description = "";
+	state string failure = "";
+	state SubjectApp[] apps = SubjectApp[]{};
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={name} on:go={route} />
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="8" variant="">
+						<heading value={name} level={2} />
+						<text value={description} tone="muted" />
+						<heading value={unwrap(t["Freigegebene Apps"])} level={3} />
+						<if when={loading}>
+							<text value={unwrap(t["Freigaben werden geladen …"])} tone="muted" />
+						</if>
+						<Notice text={failure} tone="warning" />
+						<list variant="grouped">
+							<for each={apps} as="a" key={a.key}>
+								<SubjectRow id={a.id} name={a.name} access={a.access} organization={a.organization} on:choose={openApp} />
+							</for>
+						</list>
+						<if when={!loading && len(apps) == 0}>
+							<empty title={unwrap(t["Keine App-Freigaben"])} description={unwrap(t["Für dieses Objekt sind keine zugänglichen Apps zugewiesen."])} icon="user" />
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={name} workspaceLabel={unwrap(t["Organisation"])} />
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn openApp(string id) {
+		emit go(adminTarget("grant-app-detail", id));
+	}
+
+	async fn load() {
+		string principal = strings::Split(item, "\t")[0];
+		GrantApp[] installed = await grantApps(t);
+		OrganizationHierarchyItemView[] all = await grantOrganizations();
+		SubjectApp[] collected = SubjectApp[]{};
+		int failures = 0;
+		for int i = range all {
+			OrganizationBundleListView bundles, error bundlesProblem = await nelvi::TryListOrganizationBundles(all[i].id);
+			bool member = false;
+			bool readable = bundlesProblem == nil;
+			string[] memberGroups = string[]{};
+			if kind == "user" {
+				OrganizationAssignmentListView members, error membersProblem = await nelvi::TryListOrganizationAssignments(all[i].id);
+				readable = readable && membersProblem == nil;
+				if membersProblem == nil {
+					OrganizationAssignmentView[] rows = members.items;
+					for int j = range rows {
+						if rows[j].user.id == principal && rows[j].assignment.enabled {
+							member = true;
+							memberGroups = rows[j].assignment.groupIds;
+						}
+					}
+				}
+			}
+			if kind == "group" {
+				ListOrganizationGroupsResult groups, error groupsProblem = await nelvi::TryListOrganizationGroups(all[i].id);
+				readable = readable && groupsProblem == nil;
+				if groupsProblem == nil {
+					Group[] rows = groups.items;
+					for int j = range rows {
+						if rows[j].id == principal {
+							member = true;
+						}
+					}
+				}
+			}
+			if !readable {
+				failures = failures + 1;
+			}
+			if readable && member {
+				OrganizationBundleView[] rows = bundles.items;
+				for int j = range rows {
+					OrganizationBundle grant = rows[j].assignment;
+					for int a = range installed {
+						if installed[a].id == grant.installationId && grant.enabled && installed[a].enabled {
+							string access = "";
+							if grant.audienceMode != "selected" {
+								access = unwrap(t["Organisation"]);
+							}
+							if grant.audienceMode == "selected" {
+								if kind == "group" && grantHas(grant.allowedGroupIds, principal) {
+									access = unwrap(t["Gruppe"]);
+								}
+								if kind == "user" {
+									for int g = range memberGroups {
+										if grantHas(grant.allowedGroupIds, memberGroups[g]) {
+											access = unwrap(t["Über Gruppe"]);
+										}
+									}
+									if grantHas(grant.allowedUserIds, principal) {
+										access = unwrap(t["Direkt"]);
+									}
+								}
+							}
+							if access != "" {
+								collected = append(collected, SubjectApp{key: strings::Join(string[]{installed[a].id, all[i].id}, "|"), id: installed[a].id, name: installed[a].name, access: access, organization: all[i].name});
+							}
+						}
+					}
+				}
+			}
+		}
+		apps = subjectOrder(collected);
+		if failures > 0 {
+			failure = unwrap(t["Einige Organisationen konnten nicht gelesen werden. Die Anzeige ist möglicherweise unvollständig."]);
+		}
+		loading = false;
+	}
+
+	timer after 1 {
+		t = await grantTexts();
+		string[] parts = strings::Split(item, "\t");
+		name = parts[1];
+		description = parts[2];
+		ready = true;
+		await load();
+	}
+}
+
+/** By app name, then by organization. **/
+fn subjectOrder(SubjectApp[] rows) SubjectApp[] {
+	SubjectApp[] sorted = SubjectApp[]{};
+	for int i = range rows {
+		SubjectApp[] next = SubjectApp[]{};
+		bool placed = false;
+		for int j = range sorted {
+			bool before = nelviBefore(rows[i].name, sorted[j].name) || (rows[i].name == sorted[j].name && nelviBefore(rows[i].organization, sorted[j].organization));
+			if !placed && before {
+				next = append(next, rows[i]);
+				placed = true;
+			}
+			next = append(next, sorted[j]);
+		}
+		if !placed {
+			next = append(next, rows[i]);
+		}
+		sorted = next;
+	}
+	return sorted;
+}

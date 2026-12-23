@@ -1,0 +1,14 @@
+<section class="nelvi-system-surface" [attr.aria-label]="descriptor.title">
+  @if (sessionId && bootstrapAction) {
+    <form #bootstrapForm method="post" [attr.action]="bootstrapAction" [attr.target]="frameName" class="surface-bootstrap" aria-hidden="true">
+      <input type="hidden" name="surfaceSessionId" [value]="sessionId">
+      <input type="hidden" name="bootstrapTicket" [value]="bootstrapTicket">
+    </form>
+    <iframe #surfaceFrame [src]="trustedSurfaceUrl" [attr.name]="frameName"
+      sandbox="allow-scripts allow-forms allow-same-origin" referrerpolicy="no-referrer"
+      [attr.title]="descriptor.title" (load)="onFrameLoad()"></iframe>
+  }
+  @if (state !== 'ready') {
+    <div class="surface-indicator" role="status">@if (state === 'loading') {Systemoberfläche wird verbunden …} @else {Systemoberfläche nicht verfügbar ({{state}})}</div>
+  }
+</section>

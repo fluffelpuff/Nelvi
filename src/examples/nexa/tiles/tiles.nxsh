@@ -1,0 +1,31 @@
+/** Tiles and list rows with clicks. Used by check:nexa and as a sample. **/
+component Main() {
+	state string picked = "nothing";
+	state string opened = "nothing";
+
+	fn pickA() {
+		picked = "A";
+	}
+
+	fn pickB() {
+		picked = "B";
+	}
+
+	fn openA() {
+		opened = "A";
+	}
+
+	viewnml {
+		<stack direction="column" gap="12" variant="">
+			<tileGrid variant="" compact={false}>
+				<tile primary="Alpha" secondary="first" description="" badge="new" icon="file" imageUrl="" selected={picked == "A"} variant="" contextKind="" draggable={false} dropTarget={false} acceptsDrop={false} on:click={pickA} on:doubleClick={openA} />
+				<tile primary="Beta" secondary="" description="" badge="" icon="folder" imageUrl="http://insecure.example/x.png" selected={picked == "B"} variant="" contextKind="" draggable={false} dropTarget={false} acceptsDrop={false} on:click={pickB} on:doubleClick={openA} />
+			</tileGrid>
+			<list variant="">
+				<listRow primary="Row" secondary="detail" status="ok" icon="" variant="" clickable={false} />
+			</list>
+			<text value={picked} tone="default" />
+			<text value={opened} tone="default" />
+		</stack>
+	}
+}

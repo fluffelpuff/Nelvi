@@ -1,0 +1,9 @@
+# Stable runtime only; all executable bytes come from the verified release.
+FROM debian:bookworm-slim
+LABEL org.nelvi.artifact-reference="v1"
+LABEL org.nelvi.runtime-contract="nelvi.managed-services/v1"
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libpq5 libcurl4 wget && rm -rf /var/lib/apt/lists/*
+COPY docker/host-runtime/nelvi-service-start.sh /usr/local/bin/nelvi-service-start
+RUN chmod 0555 /usr/local/bin/nelvi-service-start
+USER 65532:65532
+ENTRYPOINT ["/usr/local/bin/nelvi-service-start"]

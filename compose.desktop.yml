@@ -1,0 +1,5 @@
+services:
+  nelvi-core:
+    environment:
+      NELVI_WS_ALLOWED_ORIGINS: "${NELVI_PUBLIC_ORIGIN:?set NELVI_PUBLIC_ORIGIN},nelvi://app"
+      NELVI_WS_ALLOW_MISSING_ORIGIN: "false"

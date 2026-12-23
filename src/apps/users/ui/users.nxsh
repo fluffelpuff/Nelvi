@@ -1,0 +1,685 @@
+/** User and group management of the active organization. **/
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+struct UserRow {
+	string id;
+	string username;
+	string displayName;
+	string badge;
+	bool enabled;
+	string[] groupIds;
+}
+
+struct GroupRow {
+	string id;
+	string name;
+	string description;
+	string[] permissions;
+}
+
+/** One user in the grid. **/
+component UserTile(string id, string name, string username, string badge) {
+	event choose(string id);
+	viewnml {
+		<tile primary={name} secondary={username} description="" badge={badge} icon="user" imageUrl="" selected={false} variant="store" contextKind="" draggable={false} dropTarget={false} acceptsDrop={false} on:click={pick} />
+	}
+	fn pick() {
+		emit choose(id);
+	}
+}
+
+/** One organization group in the grid. **/
+component GroupTile(string id, string name, string description) {
+	event choose(string id);
+	viewnml {
+		<tile primary={name} secondary={description} description="" badge="" icon="groups" imageUrl="" selected={false} variant="store" contextKind="" draggable={false} dropTarget={false} acceptsDrop={false} on:click={pick} />
+	}
+	fn pick() {
+		emit choose(id);
+	}
+}
+
+/** Users and groups of the active organization only, never global roles or group membership. **/
+component Main() {
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state string screen = "users";
+	state bool usersActive = true;
+	state bool groupsActive = false;
+	state string organizationId = "";
+	state string organizationName = "";
+	state string statusLine = "";
+	state string roleNames = "";
+
+	state UserRow[] users = UserRow[]{};
+	state GroupRow[] groups = GroupRow[]{};
+	state PickOption[] permissionChoices = PickOption[]{};
+	state PickOption[] groupChoices = PickOption[]{};
+
+	state string userId = "";
+	state string userTitle = "";
+	state string userStamp = "";
+	state string editName = "";
+	state bool editEnabled = false;
+	state string editRole = "member";
+	state PickOption[] editGroups = PickOption[]{};
+	state string editPassword = "";
+	state string accountProblem = "";
+	state string roleProblem = "";
+	state string passwordProblem = "";
+	state bool deleteUserOpen = false;
+
+	state string groupId = "";
+	state string groupTitle = "";
+	state string groupStamp = "";
+	state string groupName = "";
+	state string groupDescription = "";
+	state PickOption[] groupPermissions = PickOption[]{};
+	state string groupProblem = "";
+	state bool deleteGroupOpen = false;
+
+	state bool createOpen = false;
+	state bool createBusy = false;
+	state string createProblem = "";
+	state string createUsername = "";
+	state string createDisplayName = "";
+	state string createPassword = "";
+	state string createRole = "member";
+	state PickOption[] createGroups = PickOption[]{};
+
+	state bool newGroupOpen = false;
+	state bool newGroupBusy = false;
+	state string newGroupProblem = "";
+	state string newGroupName = "";
+	state string newGroupDescription = "";
+	state PickOption[] newGroupPermissions = PickOption[]{};
+
+	timer after 1 {
+		HostSubscription sub = subscribeHost(nelvi::IdentityUpdated, onIdentity);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, loadTexts);
+		await load();
+	}
+
+	fn tr(string key) string {
+		return unwrap(t[key]);
+	}
+
+	/** Texts and choice labels; runs again when the Shell changes its language. **/
+	async fn loadTexts() {
+		string[] keys = string[]{"usr.activeOrg", "usr.users", "usr.groups", "usr.title", "usr.refresh", "usr.addUser", "usr.addGroup", "usr.organization", "usr.usersText", "usr.noUsers", "usr.editUser", "usr.editUserText", "usr.displayName", "usr.enabled", "usr.saveUser", "usr.role", "usr.roleMember", "usr.roleAdmin", "usr.orgGroups", "usr.noGroups", "usr.saveRole", "usr.newPassword", "usr.passwordHelp", "usr.resetPassword", "usr.deleteUser", "usr.deleteUserQuestion", "usr.orgGroupsTitle", "usr.orgGroupsText", "usr.editGroup", "usr.name", "usr.description", "usr.permissions", "usr.noPermissions", "usr.saveGroup", "usr.deleteGroup", "usr.deleteGroupQuestion", "usr.newGroupTitle", "usr.username", "usr.initialPassword", "usr.createUser", "usr.createGroup", "usr.cancel", "usr.saved", "usr.required"};
+		t = await nelviLabels(keys);
+		roleNames = strings::Join(string[]{tr("usr.roleMember"), tr("usr.roleAdmin")}, "\n");
+	}
+
+	async fn load() {
+		await loadTexts();
+		ready = true;
+		await nelvi::SetChrome("seamless", "244px", true);
+		await refresh();
+	}
+
+	async fn onIdentity() {
+		await refresh();
+	}
+
+	async fn refresh() {
+		busy = true;
+		WorkspaceHostView host, error hostError = await nelvi::TryCurrentOrganization("");
+		if hostError != nil {
+			await fail(errorMessage(hostError));
+			busy = false;
+			return;
+		}
+		string currentId = "";
+		string currentName = "";
+		if isSome(host.current) {
+			Organization me = unwrap(host.current);
+			currentId = me.id;
+			currentName = me.name;
+		}
+		if currentId != organizationId {
+			organizationId = currentId;
+			userId = "";
+			groupId = "";
+			openList("users");
+		}
+		organizationName = currentName;
+		await loadGroups();
+		await loadUsers();
+		statusLine = strings::Join(string[]{convert::IntToString(len(users)), " ", tr("usr.users"), " · ", convert::IntToString(len(groups)), " ", tr("usr.groups")}, "");
+		reselectUser();
+		reselectGroup();
+		busy = false;
+	}
+
+	async fn loadGroups() {
+		ListOrganizationGroupsResult list, error listError = await nelvi::TryListOrganizationGroups("");
+		if listError != nil {
+			await fail(errorMessage(listError));
+			return;
+		}
+		PermissionOptionListView permissions, error permissionError = await nelvi::TryListOrganizationPermissions("");
+		if permissionError != nil {
+			await fail(errorMessage(permissionError));
+			return;
+		}
+		GroupRow[] rows = GroupRow[]{};
+		PickOption[] choices = PickOption[]{};
+		for int i = range list.items {
+			Group item = list.items[i];
+			rows = append(rows, GroupRow{id: item.id, name: item.name, description: item.description, permissions: item.permissions});
+			choices = append(choices, PickOption{id: item.id, label: named(item.name, item.description), checked: false});
+		}
+		groups = rows;
+		groupChoices = choices;
+		PickOption[] options = PickOption[]{};
+		for int i = range permissions.items {
+			options = append(options, PickOption{id: permissions.items[i].id, label: named(permissions.items[i].label, permissions.items[i].description), checked: false});
+		}
+		permissionChoices = options;
+	}
+
+	async fn loadUsers() {
+		ListOrganizationUsersRequest request = ListOrganizationUsersRequest{organizationId: "", limit: 500, cursor: "", query: ""};
+		PublicUserPage page, error pageError = await nelvi::TryListOrganizationUsers(request);
+		if pageError != nil {
+			await fail(errorMessage(pageError));
+			return;
+		}
+		UserRow[] rows = UserRow[]{};
+		for int i = range page.items {
+			PublicUser item = page.items[i];
+			string badge = item.organizationRole;
+			if badge == "" {
+				badge = "member";
+			}
+			rows = append(rows, UserRow{id: item.id, username: item.username, displayName: item.displayName, badge: badge, enabled: item.enabled, groupIds: item.organizationGroupIds});
+		}
+		users = rows;
+	}
+
+	fn named(string name, string description) string {
+		if description == "" {
+			return name;
+		}
+		return strings::Join(string[]{name, " — ", description}, "");
+	}
+
+	async fn fail(string message) {
+		await nelvi::Notify(message, "error");
+	}
+
+	async fn saved() {
+		await nelvi::Notify(tr("usr.saved"), "success");
+	}
+
+	fn openList(string next) {
+		screen = next;
+		usersActive = next == "users" || next == "user";
+		groupsActive = next == "groups" || next == "group";
+	}
+
+	fn goUsers() {
+		openList("users");
+	}
+
+	fn goGroups() {
+		openList("groups");
+	}
+
+	/** The choices with the boxes of `ids` checked. **/
+	fn checkedChoices(PickOption[] choices, string[] ids) PickOption[] {
+		PickOption[] next = choices;
+		for int i = range ids {
+			next = pickToggle(next, ids[i], true);
+		}
+		return next;
+	}
+
+	/** Fills the forms from the record, unless it has not changed: typed text survives other changes. **/
+	fn showUser(UserRow row) {
+		string stamp = strings::Join(string[]{row.id, row.displayName, row.badge, strings::Join(row.groupIds, ","), pickIds(groupChoices)}, "|");
+		if row.enabled {
+			stamp = strings::Join(string[]{stamp, "|on"}, "");
+		}
+		if stamp == userStamp {
+			return;
+		}
+		userStamp = stamp;
+		userId = row.id;
+		userTitle = row.displayName;
+		editName = row.displayName;
+		editEnabled = row.enabled;
+		editRole = row.badge;
+		editGroups = checkedChoices(groupChoices, row.groupIds);
+		editPassword = "";
+		accountProblem = "";
+		roleProblem = "";
+		passwordProblem = "";
+	}
+
+	fn openUser(string id) {
+		for int i = range users {
+			if users[i].id == id {
+				userStamp = "";
+				showUser(users[i]);
+				openList("user");
+			}
+		}
+	}
+
+	fn reselectUser() {
+		if userId == "" {
+			return;
+		}
+		bool found = false;
+		for int i = range users {
+			if users[i].id == userId {
+				found = true;
+				showUser(users[i]);
+			}
+		}
+		if !found {
+			userId = "";
+			userStamp = "";
+			deleteUserOpen = false;
+			if screen == "user" {
+				openList("users");
+			}
+		}
+	}
+
+	fn showGroup(GroupRow row) {
+		string stamp = strings::Join(string[]{row.id, row.name, row.description, strings::Join(row.permissions, ","), pickIds(permissionChoices)}, "|");
+		if stamp == groupStamp {
+			return;
+		}
+		groupStamp = stamp;
+		groupId = row.id;
+		groupTitle = row.name;
+		groupName = row.name;
+		groupDescription = row.description;
+		groupPermissions = checkedChoices(permissionChoices, row.permissions);
+		groupProblem = "";
+	}
+
+	fn openGroup(string id) {
+		for int i = range groups {
+			if groups[i].id == id {
+				groupStamp = "";
+				showGroup(groups[i]);
+				openList("group");
+			}
+		}
+	}
+
+	fn reselectGroup() {
+		if groupId == "" {
+			return;
+		}
+		bool found = false;
+		for int i = range groups {
+			if groups[i].id == groupId {
+				found = true;
+				showGroup(groups[i]);
+			}
+		}
+		if !found {
+			groupId = "";
+			groupStamp = "";
+			deleteGroupOpen = false;
+			if screen == "group" {
+				openList("groups");
+			}
+		}
+	}
+
+	fn setEditName(string value) {
+		editName = value;
+	}
+
+	fn setEditEnabled(bool value) {
+		editEnabled = value;
+	}
+
+	fn setEditRole(string value) {
+		editRole = value;
+	}
+
+	fn toggleEditGroup(string id, bool checked) {
+		editGroups = pickToggle(editGroups, id, checked);
+	}
+
+	fn setEditPassword(string value) {
+		editPassword = value;
+	}
+
+	async fn saveUser() {
+		UpdateOrganizationUserRequest request = UpdateOrganizationUserRequest{organizationId: "", id: userId, userId: "", displayName: editName, enabled: some(editEnabled), role: "", groupIds: none(string[])};
+		PublicUser updated, error problem = await nelvi::TryUpdateOrganizationUser(request);
+		if problem != nil {
+			accountProblem = errorMessage(problem);
+			return;
+		}
+		accountProblem = "";
+		await saved();
+		await refresh();
+	}
+
+	async fn saveRole() {
+		UpdateUserAssignmentRequest request = UpdateUserAssignmentRequest{organizationId: "", id: userId, userId: "", organizationRole: editRole, organizationGroupIds: some(pickedIds(editGroups))};
+		UpdateUserAssignmentResult result, error problem = await nelvi::TryUpdateUserAssignment(request);
+		if problem != nil {
+			roleProblem = errorMessage(problem);
+			return;
+		}
+		roleProblem = "";
+		await saved();
+		await refresh();
+	}
+
+	async fn resetPassword() {
+		if editPassword == "" {
+			passwordProblem = tr("usr.required");
+			return;
+		}
+		SetOrganizationUserPasswordRequest request = SetOrganizationUserPasswordRequest{organizationId: "", id: userId, userId: "", password: editPassword};
+		SetOrganizationUserPasswordResult result, error problem = await nelvi::TrySetOrganizationUserPassword(request);
+		if problem != nil {
+			passwordProblem = errorMessage(problem);
+			return;
+		}
+		passwordProblem = "";
+		editPassword = "";
+		await saved();
+	}
+
+	fn askDeleteUser() {
+		deleteUserOpen = true;
+	}
+
+	fn cancelDeleteUser() {
+		deleteUserOpen = false;
+	}
+
+	async fn deleteUser() {
+		deleteUserOpen = false;
+		DeleteOrganizationUserRequest request = DeleteOrganizationUserRequest{organizationId: "", id: userId, userId: ""};
+		DeleteOrganizationUserResult result, error problem = await nelvi::TryDeleteOrganizationUser(request);
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		await refresh();
+	}
+
+	fn setGroupName(string value) {
+		groupName = value;
+	}
+
+	fn setGroupDescription(string value) {
+		groupDescription = value;
+	}
+
+	fn toggleGroupPermission(string id, bool checked) {
+		groupPermissions = pickToggle(groupPermissions, id, checked);
+	}
+
+	async fn saveGroup() {
+		if strings::Trim(groupName) == "" {
+			groupProblem = tr("usr.required");
+			return;
+		}
+		UpdateOrganizationGroupRequest request = UpdateOrganizationGroupRequest{organizationId: "", id: groupId, name: groupName, description: groupDescription, permissions: pickedIds(groupPermissions), permissionsText: "", memberGroupIds: none(string[])};
+		Group updated, error problem = await nelvi::TryUpdateOrganizationGroup(request);
+		if problem != nil {
+			groupProblem = errorMessage(problem);
+			return;
+		}
+		groupProblem = "";
+		await saved();
+		await refresh();
+	}
+
+	fn askDeleteGroup() {
+		deleteGroupOpen = true;
+	}
+
+	fn cancelDeleteGroup() {
+		deleteGroupOpen = false;
+	}
+
+	async fn deleteGroup() {
+		deleteGroupOpen = false;
+		DeleteOrganizationGroupRequest request = DeleteOrganizationGroupRequest{organizationId: "", id: groupId};
+		DeleteOrganizationGroupResult result, error problem = await nelvi::TryDeleteOrganizationGroup(request);
+		if problem != nil {
+			await fail(errorMessage(problem));
+			return;
+		}
+		await refresh();
+	}
+
+	fn openCreate() {
+		createUsername = "";
+		createDisplayName = "";
+		createPassword = "";
+		createRole = "member";
+		createGroups = groupChoices;
+		createProblem = "";
+		createOpen = true;
+	}
+
+	fn closeCreate() {
+		createOpen = false;
+		createPassword = "";
+	}
+
+	fn setCreateUsername(string value) {
+		createUsername = value;
+	}
+
+	fn setCreateDisplayName(string value) {
+		createDisplayName = value;
+	}
+
+	fn setCreatePassword(string value) {
+		createPassword = value;
+	}
+
+	fn setCreateRole(string value) {
+		createRole = value;
+	}
+
+	fn toggleCreateGroup(string id, bool checked) {
+		createGroups = pickToggle(createGroups, id, checked);
+	}
+
+	async fn createUser() {
+		if strings::Trim(createUsername) == "" || createPassword == "" {
+			createProblem = tr("usr.required");
+			return;
+		}
+		createBusy = true;
+		CreateOrganizationUserRequest request = CreateOrganizationUserRequest{organizationId: "", username: createUsername, displayName: createDisplayName, password: createPassword, role: "", groupIds: string[]{}, organizationRole: createRole, organizationGroupIds: pickedIds(createGroups)};
+		PublicUser created, error problem = await nelvi::TryCreateOrganizationUser(request);
+		createBusy = false;
+		if problem != nil {
+			createProblem = errorMessage(problem);
+			return;
+		}
+		closeCreate();
+		await saved();
+		await refresh();
+	}
+
+	fn openNewGroup() {
+		newGroupName = "";
+		newGroupDescription = "";
+		newGroupPermissions = permissionChoices;
+		newGroupProblem = "";
+		newGroupOpen = true;
+	}
+
+	fn closeNewGroup() {
+		newGroupOpen = false;
+	}
+
+	fn setNewGroupName(string value) {
+		newGroupName = value;
+	}
+
+	fn setNewGroupDescription(string value) {
+		newGroupDescription = value;
+	}
+
+	fn toggleNewPermission(string id, bool checked) {
+		newGroupPermissions = pickToggle(newGroupPermissions, id, checked);
+	}
+
+	async fn createGroup() {
+		if strings::Trim(newGroupName) == "" {
+			newGroupProblem = tr("usr.required");
+			return;
+		}
+		newGroupBusy = true;
+		CreateOrganizationGroupRequest request = CreateOrganizationGroupRequest{organizationId: "", name: newGroupName, description: newGroupDescription, permissions: pickedIds(newGroupPermissions), permissionsText: "", memberGroupIds: string[]{}};
+		Group created, error problem = await nelvi::TryCreateOrganizationGroup(request);
+		newGroupBusy = false;
+		if problem != nil {
+			newGroupProblem = errorMessage(problem);
+			return;
+		}
+		closeNewGroup();
+		await saved();
+		await refresh();
+	}
+
+	viewnml {
+		<page layout="desktop" chrome="seamless" title="" description="" icon="">
+			<if when={ready}>
+				<splitView variant="desktop" sidebarWidth="244px">
+					<pane role="sidebar" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<section title={unwrap(t["usr.activeOrg"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<SideItem label={unwrap(t["usr.users"])} icon="users" active={usersActive} on:click={goUsers} />
+								<SideItem label={unwrap(t["usr.groups"])} icon="groups" active={groupsActive} on:click={goGroups} />
+							</stack>
+						</section>
+					</pane>
+					<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<toolbar align="between" variant="desktop">
+							<text value={unwrap(t["usr.title"])} tone="default" />
+							<stack direction="row" gap="8" variant="">
+								<IconBtn label={unwrap(t["usr.refresh"])} icon="refresh" disabled={busy} on:click={refresh} />
+								<if when={screen == "users"}>
+									<IconBtn label={unwrap(t["usr.addUser"])} icon="add" disabled={false} on:click={openCreate} />
+								</if>
+								<if when={screen == "groups"}>
+									<IconBtn label={unwrap(t["usr.addGroup"])} icon="add" disabled={false} on:click={openNewGroup} />
+								</if>
+							</stack>
+						</toolbar>
+						<stack direction="column" gap="12" variant="content-wide">
+							<section title={unwrap(t["usr.activeOrg"])} description="" icon="" variant="group">
+								<propertyList variant="rows">
+									<property label={unwrap(t["usr.organization"])} value={organizationName} tone="default" />
+								</propertyList>
+							</section>
+							<if when={screen == "users"}>
+								<Banner title={unwrap(t["usr.users"])} description={unwrap(t["usr.usersText"])} icon="users" />
+								<Card title="" description="" icon="">
+									<if when={len(users) == 0}>
+										<text value={unwrap(t["usr.noUsers"])} tone="muted" />
+									</if>
+									<tileGrid variant="store" compact={false}>
+										<for each={users} as="u" key={u.id}>
+											<UserTile id={u.id} name={u.displayName} username={u.username} badge={u.badge} on:choose={openUser} />
+										</for>
+									</tileGrid>
+								</Card>
+							</if>
+							<if when={screen == "user"}>
+								<Banner title={unwrap(t["usr.editUser"])} description={unwrap(t["usr.editUserText"])} icon="user" />
+								<Card title={userTitle} description="" icon="">
+									<TextInput label={unwrap(t["usr.displayName"])} value={editName} placeholder="" kind="text" on:change={setEditName} />
+									<Toggle label={unwrap(t["usr.enabled"])} checked={editEnabled} on:change={setEditEnabled} />
+									<Notice text={accountProblem} tone="danger" />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["usr.saveUser"])} icon="" tone="primary" busy={false} disabled={false} on:click={saveUser} />
+									</toolbar>
+								</Card>
+								<Card title={unwrap(t["usr.role"])} description="" icon="">
+									<SelectInput label={unwrap(t["usr.role"])} value={editRole} options={"member\nadmin"} optionLabels={roleNames} on:change={setEditRole} />
+									<MultiSelect label={unwrap(t["usr.orgGroups"])} options={editGroups} emptyText={unwrap(t["usr.noGroups"])} on:toggle={toggleEditGroup} />
+									<Notice text={roleProblem} tone="danger" />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["usr.saveRole"])} icon="" tone="primary" busy={false} disabled={false} on:click={saveRole} />
+									</toolbar>
+								</Card>
+								<Card title={unwrap(t["usr.resetPassword"])} description={unwrap(t["usr.passwordHelp"])} icon="">
+									<TextInput label={unwrap(t["usr.newPassword"])} value={editPassword} placeholder="" kind="password" on:change={setEditPassword} />
+									<Notice text={passwordProblem} tone="danger" />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["usr.resetPassword"])} icon="" tone="default" busy={false} disabled={false} on:click={resetPassword} />
+									</toolbar>
+								</Card>
+								<toolbar align="end" variant="">
+									<Btn label={unwrap(t["usr.deleteUser"])} icon="" tone="danger" busy={false} disabled={false} on:click={askDeleteUser} />
+								</toolbar>
+							</if>
+							<if when={screen == "groups"}>
+								<Banner title={unwrap(t["usr.orgGroupsTitle"])} description={unwrap(t["usr.orgGroupsText"])} icon="groups" />
+								<Card title="" description="" icon="">
+									<if when={len(groups) == 0}>
+										<text value={unwrap(t["usr.noGroups"])} tone="muted" />
+									</if>
+									<tileGrid variant="store" compact={false}>
+										<for each={groups} as="g" key={g.id}>
+											<GroupTile id={g.id} name={g.name} description={g.description} on:choose={openGroup} />
+										</for>
+									</tileGrid>
+								</Card>
+							</if>
+							<if when={screen == "group"}>
+								<Banner title={unwrap(t["usr.editGroup"])} description="" icon="groups" />
+								<Card title={groupTitle} description="" icon="">
+									<TextInput label={unwrap(t["usr.name"])} value={groupName} placeholder="" kind="text" on:change={setGroupName} />
+									<TextInput label={unwrap(t["usr.description"])} value={groupDescription} placeholder="" kind="text" on:change={setGroupDescription} />
+									<MultiSelect label={unwrap(t["usr.permissions"])} options={groupPermissions} emptyText={unwrap(t["usr.noPermissions"])} on:toggle={toggleGroupPermission} />
+									<Notice text={groupProblem} tone="danger" />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["usr.saveGroup"])} icon="" tone="primary" busy={false} disabled={false} on:click={saveGroup} />
+									</toolbar>
+								</Card>
+								<toolbar align="end" variant="">
+									<Btn label={unwrap(t["usr.deleteGroup"])} icon="" tone="danger" busy={false} disabled={false} on:click={askDeleteGroup} />
+								</toolbar>
+							</if>
+							<section title="" description="" icon="" variant="statusbar">
+								<text value={statusLine} tone="muted" />
+							</section>
+						</stack>
+					</pane>
+				</splitView>
+				<FormDialog open={createOpen} title={unwrap(t["usr.addUser"])} submitLabel={unwrap(t["usr.createUser"])} cancelLabel={unwrap(t["usr.cancel"])} busy={createBusy} problem={createProblem} on:submit={createUser} on:cancel={closeCreate}>
+					<TextInput slot="content" label={unwrap(t["usr.username"])} value={createUsername} placeholder="" kind="text" on:change={setCreateUsername} />
+					<TextInput slot="content" label={unwrap(t["usr.displayName"])} value={createDisplayName} placeholder="" kind="text" on:change={setCreateDisplayName} />
+					<TextInput slot="content" label={unwrap(t["usr.initialPassword"])} value={createPassword} placeholder={unwrap(t["usr.passwordHelp"])} kind="password" on:change={setCreatePassword} />
+					<SelectInput slot="content" label={unwrap(t["usr.role"])} value={createRole} options={"member\nadmin"} optionLabels={roleNames} on:change={setCreateRole} />
+					<MultiSelect slot="content" label={unwrap(t["usr.groups"])} options={createGroups} emptyText={unwrap(t["usr.noGroups"])} on:toggle={toggleCreateGroup} />
+				</FormDialog>
+				<FormDialog open={newGroupOpen} title={unwrap(t["usr.newGroupTitle"])} submitLabel={unwrap(t["usr.createGroup"])} cancelLabel={unwrap(t["usr.cancel"])} busy={newGroupBusy} problem={newGroupProblem} on:submit={createGroup} on:cancel={closeNewGroup}>
+					<TextInput slot="content" label={unwrap(t["usr.name"])} value={newGroupName} placeholder="" kind="text" on:change={setNewGroupName} />
+					<TextInput slot="content" label={unwrap(t["usr.description"])} value={newGroupDescription} placeholder="" kind="text" on:change={setNewGroupDescription} />
+					<MultiSelect slot="content" label={unwrap(t["usr.permissions"])} options={newGroupPermissions} emptyText={unwrap(t["usr.noPermissions"])} on:toggle={toggleNewPermission} />
+				</FormDialog>
+				<ConfirmDialog open={deleteUserOpen} title={unwrap(t["usr.deleteUser"])} message={unwrap(t["usr.deleteUserQuestion"])} confirmLabel={unwrap(t["usr.deleteUser"])} cancelLabel={unwrap(t["usr.cancel"])} confirmTone="danger" on:confirm={deleteUser} on:cancel={cancelDeleteUser} />
+				<ConfirmDialog open={deleteGroupOpen} title={unwrap(t["usr.deleteGroup"])} message={unwrap(t["usr.deleteGroupQuestion"])} confirmLabel={unwrap(t["usr.deleteGroup"])} cancelLabel={unwrap(t["usr.cancel"])} confirmTone="danger" on:confirm={deleteGroup} on:cancel={cancelDeleteGroup} />
+			</if>
+		</page>
+	}
+}

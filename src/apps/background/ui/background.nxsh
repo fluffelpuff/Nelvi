@@ -1,0 +1,494 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+struct ServiceRow {
+	string id;
+	string name;
+	string organization;
+	string status;
+	string health;
+	string host;
+	string image;
+	string version;
+}
+
+struct WorkerRow {
+	string id;
+	string kind;
+	string component_;
+	string worker;
+	string runtime;
+	string executable;
+}
+
+struct ScheduleRow {
+	string id;
+	string component_;
+	string schedule;
+	string worker;
+	string scope;
+	string cron;
+	string interval;
+}
+
+struct EventRow {
+	string id;
+	string event_;
+	string component_;
+	string worker;
+	string scope;
+}
+
+struct JobRow {
+	string id;
+	string status;
+	string command;
+	string component_;
+	string worker;
+	string user;
+	string attempts;
+	string progress;
+	string phase;
+	string modified;
+	bool canCancel;
+	bool canRetry;
+}
+
+/** One running service with the button for its container details. **/
+component ServiceRecord(string id, string name, string organization, string status, string health, string host, string image, string version, map[string, string] t) {
+	event details(string id);
+	viewnml {
+		<record primary={name} icon="file">
+			<property label={unwrap(t["bg.organization"])} value={organization} tone="default" />
+			<property label={unwrap(t["bg.status"])} value={status} tone="default" />
+			<property label={unwrap(t["bg.health"])} value={health} tone="default" />
+			<property label={unwrap(t["bg.dockerHost"])} value={host} tone="default" />
+			<property label={unwrap(t["bg.image"])} value={image} tone="default" />
+			<property label={unwrap(t["bg.version"])} value={version} tone="default" />
+			<Btn slot="actions" label={unwrap(t["bg.details"])} icon="" tone="default" busy={false} disabled={false} on:click={open} />
+		</record>
+	}
+	fn open() {
+		emit details(id);
+	}
+}
+
+/** One worker job; the buttons follow the state the Core reports. **/
+component JobRecord(string id, string status, string command, string componentName, string worker, string user, string attempts, string progress, string phase, string modified, bool canCancel, bool canRetry, map[string, string] t) {
+	event cancel(string id);
+	event retry(string id);
+	viewnml {
+		<record primary={status} icon="file">
+			<property label={unwrap(t["bg.command"])} value={command} tone="default" />
+			<property label={unwrap(t["bg.component"])} value={componentName} tone="default" />
+			<property label={unwrap(t["bg.worker"])} value={worker} tone="default" />
+			<property label={unwrap(t["bg.user"])} value={user} tone="default" />
+			<property label={unwrap(t["bg.attempts"])} value={attempts} tone="default" />
+			<property label={unwrap(t["bg.progress"])} value={progress} tone="default" />
+			<property label={unwrap(t["bg.phase"])} value={phase} tone="default" />
+			<property label={unwrap(t["bg.modified"])} value={modified} tone="default" />
+			<stack slot="actions" direction="row" gap="8" variant="">
+				<if when={canCancel}>
+					<Btn label={unwrap(t["bg.cancelJob"])} icon="" tone="warning" busy={false} disabled={false} on:click={askCancel} />
+				</if>
+				<if when={canRetry}>
+					<Btn label={unwrap(t["bg.retry"])} icon="" tone="default" busy={false} disabled={false} on:click={askRetry} />
+				</if>
+			</stack>
+		</record>
+	}
+	fn askCancel() {
+		emit cancel(id);
+	}
+	fn askRetry() {
+		emit retry(id);
+	}
+}
+
+/** Observes the Core runtime, services, workers, schedules, event subscriptions and jobs. **/
+component Main() {
+	state bool ready = false;
+	state bool busy = false;
+	state map[string, string] t = map[string, string]{};
+	state string section = "overview";
+	state string sectionTitle = "";
+	state string uptime = "–";
+	state string goroutines = "";
+	state string activeJobs = "–";
+	state string pending = "–";
+	state ServiceRow[] services = ServiceRow[]{};
+	state WorkerRow[] workers = WorkerRow[]{};
+	state ScheduleRow[] schedules = ScheduleRow[]{};
+	state EventRow[] events = EventRow[]{};
+	state JobRow[] jobs = JobRow[]{};
+	state bool detailsOpen = false;
+	state string detailId = "";
+	state string detailOrganization = "";
+	state string detailHost = "";
+	state string detailContainer = "";
+	state string detailHealth = "";
+	state string detailImage = "";
+	state string detailCpu = "";
+	state string detailMemory = "";
+	state string detailProcesses = "";
+	state bool confirmCancel = false;
+	state string cancelId = "";
+	state string question = "";
+
+	timer after 1 {
+		HostSubscription commandSub = subscribeHost(nelvi::CommandInvoked, onCommand);
+		HostSubscription localeSub = subscribeHost(nelvi::LocaleChanged, onLocale);
+		t = await nelviLabels(bgKeys());
+		sectionTitle = tr("bg.overview");
+		await nelvi::SetChrome("seamless", "244px", true);
+		await nelvi::SetCommand("background.refresh", tr("bg.refreshCommand"), "", "refresh", tr("bg.category"), "Ctrl+R", true);
+		ready = true;
+		await refresh();
+	}
+
+	fn tr(string key) string {
+		return unwrap(t[key]);
+	}
+
+	fn bgKeys() string[] {
+		return string[]{"bg.title", "bg.description", "bg.refresh", "bg.refreshCommand", "bg.category", "bg.monitoring", "bg.overview", "bg.services", "bg.workers", "bg.schedules", "bg.events", "bg.jobs", "bg.runtimeTitle", "bg.runtimeText", "bg.uptime", "bg.goroutines", "bg.activeJobs", "bg.pending", "bg.servicesTitle", "bg.servicesText", "bg.noServices", "bg.noServicesText", "bg.organization", "bg.status", "bg.health", "bg.dockerHost", "bg.image", "bg.version", "bg.details", "bg.detailsTitle", "bg.close", "bg.service", "bg.container", "bg.cpu", "bg.memory", "bg.processes", "bg.workersTitle", "bg.workersText", "bg.noWorkers", "bg.noWorkersText", "bg.component", "bg.worker", "bg.runtime", "bg.executable", "bg.yes", "bg.no", "bg.schedulesText", "bg.noSchedules", "bg.noSchedulesText", "bg.schedule", "bg.scope", "bg.cron", "bg.interval", "bg.eventsTitle", "bg.eventsText", "bg.noEvents", "bg.noEventsText", "bg.jobsTitle", "bg.jobsText", "bg.noJobs", "bg.noJobsText", "bg.command", "bg.user", "bg.attempts", "bg.progress", "bg.phase", "bg.modified", "bg.cancelJob", "bg.cancelJobTitle", "bg.keep", "bg.retry"};
+	}
+
+	/** The Shell changed its language: show the texts in the new one. **/
+	async fn onLocale() {
+		t = await nelviLabels(bgKeys());
+		sectionTitle = tr(strings::Join(string[]{"bg.", section}, ""));
+		await nelvi::SetCommand("background.refresh", tr("bg.refreshCommand"), "", "refresh", tr("bg.category"), "Ctrl+R", true);
+	}
+
+	async fn onCommand(string id) {
+		if id == "background.refresh" {
+			await refresh();
+		}
+	}
+
+	async fn refresh() {
+		busy = true;
+		await loadRuntime();
+		await loadServices();
+		await loadWorkers();
+		await loadSchedules();
+		await loadEvents();
+		await loadJobs();
+		busy = false;
+	}
+
+	async fn report(error problem) {
+		await nelvi::Notify(errorMessage(problem), "danger");
+	}
+
+	async fn loadRuntime() {
+		BackgroundStatusView runtime, error problem = await nelvi::TryBackgroundStatus();
+		if problem == nil {
+			uptime = convert::IntToString(runtime.uptimeSeconds);
+			goroutines = "";
+			if runtime.goroutines > 0 {
+				goroutines = convert::IntToString(runtime.goroutines);
+			}
+		}
+		if problem != nil {
+			await report(problem);
+		}
+		JobStatusResult status, error jobProblem = await nelvi::TryJobStatus();
+		if jobProblem != nil {
+			await report(jobProblem);
+			return;
+		}
+		activeJobs = convert::IntToString(status.engine.active);
+		pending = "0";
+		?int queued = status.counts["queued"];
+		if isSome(queued) {
+			pending = convert::IntToString(unwrap(queued));
+		}
+	}
+
+	async fn loadServices() {
+		ListServicesResult found, error problem = await nelvi::TryListServices();
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		ServiceRow[] next = ServiceRow[]{};
+		for int i = range found.runtime.instances {
+			Instance item = found.runtime.instances[i];
+			next = append(next, ServiceRow{id: item.id, name: item.name, organization: item.organizationId, status: item.state_, health: item.containerHealth, host: item.containerHost, image: item.containerImage, version: item.serviceVersion});
+		}
+		services = next;
+	}
+
+	async fn loadWorkers() {
+		WorkerListView found, error problem = await nelvi::TryListWorkers();
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		WorkerRow[] next = WorkerRow[]{};
+		for int i = range found.workers {
+			WorkerDefinitionView item = found.workers[i];
+			string executable = tr("bg.no");
+			if item.supported {
+				executable = tr("bg.yes");
+			}
+			next = append(next, WorkerRow{id: strings::Join(string[]{item.componentId, item.workerId}, "/"), kind: item.componentKind, component_: item.componentId, worker: item.workerId, runtime: item.runtime, executable: executable});
+		}
+		workers = next;
+	}
+
+	async fn loadSchedules() {
+		ScheduleListView found, error problem = await nelvi::TryListSchedules();
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		ScheduleRow[] next = ScheduleRow[]{};
+		for int i = range found.schedules {
+			ScheduleView item = found.schedules[i];
+			string interval = "";
+			if item.everyMs > 0 {
+				interval = convert::IntToString(item.everyMs);
+			}
+			next = append(next, ScheduleRow{id: strings::Join(string[]{item.componentId, item.scheduleId}, "/"), component_: item.componentId, schedule: item.scheduleId, worker: item.workerId, scope: item.scope, cron: item.cron, interval: interval});
+		}
+		schedules = next;
+	}
+
+	async fn loadEvents() {
+		EventSubscriptionListView found, error problem = await nelvi::TryListEventSubscriptions();
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		EventRow[] next = EventRow[]{};
+		for int i = range found.subscriptions {
+			EventSubscriptionView item = found.subscriptions[i];
+			next = append(next, EventRow{id: strings::Join(string[]{item.componentId, item.workerId, item.event_}, "/"), event_: item.event_, component_: item.componentId, worker: item.workerId, scope: item.scope});
+		}
+		events = next;
+	}
+
+	async fn loadJobs() {
+		JobListView found, error problem = await nelvi::TryListJobs(ListJobsRequest{limit: 100, state_: ""});
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		JobRow[] next = JobRow[]{};
+		for int i = range found.items {
+			JobView item = found.items[i];
+			string modified = await nelvi::FormatDateTime(item.updatedAt);
+			string progress = await nelvi::FormatNumber(item.progress.percent, 1);
+			string attempts = convert::IntToString(item.attempts);
+			next = append(next, JobRow{id: item.id, status: item.state_, command: item.commandId, component_: item.componentId, worker: item.workerId, user: item.ownerUsername, attempts: attempts, progress: progress, phase: item.progress.phase, modified: modified, canCancel: item.canCancel, canRetry: item.canRetry});
+		}
+		jobs = next;
+	}
+
+	async fn showService(string id) {
+		ServiceDiagnostics found, error problem = await nelvi::TryInspectService(id);
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		detailId = found.service.id;
+		detailOrganization = found.service.organizationId;
+		detailHost = found.service.hostId;
+		detailContainer = found.service.containerName;
+		detailHealth = found.service.health;
+		detailImage = found.service.image;
+		detailCpu = found.metrics.cpuPercent;
+		detailMemory = found.metrics.memoryUsage;
+		detailProcesses = found.metrics.pids;
+		detailsOpen = true;
+	}
+
+	fn closeService() {
+		detailsOpen = false;
+	}
+
+	async fn askCancel(string id) {
+		cancelId = id;
+		question = await nelvi::Translate("bg.cancelJobQuestion", strings::Join(string[]{"{\"id\":\"", id, "\"}"}, ""));
+		confirmCancel = true;
+	}
+
+	fn keepJob() {
+		confirmCancel = false;
+	}
+
+	async fn cancelJob() {
+		confirmCancel = false;
+		JobView changed, error problem = await nelvi::TryCancelJob(cancelId);
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		await loadJobs();
+		await loadRuntime();
+	}
+
+	async fn retryJob(string id) {
+		JobView changed, error problem = await nelvi::TryRetryJob(id);
+		if problem != nil {
+			await report(problem);
+			return;
+		}
+		await loadJobs();
+		await loadRuntime();
+	}
+
+	fn goOverview() {
+		section = "overview";
+		sectionTitle = tr("bg.overview");
+	}
+
+	fn goServices() {
+		section = "services";
+		sectionTitle = tr("bg.services");
+	}
+
+	fn goWorkers() {
+		section = "workers";
+		sectionTitle = tr("bg.workers");
+	}
+
+	fn goSchedules() {
+		section = "schedules";
+		sectionTitle = tr("bg.schedules");
+	}
+
+	fn goEvents() {
+		section = "events";
+		sectionTitle = tr("bg.events");
+	}
+
+	fn goJobs() {
+		section = "jobs";
+		sectionTitle = tr("bg.jobs");
+	}
+
+	viewnml {
+		<page layout="desktop" chrome="seamless" title="" description="" icon="">
+			<if when={ready}>
+				<splitView variant="desktop" sidebarWidth="244px">
+					<pane role="sidebar" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<section title={unwrap(t["bg.monitoring"])} description="" icon="" variant="sidebar">
+							<stack direction="column" gap="1" variant="">
+								<SideItem label={unwrap(t["bg.overview"])} icon="info" active={section == "overview"} on:click={goOverview} />
+								<SideItem label={unwrap(t["bg.services"])} icon="service" active={section == "services"} on:click={goServices} />
+								<SideItem label={unwrap(t["bg.workers"])} icon="cpu" active={section == "workers"} on:click={goWorkers} />
+								<SideItem label={unwrap(t["bg.schedules"])} icon="recent" active={section == "schedules"} on:click={goSchedules} />
+								<SideItem label={unwrap(t["bg.events"])} icon="notifications" active={section == "events"} on:click={goEvents} />
+								<SideItem label={unwrap(t["bg.jobs"])} icon="tasks" active={section == "jobs"} on:click={goJobs} />
+							</stack>
+						</section>
+					</pane>
+					<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+						<toolbar align="between" variant="desktop">
+							<stack direction="row" gap="10" variant="">
+								<text value={sectionTitle} tone="default" />
+							</stack>
+							<stack direction="row" gap="8" variant="">
+								<IconBtn label={unwrap(t["bg.refresh"])} icon="refresh" disabled={busy} on:click={refresh} />
+							</stack>
+						</toolbar>
+						<stack direction="column" gap="12" variant="content-wide">
+							<if when={section == "overview"}>
+								<Banner title={unwrap(t["bg.title"])} description={unwrap(t["bg.description"])} icon="cpu" />
+								<section title={unwrap(t["bg.runtimeTitle"])} description={unwrap(t["bg.runtimeText"])} icon="cpu" variant="group">
+									<stack direction="row" gap="10" variant="">
+										<metricCard label={unwrap(t["bg.uptime"])} value={uptime} detail="" icon="" progress={0.0} series="" compact={true} />
+										<if when={goroutines != ""}>
+											<metricCard label={unwrap(t["bg.goroutines"])} value={goroutines} detail="" icon="" progress={0.0} series="" compact={true} />
+										</if>
+										<metricCard label={unwrap(t["bg.activeJobs"])} value={activeJobs} detail="" icon="" progress={0.0} series="" compact={true} />
+										<metricCard label={unwrap(t["bg.pending"])} value={pending} detail="" icon="" progress={0.0} series="" compact={true} />
+									</stack>
+								</section>
+							</if>
+							<if when={section == "services"}>
+								<section title={unwrap(t["bg.servicesTitle"])} description={unwrap(t["bg.servicesText"])} icon="activity" variant="group">
+									<if when={len(services) == 0}>
+										<empty title={unwrap(t["bg.noServices"])} description={unwrap(t["bg.noServicesText"])} icon="service" />
+									</if>
+									<list variant="records">
+										<for each={services} as="row" key={row.id}>
+											<ServiceRecord id={row.id} name={row.name} organization={row.organization} status={row.status} health={row.health} host={row.host} image={row.image} version={row.version} t={t} on:details={showService} />
+										</for>
+									</list>
+								</section>
+							</if>
+							<if when={section == "workers"}>
+								<section title={unwrap(t["bg.workersTitle"])} description={unwrap(t["bg.workersText"])} icon="cpu" variant="group">
+									<if when={len(workers) == 0}>
+										<empty title={unwrap(t["bg.noWorkers"])} description={unwrap(t["bg.noWorkersText"])} icon="cpu" />
+									</if>
+									<list variant="records">
+										<for each={workers} as="row" key={row.id}>
+											<record primary={row.kind} icon="file"><property label={unwrap(t["bg.component"])} value={row.component_} tone="default" /><property label={unwrap(t["bg.worker"])} value={row.worker} tone="default" /><property label={unwrap(t["bg.runtime"])} value={row.runtime} tone="default" /><property label={unwrap(t["bg.executable"])} value={row.executable} tone="default" /></record>
+										</for>
+									</list>
+								</section>
+							</if>
+							<if when={section == "schedules"}>
+								<section title={unwrap(t["bg.schedules"])} description={unwrap(t["bg.schedulesText"])} icon="recent" variant="group">
+									<if when={len(schedules) == 0}>
+										<empty title={unwrap(t["bg.noSchedules"])} description={unwrap(t["bg.noSchedulesText"])} icon="recent" />
+									</if>
+									<list variant="records">
+										<for each={schedules} as="row" key={row.id}>
+											<record primary={row.component_} icon="file"><property label={unwrap(t["bg.schedule"])} value={row.schedule} tone="default" /><property label={unwrap(t["bg.worker"])} value={row.worker} tone="default" /><property label={unwrap(t["bg.scope"])} value={row.scope} tone="default" /><property label={unwrap(t["bg.cron"])} value={row.cron} tone="default" /><property label={unwrap(t["bg.interval"])} value={row.interval} tone="default" /></record>
+										</for>
+									</list>
+								</section>
+							</if>
+							<if when={section == "events"}>
+								<section title={unwrap(t["bg.eventsTitle"])} description={unwrap(t["bg.eventsText"])} icon="notifications" variant="group">
+									<if when={len(events) == 0}>
+										<empty title={unwrap(t["bg.noEvents"])} description={unwrap(t["bg.noEventsText"])} icon="notifications" />
+									</if>
+									<list variant="records">
+										<for each={events} as="row" key={row.id}>
+											<record primary={row.event_} icon="file"><property label={unwrap(t["bg.component"])} value={row.component_} tone="default" /><property label={unwrap(t["bg.worker"])} value={row.worker} tone="default" /><property label={unwrap(t["bg.scope"])} value={row.scope} tone="default" /></record>
+										</for>
+									</list>
+								</section>
+							</if>
+							<if when={section == "jobs"}>
+								<section title={unwrap(t["bg.jobsTitle"])} description={unwrap(t["bg.jobsText"])} icon="tasks" variant="group">
+									<if when={len(jobs) == 0}>
+										<empty title={unwrap(t["bg.noJobs"])} description={unwrap(t["bg.noJobsText"])} icon="tasks" />
+									</if>
+									<list variant="records">
+										<for each={jobs} as="row" key={row.id}>
+											<JobRecord id={row.id} status={row.status} command={row.command} componentName={row.component_} worker={row.worker} user={row.user} attempts={row.attempts} progress={row.progress} phase={row.phase} modified={row.modified} canCancel={row.canCancel} canRetry={row.canRetry} t={t} on:cancel={askCancel} on:retry={retryJob} />
+										</for>
+									</list>
+								</section>
+							</if>
+						</stack>
+						<dialog open={detailsOpen} title={unwrap(t["bg.detailsTitle"])} size="large" closeLabel={unwrap(t["bg.close"])} on:close={closeService}>
+							<propertyList variant="rows">
+								<property label={unwrap(t["bg.service"])} value={detailId} tone="default" />
+								<property label={unwrap(t["bg.organization"])} value={detailOrganization} tone="default" />
+								<property label={unwrap(t["bg.dockerHost"])} value={detailHost} tone="default" />
+								<property label={unwrap(t["bg.container"])} value={detailContainer} tone="default" />
+								<property label={unwrap(t["bg.health"])} value={detailHealth} tone="default" />
+								<property label={unwrap(t["bg.image"])} value={detailImage} tone="default" />
+								<property label={unwrap(t["bg.cpu"])} value={detailCpu} tone="default" />
+								<property label={unwrap(t["bg.memory"])} value={detailMemory} tone="default" />
+								<property label={unwrap(t["bg.processes"])} value={detailProcesses} tone="default" />
+							</propertyList>
+						</dialog>
+						<ConfirmDialog open={confirmCancel} title={unwrap(t["bg.cancelJobTitle"])} message={question} confirmLabel={unwrap(t["bg.cancelJobTitle"])} cancelLabel={unwrap(t["bg.keep"])} confirmTone="warning" on:confirm={cancelJob} on:cancel={keepJob} />
+					</pane>
+				</splitView>
+			</if>
+		</page>
+	}
+}

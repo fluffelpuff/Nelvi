@@ -1,0 +1,9 @@
+# syntax=docker/dockerfile:1.7
+# Cross-package Windows/Linux from Linux; prepare a FreeBSD system-Electron app archive.
+FROM node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates zip tar \
+    && rm -rf /var/lib/apt/lists/*
+COPY docker/desktop/build-targets.sh /usr/local/bin/nelvi-build-targets
+COPY docker/desktop/package-targets.cjs /usr/local/bin/nelvi-package-targets
+RUN chmod 755 /usr/local/bin/nelvi-build-targets
+ENTRYPOINT ["/usr/local/bin/nelvi-build-targets"]

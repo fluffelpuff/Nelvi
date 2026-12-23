@@ -1,0 +1,27 @@
+{
+  "schema": "nelvi.app-source/v1",
+  "type": "native-linux",
+  "id": "org.example.native-firefox",
+  "name": "Firefox APK example",
+  "version": "0.1.0",
+  "publisher": "Example",
+  "description": "Illustrative native v2 package request; not a provisioned application.",
+  "icon": "app",
+  "launchPermission": "org.example.native-firefox.launch",
+  "permissions": ["org.example.native-firefox.launch", "nelvi.runtime.use"],
+  "targets": ["workspace"],
+  "singleInstance": true,
+  "native": {
+    "pids": 256,
+    "network": "public-internet",
+    "persistence": "user-profile"
+  },
+  "nativeInstall": {
+    "baseContract": "nelvi.native-runtime/v2",
+    "distribution": "alpine:3.22",
+    "repositories": ["main", "community"],
+    "packages": ["firefox"],
+    "launcher": ["/usr/bin/firefox"]
+  },
+  "windows": [{"id": "main", "title": "Firefox APK example", "initial": true, "singleton": true, "width": 960, "height": 600}]
+}

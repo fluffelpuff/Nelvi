@@ -1,0 +1,42 @@
+name: nelvi-build
+services:
+  desktop-linux-builder:
+    build:
+      context: .
+      dockerfile: docker/desktop/Dockerfile.linux
+      secrets:
+        - nelvi_build_authorization
+    environment:
+      NELVI_SERVER_URL: "${NELVI_SERVER_URL:?set NELVI_SERVER_URL}"
+      NELVI_VERSION: "${NELVI_VERSION:?set NELVI_VERSION}"
+      NELVI_DESKTOP_TARGET: linux
+    volumes:
+      - ./:/source:ro
+      - ./dist/desktop/linux:/out
+      - nelvi-npm-cache:/cache/npm
+      - nelvi-electron-cache:/root/.cache/electron
+      - nelvi-electron-builder-cache:/root/.cache/electron-builder
+  desktop-windows-builder:
+    build:
+      context: .
+      dockerfile: docker/desktop/Dockerfile.windows
+      secrets:
+        - nelvi_build_authorization
+    environment:
+      NELVI_SERVER_URL: "${NELVI_SERVER_URL:?set NELVI_SERVER_URL}"
+      NELVI_VERSION: "${NELVI_VERSION:?set NELVI_VERSION}"
+      NELVI_DESKTOP_TARGET: windows
+    volumes:
+      - ./:/source:ro
+      - ./dist/desktop/windows:/out
+      - nelvi-npm-cache:/cache/npm
+      - nelvi-electron-cache:/root/.cache/electron
+      - nelvi-electron-builder-cache:/root/.cache/electron-builder
+volumes:
+  nelvi-npm-cache: {}
+  nelvi-electron-cache: {}
+  nelvi-electron-builder-cache: {}
+
+secrets:
+  nelvi_build_authorization:
+    environment: NELVI_BUILD_AUTHORIZATION

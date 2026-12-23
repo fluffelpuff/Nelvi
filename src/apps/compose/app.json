@@ -1,0 +1,48 @@
+{
+  "schema": "nelvi.app-source/v1",
+  "id": "nelvi.compose",
+  "name": "Compose",
+  "version": "26.12.0.26122316",
+  "publisher": "Nelvi",
+  "description": "Manage websites, pages and domains within Nelvi Workspace.",
+  "icon": "globe",
+  "entry": "ui/compose.nxsh",
+  "launchPermission": "nelvi.organizations.manage",
+  "permissions": [
+    "nelvi.organizations.read",
+    "nelvi.organizations.manage"
+  ],
+  "singleInstance": true,
+  "windows": [
+    {
+      "id": "main",
+      "title": "Compose",
+      "initial": true,
+      "singleton": true,
+      "width": 670,
+      "height": 640,
+      "minWidth": 510,
+      "minHeight": 500,
+      "resizeWidth": false,
+      "resizeHeight": true,
+      "allowMaximize": false,
+      "controls": "close-only"
+    },
+    {
+      "id": "editor",
+      "title": "Compose – Website",
+      "initial": false,
+      "singleton": false,
+      "width": 1200,
+      "height": 820,
+      "minWidth": 760,
+      "minHeight": 520
+    }
+  ],
+  "delivery": "prebuilt",
+  "defaultLocale": "en-US",
+  "locales": {
+    "de-DE": "locales/de-DE.json",
+    "en-US": "locales/en-US.json"
+  }
+}

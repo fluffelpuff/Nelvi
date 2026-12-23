@@ -1,0 +1,925 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Platform identities: users, global groups, service accounts, sessions and tokens. **/
+
+struct IdentityRow {
+	string id;
+	string primary;
+	string secondary;
+	string search;
+}
+
+struct SessionLine {
+	string id;
+	string user;
+	string client;
+	string kind;
+	string created;
+}
+
+struct TokenLine {
+	string id;
+	string name;
+	string prefix;
+	string expires;
+}
+
+async fn identityTexts() map[string, string] {
+	return await adminLabels(string[]{"Organisation", "Aktualisieren", "Benutzer hinzufügen", "Gruppe hinzufügen", "Servicekonto hinzufügen", "Benutzer", "Keine Benutzer", "Lege den ersten Benutzer über Benutzer hinzufügen an.", "Zurück zu Benutzern", "Benutzerkonto", "Benutzername", "Plattformrolle", "Aktiv", "Ja", "Nein", "Erstellt", "Konto bearbeiten", "Anzeigename", "Plattformadministrator", "Konto aktiv", "Globale Gruppen", "Änderungen speichern", "Organisationszuordnung", "Keine Organisationszuordnung", "Zielorganisation", "Organisationsrolle", "Mitglied", "Organisationsadministrator", "Zuordnung speichern", "Verschieben statt mehrfach zuordnen: Beim Wechsel in eine andere Organisation werden organisationsbezogene Gruppen der bisherigen Organisation entfernt. Globale Gruppen und die Plattformrolle bleiben erhalten.", "Sicherheit", "Aktive Sitzungen", "API-Tokens", "Neues Passwort", "Mindestens 10 Zeichen. Bestehende Sitzungen werden beendet.", "Passwort zurücksetzen", "Benutzer löschen", "Benutzer wirklich löschen?", "Keine globalen Gruppen", "Zurück zu Gruppen", "Globale Gruppe", "Name", "Beschreibung", "Berechtigungen", "Enthaltene Gruppen", "Gruppe speichern", "Gruppe löschen", "Gruppe wirklich löschen?", "Servicekonten", "Keine Servicekonten", "Zurück zu Servicekonten", "Servicekonto", "Servicekonto speichern", "Token erzeugen", "Servicekonto löschen", "Servicekonto wirklich löschen?", "Keine aktiven Sitzungen", "Eigene API-Tokens", "Keine API-Tokens", "Benutzer erstellen", "Startpasswort", "Mindestens 10 Zeichen.", "Globale Gruppe hinzufügen", "Gruppe erstellen", "Kontoname", "Servicekonto erstellen", "API-Token erzeugen", "Token-Name", "Gültigkeit (Sekunden)", "Secret nur einmal sichtbar: Kopiere das zurückgegebene Token direkt nach dem Erstellen.", "Sitzung verwalten", "Client", "Typ", "Beenden", "Sitzung wirklich beenden?", "API-Token verwalten", "Token", "Präfix", "Ablauf", "Widerrufen", "Token wirklich widerrufen?", "Abbrechen", "Schließen", "Gespeichert."}, string[]{"users.role.admin", "users.role.user", "users.disabled", "section.users", "section.groups", "section.services", "section.security", "section.user-detail", "section.group-detail", "section.service-detail"});
+}
+
+/** Every global group, page by page; a cursor that does not move ends the loop. **/
+async fn identityGroupList(string cursor) Group[] {
+	Group[] rows = Group[]{};
+	GroupPage found, error problem = await nelvi::TryListGroups(ListPageRequest{limit: 500, cursor: cursor});
+	if problem != nil {
+		return rows;
+	}
+	Group[] items = found.items;
+	for int i = range items {
+		rows = append(rows, items[i]);
+	}
+	if found.page.hasMore && found.page.nextCursor != "" && found.page.nextCursor != cursor {
+		Group[] rest = await identityGroupList(found.page.nextCursor);
+		for int i = range rest {
+			rows = append(rows, rest[i]);
+		}
+	}
+	return rows;
+}
+
+/** A time in the language of the workspace. **/
+async fn identityTime(string value) string {
+	if value == "" {
+		return "";
+	}
+	return await nelvi::FormatDateTime(value);
+}
+
+fn groupPickList(Group[] groups, string[] chosen, string except, bool hideSystem) PickOption[] {
+	PickOption[] options = PickOption[]{};
+	for int i = range groups {
+		if groups[i].id != except && !(hideSystem && groups[i].system) {
+			bool checked = false;
+			for int j = range chosen {
+				if chosen[j] == groups[i].id {
+					checked = true;
+				}
+			}
+			options = append(options, PickOption{id: groups[i].id, label: groups[i].name, checked: checked});
+		}
+	}
+	return options;
+}
+
+component IdentityPage(AdminNav nav, string search, string kind) {
+	event go(string target);
+	state map[string, string] t = map[string, string]{};
+	state bool ready = false;
+	state bool busy = false;
+	state string title = "";
+	state string problem = "";
+	state string screen = "list";
+	state string dialog = "";
+	state string confirm = "";
+	state string confirmTitle = "";
+	state string confirmMessage = "";
+	state PublicUser[] accounts = PublicUser[]{};
+	state Group[] groups = Group[]{};
+	state IdentityRow[] rows = IdentityRow[]{};
+	state Organization[] organizations = Organization[]{};
+	state RegisteredPermission[] permissions = RegisteredPermission[]{};
+	state SessionLine[] sessions = SessionLine[]{};
+	state TokenLine[] tokens = TokenLine[]{};
+	state string selected = "";
+	state string username = "";
+	state string displayName = "";
+	state string role = "user";
+	state bool enabled = true;
+	state string roleName = "";
+	state string enabledName = "";
+	state string created = "";
+	state PickOption[] memberships = PickOption[]{};
+	state Organization[] homes = Organization[]{};
+	state string orgIds = "";
+	state string orgLabels = "";
+	state string orgChoice = "";
+	state string orgRole = "member";
+	state string password = "";
+	state string sessionCount = "0";
+	state string tokenCount = "0";
+	state string name = "";
+	state string description = "";
+	state PickOption[] groupPicks = PickOption[]{};
+	state PickOption[] permissionPicks = PickOption[]{};
+	state PickOption[] childPicks = PickOption[]{};
+	state string tokenName = "";
+	state string lifetime = "2592000";
+	state string secret = "";
+	state string detailId = "";
+	state string detailFirst = "";
+	state string detailSecond = "";
+	state string detailThird = "";
+	state string detailFourth = "";
+
+	viewnml {
+		<pane role="content" variant="desktop" title="" icon="" material="" selectionTone="" sidebarLayout="">
+			<if when={ready}>
+				<PageBar nav={nav} title={title} on:go={route}>
+					<stack slot="actions" direction="row" gap="8" variant="">
+						<IconBtn label={unwrap(t["Aktualisieren"])} icon="refresh" disabled={busy} on:click={reload} />
+						<if when={kind == "users"}>
+							<Btn label={unwrap(t["Benutzer hinzufügen"])} icon="add" tone="default" busy={false} disabled={false} on:click={openCreate} />
+						</if>
+						<if when={kind == "groups"}>
+							<Btn label={unwrap(t["Gruppe hinzufügen"])} icon="add" tone="default" busy={false} disabled={false} on:click={openCreate} />
+						</if>
+						<if when={kind == "services"}>
+							<Btn label={unwrap(t["Servicekonto hinzufügen"])} icon="add" tone="default" busy={false} disabled={false} on:click={openCreate} />
+						</if>
+					</stack>
+				</PageBar>
+				<stack direction="column" gap="8" variant="content-wide">
+					<stack direction="column" gap="12" variant="">
+						<if when={screen == "list" && kind == "users"}>
+							<heading value={unwrap(t["Benutzer"])} level={3} />
+							<list variant="grouped">
+								<for each={rows} as="r" key={r.id}>
+									<if when={strings::Contains(r.search, search)}>
+										<AdminRow id={r.id} primary={r.primary} secondary={r.secondary} status="" icon="file" on:choose={open} />
+									</if>
+								</for>
+							</list>
+							<if when={len(rows) == 0}>
+								<empty title={unwrap(t["Keine Benutzer"])} description={unwrap(t["Lege den ersten Benutzer über Benutzer hinzufügen an."])} icon="users" />
+							</if>
+						</if>
+						<if when={screen == "list" && kind == "groups"}>
+							<heading value={unwrap(t["Globale Gruppen"])} level={3} />
+							<list variant="grouped">
+								<for each={rows} as="r" key={r.id}>
+									<if when={strings::Contains(r.search, search)}>
+										<AdminRow id={r.id} primary={r.primary} secondary={r.secondary} status="" icon="file" on:choose={open} />
+									</if>
+								</for>
+							</list>
+							<if when={len(rows) == 0}>
+								<empty title={unwrap(t["Keine globalen Gruppen"])} description="" icon="groups" />
+							</if>
+						</if>
+						<if when={screen == "list" && kind == "services"}>
+							<heading value={unwrap(t["Servicekonten"])} level={3} />
+							<list variant="grouped">
+								<for each={rows} as="r" key={r.id}>
+									<if when={strings::Contains(r.search, search)}>
+										<AdminRow id={r.id} primary={r.primary} secondary={r.secondary} status="" icon="file" on:choose={open} />
+									</if>
+								</for>
+							</list>
+							<if when={len(rows) == 0}>
+								<empty title={unwrap(t["Keine Servicekonten"])} description="" icon="service" />
+							</if>
+						</if>
+						<if when={kind == "security"}>
+							<heading value={unwrap(t["Aktive Sitzungen"])} level={3} />
+							<list variant="grouped">
+								<for each={sessions} as="s" key={s.id}>
+									<MemberLine id={s.id} primary={s.user} secondary={s.client} status={s.kind} icon="user" on:choose={openSession} />
+								</for>
+							</list>
+							<if when={len(sessions) == 0}>
+								<empty title={unwrap(t["Keine aktiven Sitzungen"])} description="" icon="user" />
+							</if>
+							<heading value={unwrap(t["Eigene API-Tokens"])} level={3} />
+							<list variant="grouped">
+								<for each={tokens} as="k" key={k.id}>
+									<MemberLine id={k.id} primary={k.name} secondary={k.prefix} status="" icon="key" on:choose={openToken} />
+								</for>
+							</list>
+							<if when={len(tokens) == 0}>
+								<empty title={unwrap(t["Keine API-Tokens"])} description="" icon="key" />
+							</if>
+						</if>
+						<if when={screen == "user"}>
+							<toolbar align="between" variant="">
+								<Btn label={unwrap(t["Zurück zu Benutzern"])} icon="chevronLeft" tone="default" busy={false} disabled={false} on:click={back} />
+							</toolbar>
+							<heading value={unwrap(t["Benutzerkonto"])} level={3} />
+							<text value={name} tone="default" />
+							<propertyList variant="rows">
+								<property label={unwrap(t["Benutzername"])} value={username} tone="default" />
+								<property label={unwrap(t["Plattformrolle"])} value={roleName} tone="default" />
+								<property label={unwrap(t["Aktiv"])} value={enabledName} tone="default" />
+								<property label={unwrap(t["Erstellt"])} value={created} tone="default" />
+							</propertyList>
+							<section title={unwrap(t["Konto bearbeiten"])} description="" icon="user" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<TextInput label={unwrap(t["Anzeigename"])} value={displayName} placeholder="" kind="text" on:change={setDisplayName} />
+									<SelectInput label={unwrap(t["Plattformrolle"])} value={role} options={"user\nadmin"} optionLabels={strings::Join(string[]{unwrap(t["Benutzer"]), unwrap(t["Plattformadministrator"])}, "\n")} on:change={setRole} />
+									<Toggle label={unwrap(t["Konto aktiv"])} checked={enabled} on:change={setEnabled} />
+									<MultiSelect label={unwrap(t["Globale Gruppen"])} options={groupPicks} emptyText="" on:toggle={flipGroup} />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["Änderungen speichern"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveUser} />
+									</toolbar>
+								</stack>
+							</section>
+							<section title={unwrap(t["Organisationszuordnung"])} description="" icon="building" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<list variant="grouped">
+										<for each={homes} as="o" key={o.id}>
+											<listRow primary={o.name} secondary={o.slug} status="" icon="building" variant="grouped" clickable={false} />
+										</for>
+									</list>
+									<if when={len(homes) == 0}>
+										<empty title={unwrap(t["Keine Organisationszuordnung"])} description="" icon="building" />
+									</if>
+									<SelectInput label={unwrap(t["Zielorganisation"])} value={orgChoice} options={orgIds} optionLabels={orgLabels} on:change={setOrg} />
+									<SelectInput label={unwrap(t["Organisationsrolle"])} value={orgRole} options={"member\nadmin"} optionLabels={strings::Join(string[]{unwrap(t["Mitglied"]), unwrap(t["Organisationsadministrator"])}, "\n")} on:change={setOrgRole} />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["Zuordnung speichern"])} icon="" tone="primary" busy={busy} disabled={orgChoice == ""} on:click={moveUser} />
+									</toolbar>
+									<status label="" value={unwrap(t["Verschieben statt mehrfach zuordnen: Beim Wechsel in eine andere Organisation werden organisationsbezogene Gruppen der bisherigen Organisation entfernt. Globale Gruppen und die Plattformrolle bleiben erhalten."])} tone="warning" />
+								</stack>
+							</section>
+							<section title={unwrap(t["Sicherheit"])} description="" icon="key" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<propertyList variant="rows">
+										<property label={unwrap(t["Aktive Sitzungen"])} value={sessionCount} tone="default" />
+										<property label={unwrap(t["API-Tokens"])} value={tokenCount} tone="default" />
+									</propertyList>
+									<TextInput label={unwrap(t["Neues Passwort"])} value={password} placeholder={unwrap(t["Mindestens 10 Zeichen. Bestehende Sitzungen werden beendet."])} kind="password" on:change={setPassword} />
+									<toolbar align="between" variant="">
+										<Btn label={unwrap(t["Benutzer löschen"])} icon="" tone="danger" busy={false} disabled={busy} on:click={askDelete} />
+										<Btn label={unwrap(t["Passwort zurücksetzen"])} icon="" tone="default" busy={busy} disabled={password == ""} on:click={resetPassword} />
+									</toolbar>
+								</stack>
+							</section>
+						</if>
+						<if when={screen == "group"}>
+							<toolbar align="between" variant="">
+								<Btn label={unwrap(t["Zurück zu Gruppen"])} icon="chevronLeft" tone="default" busy={false} disabled={false} on:click={back} />
+							</toolbar>
+							<section title={unwrap(t["Globale Gruppe"])} description={name} icon="groups" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<TextInput label={unwrap(t["Name"])} value={name} placeholder="" kind="text" on:change={setName} />
+									<TextInput label={unwrap(t["Beschreibung"])} value={description} placeholder="" kind="text" on:change={setDescription} />
+									<MultiSelect label={unwrap(t["Berechtigungen"])} options={permissionPicks} emptyText="" on:toggle={flipPermission} />
+									<MultiSelect label={unwrap(t["Enthaltene Gruppen"])} options={childPicks} emptyText="" on:toggle={flipChild} />
+									<toolbar align="between" variant="">
+										<Btn label={unwrap(t["Gruppe löschen"])} icon="" tone="danger" busy={false} disabled={busy} on:click={askDelete} />
+										<Btn label={unwrap(t["Gruppe speichern"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveGroup} />
+									</toolbar>
+								</stack>
+							</section>
+						</if>
+						<if when={screen == "service"}>
+							<toolbar align="between" variant="">
+								<Btn label={unwrap(t["Zurück zu Servicekonten"])} icon="chevronLeft" tone="default" busy={false} disabled={false} on:click={back} />
+							</toolbar>
+							<section title={unwrap(t["Servicekonto"])} description={name} icon="service" variant="group">
+								<stack direction="column" gap="8" variant="">
+									<TextInput label={unwrap(t["Anzeigename"])} value={displayName} placeholder="" kind="text" on:change={setDisplayName} />
+									<Toggle label={unwrap(t["Konto aktiv"])} checked={enabled} on:change={setEnabled} />
+									<MultiSelect label={unwrap(t["Globale Gruppen"])} options={groupPicks} emptyText="" on:toggle={flipGroup} />
+									<toolbar align="end" variant="">
+										<Btn label={unwrap(t["Servicekonto speichern"])} icon="" tone="primary" busy={busy} disabled={false} on:click={saveService} />
+									</toolbar>
+									<propertyList variant="rows">
+										<property label={unwrap(t["API-Tokens"])} value={tokenCount} tone="default" />
+									</propertyList>
+									<toolbar align="between" variant="">
+										<Btn label={unwrap(t["Servicekonto löschen"])} icon="" tone="danger" busy={false} disabled={busy} on:click={askDelete} />
+										<Btn label={unwrap(t["Token erzeugen"])} icon="key" tone="default" busy={false} disabled={false} on:click={openNewToken} />
+									</toolbar>
+								</stack>
+							</section>
+						</if>
+					</stack>
+				</stack>
+				<PageFoot title={title} workspaceLabel={unwrap(t["Organisation"])} />
+				<ConfirmDialog open={confirm != ""} title={confirmTitle} message={confirmMessage} confirmLabel={confirmTitle} cancelLabel={unwrap(t["Abbrechen"])} confirmTone="danger" on:confirm={accept} on:cancel={cancelConfirm} />
+				<FormDialog open={dialog == "user"} title={unwrap(t["Benutzer hinzufügen"])} submitLabel={unwrap(t["Benutzer erstellen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={createUser} on:cancel={closeDialog}>
+					<TextInput label={unwrap(t["Benutzername"])} value={username} placeholder="" kind="text" on:change={setUsername} />
+					<TextInput label={unwrap(t["Anzeigename"])} value={displayName} placeholder="" kind="text" on:change={setDisplayName} />
+					<TextInput label={unwrap(t["Startpasswort"])} value={password} placeholder={unwrap(t["Mindestens 10 Zeichen."])} kind="password" on:change={setPassword} />
+					<if when={dialog == "user"}>
+						<SelectInput label={unwrap(t["Plattformrolle"])} value={role} options={"user\nadmin"} optionLabels={strings::Join(string[]{unwrap(t["Benutzer"]), unwrap(t["Plattformadministrator"])}, "\n")} on:change={setRole} />
+						<MultiSelect label={unwrap(t["Globale Gruppen"])} options={groupPicks} emptyText="" on:toggle={flipGroup} />
+						<SelectInput label={unwrap(t["Zielorganisation"])} value={orgChoice} options={orgIds} optionLabels={orgLabels} on:change={setOrg} />
+						<SelectInput label={unwrap(t["Organisationsrolle"])} value={orgRole} options={"member\nadmin"} optionLabels={strings::Join(string[]{unwrap(t["Mitglied"]), unwrap(t["Organisationsadministrator"])}, "\n")} on:change={setOrgRole} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "group"} title={unwrap(t["Globale Gruppe hinzufügen"])} submitLabel={unwrap(t["Gruppe erstellen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={createGroup} on:cancel={closeDialog}>
+					<TextInput label={unwrap(t["Name"])} value={name} placeholder="" kind="text" on:change={setName} />
+					<TextInput label={unwrap(t["Beschreibung"])} value={description} placeholder="" kind="text" on:change={setDescription} />
+					<if when={dialog == "group"}>
+						<MultiSelect label={unwrap(t["Berechtigungen"])} options={permissionPicks} emptyText="" on:toggle={flipPermission} />
+						<MultiSelect label={unwrap(t["Enthaltene Gruppen"])} options={childPicks} emptyText="" on:toggle={flipChild} />
+					</if>
+				</FormDialog>
+				<FormDialog open={dialog == "service"} title={unwrap(t["Servicekonto hinzufügen"])} submitLabel={unwrap(t["Servicekonto erstellen"])} cancelLabel={unwrap(t["Abbrechen"])} busy={busy} problem={problem} on:submit={createService} on:cancel={closeDialog}>
+					<TextInput label={unwrap(t["Kontoname"])} value={username} placeholder="" kind="text" on:change={setUsername} />
+					<TextInput label={unwrap(t["Anzeigename"])} value={displayName} placeholder="" kind="text" on:change={setDisplayName} />
+					<if when={dialog == "service"}>
+						<MultiSelect label={unwrap(t["Globale Gruppen"])} options={groupPicks} emptyText="" on:toggle={flipGroup} />
+						<SelectInput label={unwrap(t["Zielorganisation"])} value={orgChoice} options={orgIds} optionLabels={orgLabels} on:change={setOrg} />
+						<SelectInput label={unwrap(t["Organisationsrolle"])} value={orgRole} options={"member\nadmin"} optionLabels={strings::Join(string[]{unwrap(t["Mitglied"]), unwrap(t["Organisationsadministrator"])}, "\n")} on:change={setOrgRole} />
+					</if>
+				</FormDialog>
+				<if when={dialog == "token"}>
+					<dialog open={true} title={unwrap(t["API-Token erzeugen"])} size="small" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<stack direction="column" gap="8" variant="">
+							<TextInput label={unwrap(t["Token-Name"])} value={tokenName} placeholder="" kind="text" on:change={setTokenName} />
+							<TextInput label={unwrap(t["Gültigkeit (Sekunden)"])} value={lifetime} placeholder="" kind="number" on:change={setLifetime} />
+							<status label="" value={unwrap(t["Secret nur einmal sichtbar: Kopiere das zurückgegebene Token direkt nach dem Erstellen."])} tone="warning" />
+							<if when={secret != ""}>
+								<text value={secret} tone="warning" />
+							</if>
+							<Notice text={problem} tone="danger" />
+						</stack>
+						<stack slot="actions" direction="row" gap="8" variant="">
+							<Btn label={unwrap(t["Schließen"])} icon="" tone="default" busy={false} disabled={busy} on:click={closeDialog} />
+							<Btn label={unwrap(t["Token erzeugen"])} icon="" tone="primary" busy={busy} disabled={false} on:click={createToken} />
+						</stack>
+					</dialog>
+				</if>
+				<if when={dialog == "session"}>
+					<dialog open={true} title={unwrap(t["Sitzung verwalten"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<propertyList variant="rows">
+							<property label={unwrap(t["Benutzer"])} value={detailFirst} tone="default" />
+							<property label={unwrap(t["Client"])} value={detailSecond} tone="default" />
+							<property label={unwrap(t["Typ"])} value={detailThird} tone="default" />
+							<property label={unwrap(t["Erstellt"])} value={detailFourth} tone="default" />
+						</propertyList>
+						<stack slot="actions" direction="row" gap="8" variant="">
+							<Btn label={unwrap(t["Schließen"])} icon="" tone="default" busy={false} disabled={busy} on:click={closeDialog} />
+							<Btn label={unwrap(t["Beenden"])} icon="" tone="danger" busy={busy} disabled={false} on:click={askSession} />
+						</stack>
+					</dialog>
+				</if>
+				<if when={dialog == "key"}>
+					<dialog open={true} title={unwrap(t["API-Token verwalten"])} size="medium" closeLabel={unwrap(t["Schließen"])} on:close={closeDialog}>
+						<propertyList variant="rows">
+							<property label={unwrap(t["Token"])} value={detailFirst} tone="default" />
+							<property label={unwrap(t["Präfix"])} value={detailSecond} tone="default" />
+							<property label={unwrap(t["Ablauf"])} value={detailThird} tone="default" />
+						</propertyList>
+						<stack slot="actions" direction="row" gap="8" variant="">
+							<Btn label={unwrap(t["Schließen"])} icon="" tone="default" busy={false} disabled={busy} on:click={closeDialog} />
+							<Btn label={unwrap(t["Widerrufen"])} icon="" tone="danger" busy={busy} disabled={false} on:click={askToken} />
+						</stack>
+					</dialog>
+				</if>
+			</if>
+		</pane>
+	}
+
+	fn route(string target) {
+		emit go(target);
+	}
+
+	fn setTitle() {
+		string key = kind;
+		if screen != "list" {
+			key = strings::Join(string[]{screen, "-detail"}, "");
+		}
+		title = unwrap(t[strings::Join(string[]{"section.", key}, "")]);
+		if key == "groups" {
+			title = unwrap(t["Globale Gruppen"]);
+		}
+	}
+
+	fn back() {
+		screen = "list";
+		selected = "";
+		setTitle();
+	}
+
+	fn closeDialog() {
+		dialog = "";
+		secret = "";
+		password = "";
+	}
+
+	fn cancelConfirm() {
+		confirm = "";
+	}
+
+	fn setUsername(string value) {
+		username = value;
+	}
+
+	fn setDisplayName(string value) {
+		displayName = value;
+	}
+
+	fn setRole(string value) {
+		role = value;
+	}
+
+	fn setEnabled(bool value) {
+		enabled = value;
+	}
+
+	fn setOrg(string value) {
+		orgChoice = value;
+	}
+
+	fn setOrgRole(string value) {
+		orgRole = value;
+	}
+
+	fn setPassword(string value) {
+		password = value;
+	}
+
+	fn setName(string value) {
+		name = value;
+	}
+
+	fn setDescription(string value) {
+		description = value;
+	}
+
+	fn setTokenName(string value) {
+		tokenName = value;
+	}
+
+	fn setLifetime(string value) {
+		lifetime = value;
+	}
+
+	fn flipGroup(string id, bool checked) {
+		groupPicks = pickToggle(groupPicks, id, checked);
+	}
+
+	fn flipPermission(string id, bool checked) {
+		permissionPicks = pickToggle(permissionPicks, id, checked);
+	}
+
+	fn flipChild(string id, bool checked) {
+		childPicks = pickToggle(childPicks, id, checked);
+	}
+
+	fn permissionList(string[] chosen) PickOption[] {
+		PickOption[] options = PickOption[]{};
+		for int i = range permissions {
+			PermissionDefinition d = permissions[i].definition;
+			string label = d.label;
+			if label == "" {
+				label = d.id;
+			}
+			bool checked = false;
+			for int j = range chosen {
+				if chosen[j] == d.id {
+					checked = true;
+				}
+			}
+			options = append(options, PickOption{id: d.id, label: label, checked: checked});
+		}
+		return options;
+	}
+
+	fn organizationChoices(string wanted) {
+		PickOption[] options = PickOption[]{};
+		for int i = range organizations {
+			options = append(options, PickOption{id: organizations[i].id, label: organizations[i].name, checked: false});
+		}
+		orgIds = pickIds(options);
+		orgLabels = pickLabels(options);
+		orgChoice = wanted;
+		if orgChoice == "" && len(organizations) > 0 {
+			orgChoice = organizations[0].id;
+		}
+	}
+
+	fn openCreate() {
+		username = "";
+		displayName = "";
+		password = "";
+		role = "user";
+		orgRole = "member";
+		name = "";
+		description = "";
+		problem = "";
+		groupPicks = groupPickList(groups, string[]{}, "", false);
+		permissionPicks = permissionList(string[]{});
+		childPicks = groupPickList(groups, string[]{}, "", true);
+		organizationChoices("");
+		if kind == "users" {
+			dialog = "user";
+		}
+		if kind == "groups" {
+			dialog = "group";
+		}
+		if kind == "services" {
+			dialog = "service";
+		}
+	}
+
+	fn openNewToken() {
+		tokenName = "";
+		lifetime = "2592000";
+		secret = "";
+		problem = "";
+		dialog = "token";
+	}
+
+	fn openSession(string id) {
+		for int i = range sessions {
+			if sessions[i].id == id {
+				detailId = id;
+				detailFirst = sessions[i].user;
+				detailSecond = sessions[i].client;
+				detailThird = sessions[i].kind;
+				detailFourth = sessions[i].created;
+				dialog = "session";
+			}
+		}
+	}
+
+	fn openToken(string id) {
+		for int i = range tokens {
+			if tokens[i].id == id {
+				detailId = id;
+				detailFirst = tokens[i].name;
+				detailSecond = tokens[i].prefix;
+				detailThird = tokens[i].expires;
+				dialog = "key";
+			}
+		}
+	}
+
+	async fn open(string id) {
+		selected = id;
+		password = "";
+		await showSelected();
+		if kind == "users" {
+			screen = "user";
+		}
+		if kind == "groups" {
+			screen = "group";
+		}
+		if kind == "services" {
+			screen = "service";
+		}
+		setTitle();
+	}
+
+	/** Fills the form of the selected object from the loaded data. **/
+	async fn showSelected() {
+		if kind == "groups" {
+			for int i = range groups {
+				if groups[i].id == selected {
+					name = groups[i].name;
+					description = groups[i].description;
+					permissionPicks = permissionList(groups[i].permissions);
+					childPicks = groupPickList(groups, groups[i].memberGroupIds, selected, true);
+				}
+			}
+			return;
+		}
+		PublicUser account = PublicUser{id: "", kind: "", username: "", displayName: "", role: "", assignedRole: "", enabled: false, groupIds: string[]{}, globalGroupIds: string[]{}, organizationGroupIds: string[]{}, homeOrganizationId: "", organizationId: "", organizationRole: "", createdAt: "", updatedAt: ""};
+		for int i = range accounts {
+			if accounts[i].id == selected {
+				account = accounts[i];
+			}
+		}
+		name = account.displayName;
+		displayName = account.displayName;
+		username = account.username;
+		role = account.role;
+		enabled = account.enabled;
+		roleName = unwrap(t["users.role.user"]);
+		if account.role == "admin" {
+			roleName = unwrap(t["users.role.admin"]);
+		}
+		if !account.enabled {
+			roleName = unwrap(t["users.disabled"]);
+		}
+		enabledName = unwrap(t["Nein"]);
+		if account.enabled {
+			enabledName = unwrap(t["Ja"]);
+		}
+		created = await identityTime(account.createdAt);
+		groupPicks = groupPickList(groups, account.groupIds, "", false);
+		if kind == "services" {
+			TokenPage keys, error keysProblem = await nelvi::TryListTokens(ListTokensRequest{userId: selected, limit: 200});
+			tokenCount = "0";
+			if keysProblem == nil {
+				tokenCount = convert::IntToString(len(keys.items));
+			}
+			return;
+		}
+		UserOrganizationsView found, error foundProblem = await nelvi::TryUserOrganizations(selected);
+		Organization[] mine = Organization[]{};
+		string wanted = "";
+		orgRole = "member";
+		if foundProblem == nil {
+			mine = found.items;
+			if isSome(found.assignment) {
+				OrganizationAssignment assignment = unwrap(found.assignment);
+				wanted = assignment.organizationId;
+				if assignment.role != "" {
+					orgRole = assignment.role;
+				}
+			}
+		}
+		if wanted == "" {
+			wanted = account.homeOrganizationId;
+		}
+		if wanted == "" && len(mine) > 0 {
+			wanted = mine[0].id;
+		}
+		homes = mine;
+		organizationChoices(wanted);
+		SessionPage open_, error sessionProblem = await nelvi::TryListSessions(ListSessionsRequest{userId: selected, all: false, limit: 200});
+		sessionCount = "0";
+		if sessionProblem == nil {
+			sessionCount = convert::IntToString(len(open_.items));
+		}
+		TokenPage keys, error keysProblem = await nelvi::TryListTokens(ListTokensRequest{userId: selected, limit: 200});
+		tokenCount = "0";
+		if keysProblem == nil {
+			tokenCount = convert::IntToString(len(keys.items));
+		}
+	}
+
+	async fn load() {
+		if kind == "users" || kind == "services" || kind == "groups" {
+			groups = await identityGroupList("");
+		}
+		if kind == "users" || kind == "services" {
+			OrganizationListView found, error foundProblem = await nelvi::TryListOrganizations();
+			if foundProblem == nil {
+				organizations = found.items;
+			}
+		}
+		if kind == "users" {
+			PublicUserPage found, error foundProblem = await nelvi::TryListUsers(ListUsersRequest{limit: 200, cursor: "", query: ""});
+			if foundProblem == nil {
+				accounts = found.items;
+			}
+		}
+		if kind == "services" {
+			PublicUserPage found, error foundProblem = await nelvi::TryListServiceAccounts(ListPageRequest{limit: 200, cursor: ""});
+			if foundProblem == nil {
+				accounts = found.items;
+			}
+		}
+		IdentityRow[] next = IdentityRow[]{};
+		if kind == "users" || kind == "services" {
+			for int i = range accounts {
+				PublicUser x = accounts[i];
+				next = append(next, IdentityRow{id: x.id, primary: x.displayName, secondary: x.username, search: strings::ToLower(strings::Join(string[]{x.displayName, x.username, x.role}, " "))});
+			}
+		}
+		if kind == "groups" {
+			RegisteredPermission[] found, error foundProblem = await nelvi::TryPermissionCatalog();
+			if foundProblem == nil {
+				permissions = found;
+			}
+			for int i = range groups {
+				Group x = groups[i];
+				next = append(next, IdentityRow{id: x.id, primary: x.name, secondary: x.description, search: strings::ToLower(strings::Join(string[]{x.name, x.description}, " "))});
+			}
+		}
+		rows = next;
+		if kind == "security" {
+			SessionPage open_, error sessionProblem = await nelvi::TryListSessions(ListSessionsRequest{userId: "", all: true, limit: 300});
+			SessionLine[] lines = SessionLine[]{};
+			if sessionProblem == nil {
+				SessionView[] items = open_.items;
+				for int i = range items {
+					string when_ = await identityTime(items[i].createdAt);
+					lines = append(lines, SessionLine{id: items[i].id, user: items[i].principal.username, client: items[i].clientName, kind: items[i].clientKind, created: when_});
+				}
+			}
+			sessions = lines;
+			TokenPage keys, error keysProblem = await nelvi::TryListTokens(ListTokensRequest{userId: "", limit: 200});
+			TokenLine[] found = TokenLine[]{};
+			if keysProblem == nil {
+				TokenView[] items = keys.items;
+				for int i = range items {
+					string until = await identityTime(items[i].expiresAt);
+					found = append(found, TokenLine{id: items[i].id, name: items[i].name, prefix: items[i].prefix, expires: until});
+				}
+			}
+			tokens = found;
+		}
+		if selected != "" {
+			bool present = false;
+			for int i = range rows {
+				if rows[i].id == selected {
+					present = true;
+				}
+			}
+			if present {
+				await showSelected();
+			}
+			if !present {
+				back();
+			}
+		}
+	}
+
+	async fn reload() {
+		await load();
+	}
+
+	async fn finish(string failure) {
+		busy = false;
+		if failure != "" {
+			problem = failure;
+			await nelvi::Notify(failure, "error");
+			return;
+		}
+		dialog = "";
+		password = "";
+		await load();
+		await nelvi::Notify(unwrap(t["Gespeichert."]), "success");
+	}
+
+	async fn createUser() {
+		busy = true;
+		problem = "";
+		PublicUser made, error failure = await nelvi::TryCreateUser(CreateUserRequest{username: username, displayName: displayName, role: role, password: password, groupIds: pickedIds(groupPicks), organizationId: orgChoice, organizationRole: orgRole, organizationGroupIds: string[]{}});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn saveUser() {
+		busy = true;
+		PublicUser made, error failure = await nelvi::TryUpdateUser(UpdateUserRequest{id: selected, displayName: displayName, role: role, enabled: enabled, groupIds: pickedIds(groupPicks)});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn moveUser() {
+		busy = true;
+		MoveUserToOrganizationResult made, error failure = await nelvi::TryMoveUserToOrganization(MoveUserToOrganizationRequest{userId: selected, username: "", organizationId: orgChoice, role: orgRole, groupIds: none(string[]), groupIdsText: ""});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn resetPassword() {
+		busy = true;
+		SetUserPasswordResult made, error failure = await nelvi::TrySetUserPassword(SetUserPasswordRequest{id: selected, password: password});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn createGroup() {
+		busy = true;
+		problem = "";
+		Group made, error failure = await nelvi::TryCreateGroup(CreateGroupRequest{name: name, description: description, permissions: pickedIds(permissionPicks), memberGroupIds: pickedIds(childPicks)});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn saveGroup() {
+		busy = true;
+		Group made, error failure = await nelvi::TryUpdateGroup(UpdateGroupRequest{id: selected, name: name, description: description, permissions: pickedIds(permissionPicks), memberGroupIds: some(pickedIds(childPicks))});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn createService() {
+		busy = true;
+		problem = "";
+		PublicUser made, error failure = await nelvi::TryCreateServiceAccount(CreateServiceAccountRequest{username: username, displayName: displayName, groupIds: pickedIds(groupPicks), organizationId: orgChoice, organizationRole: orgRole, organizationGroupIds: string[]{}});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	async fn saveService() {
+		busy = true;
+		PublicUser made, error failure = await nelvi::TryUpdateServiceAccount(UpdateServiceAccountRequest{id: selected, displayName: displayName, enabled: enabled, groupIds: pickedIds(groupPicks)});
+		if failure != nil {
+			await finish(errorMessage(failure));
+			return;
+		}
+		await finish("");
+	}
+
+	/** The secret stays only in this dialog; closing it forgets the value. **/
+	async fn createToken() {
+		busy = true;
+		problem = "";
+		secret = "";
+		int seconds, error parseError = convert::ParseInt(strings::Trim(lifetime));
+		if parseError != nil {
+			seconds = 2592000;
+		}
+		CreateTokenResult made, error failure = await nelvi::TryCreateToken(CreateTokenRequest{userId: selected, name: tokenName, expiresInSeconds: seconds});
+		busy = false;
+		if failure != nil {
+			problem = errorMessage(failure);
+			return;
+		}
+		secret = made.token;
+		tokenName = "";
+		await showSelected();
+	}
+
+	fn ask(string next, string heading_, string message) {
+		confirm = next;
+		confirmTitle = heading_;
+		confirmMessage = message;
+	}
+
+	fn askDelete() {
+		if kind == "users" {
+			ask("user", unwrap(t["Benutzer löschen"]), unwrap(t["Benutzer wirklich löschen?"]));
+		}
+		if kind == "groups" {
+			ask("group", unwrap(t["Gruppe löschen"]), unwrap(t["Gruppe wirklich löschen?"]));
+		}
+		if kind == "services" {
+			ask("service", unwrap(t["Servicekonto löschen"]), unwrap(t["Servicekonto wirklich löschen?"]));
+		}
+	}
+
+	fn askSession() {
+		dialog = "";
+		ask("session", unwrap(t["Beenden"]), unwrap(t["Sitzung wirklich beenden?"]));
+	}
+
+	fn askToken() {
+		dialog = "";
+		ask("key", unwrap(t["Widerrufen"]), unwrap(t["Token wirklich widerrufen?"]));
+	}
+
+	async fn accept() {
+		string wanted = confirm;
+		confirm = "";
+		busy = true;
+		string failure = "";
+		if wanted == "user" {
+			DeleteUserResult done, error problem_ = await nelvi::TryDeleteUser(selected);
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		if wanted == "group" {
+			DeleteGroupResult done, error problem_ = await nelvi::TryDeleteGroup(selected);
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		if wanted == "service" {
+			DeleteServiceAccountResult done, error problem_ = await nelvi::TryDeleteServiceAccount(selected);
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		if wanted == "session" {
+			RevokeSessionResult done, error problem_ = await nelvi::TryRevokeSession(detailId);
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		if wanted == "key" {
+			RevokeTokenResult done, error problem_ = await nelvi::TryRevokeToken(detailId);
+			if problem_ != nil {
+				failure = errorMessage(problem_);
+			}
+		}
+		await finish(failure);
+	}
+
+	async fn onIdentity() {
+		await load();
+	}
+
+	timer after 1 {
+		HostSubscription sub = subscribeHost(nelvi::IdentityUpdated, onIdentity);
+		t = await identityTexts();
+		setTitle();
+		await load();
+		ready = true;
+	}
+}

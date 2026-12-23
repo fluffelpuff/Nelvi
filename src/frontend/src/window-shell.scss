@@ -1,0 +1,26 @@
+/* Shared window motion lives globally so every Nelvi window (managed app and shell window) follows the same contract. */
+.app-window.is-window-transitioning{pointer-events:none;will-change:transform,opacity;backface-visibility:hidden;transform-origin:center center}
+.app-window.is-minimizing{animation:nelvi-window-minimize .14s cubic-bezier(.4,0,1,1) both!important}
+.app-window.is-restoring{animation:nelvi-window-restore .16s cubic-bezier(.16,1,.3,1) both!important}
+/* First visible frame is atomic; opacity/transform animating the glass compositor flickers on some Macs. */
+.app-window.is-opening{animation:none!important}
+/* Do not animate the initial chrome, shadows or app controls into place.
+   The gate is installed before the first paint and removed two painted frames
+   after reveal; ordinary focus transitions work normally afterwards. */
+.app-window.is-window-reveal-settling,
+.app-window.is-window-reveal-settling .window-titlebar,
+.app-window.is-window-reveal-settling .window-heading,
+.app-window.is-window-reveal-settling .window-icon,
+.app-window.is-window-reveal-settling .window-content,
+.app-window.is-window-reveal-settling .window-controls,
+.app-window.is-window-reveal-settling .window-statusbar {transition:none!important}
+/* First launch has one visibility owner: WAAPI overrides this ordinary
+   invisible base, so no important CSS rule can suppress its early frames.
+   The base stays until the finished animation is ready to be cancelled. */
+.app-window.is-opening.is-restore-prepared{animation:none!important;opacity:0;transform:translate3d(0,4px,0)}
+.app-window.is-restoring.is-restore-prepared{animation:none!important;opacity:.001!important;transform:none!important}
+.app-window.is-closing{animation:nelvi-window-close .17s cubic-bezier(.35,0,.75,.2) both!important}
+@keyframes nelvi-window-minimize{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,8px,0) scale(.985)}}
+@keyframes nelvi-window-restore{from{opacity:0;transform:translate3d(0,4px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nelvi-window-close{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,6px,0) scale(.975)}}
+@media(prefers-reduced-motion:reduce){.app-window.is-opening,.app-window.is-minimizing,.app-window.is-restoring,.app-window.is-closing{animation:none!important}}

@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+const read=p=>readFileSync(p,'utf8');
+const fail=m=>{console.error(`ERROR  ${m}`);process.exit(1)};
+const need=(s,t,m)=>{if(!s.includes(t))fail(m||`missing ${t}`)};
+const dist=JSON.parse(read('distributions/nelvi/distribution.json'));
+if(dist.branding?.productName!=='Nelvi Workspace') fail('visible distribution product name must be Nelvi Workspace');
+if(dist.id!=='nelvi'||dist.schema!=='nelvi.distribution/v1') fail('rebranding changed technical distribution namespace');
+const contract=read('docs/NELVI-WORKSPACE-BRANDING-COMPATIBILITY-CONTRACT.md');
+need(contract,'Rule for new interfaces','new-interface namespace rule is not documented');
+need(contract,'same established prefix and naming convention','new-interface prefix compatibility rule missing');
+console.log('Nelvi RC6.53 WORKSPACE BRANDING CHECK OK');

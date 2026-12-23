@@ -1,0 +1,154 @@
+@use nelvi "nelvi"
+@use strings "std/strings"
+@use convert "std/convert"
+
+/** Controls of the Compose application that answer with their name, so one handler serves a whole form. **/
+
+component NamedInput(string name, string label, string value, string kind, string placeholder) {
+	event change(string name, string value);
+	viewnml {
+		<field label={label} value={value} kind={kind} placeholder={placeholder} required={false} disabled={false} layout="stack" rows={4} min="" max="" step="" options="" optionLabels="" help="" on:change={forward} />
+	}
+	fn forward(string next) {
+		emit change(name, next);
+	}
+}
+
+/** `options` and `labels` hold one entry per line. `placeholder` names the choice "nothing". **/
+component NamedSelect(string name, string label, string value, string options, string labels, string placeholder) {
+	event change(string name, string value);
+	viewnml {
+		<field label={label} value={value} kind="select" placeholder={placeholder} required={false} disabled={false} layout="stack" rows={0} min="" max="" step="" options={options} optionLabels={labels} help="" on:change={forward} />
+	}
+	fn forward(string next) {
+		emit change(name, next);
+	}
+}
+
+component NamedToggle(string name, string label, bool checked) {
+	event change(string name, string value);
+	viewnml {
+		<checkbox label={label} checked={checked} required={false} disabled={false} on:change={forward} />
+	}
+	fn forward(bool next) {
+		if next {
+			emit change(name, "true");
+		} else {
+			emit change(name, "false");
+		}
+	}
+}
+
+component NamedBtn(string name, string label, string icon, string tone, bool disabled) {
+	event press(string name);
+	viewnml {
+		<button label={label} icon={icon} tone={tone} presentation="normal" active={false} disabled={disabled} busy={false} on:click={forward} />
+	}
+	fn forward() {
+		emit press(name);
+	}
+}
+
+component NamedIcon(string name, string label, string icon, bool disabled) {
+	event press(string name);
+	viewnml {
+		<button label={label} icon={icon} tone="default" presentation="icon" active={false} disabled={disabled} busy={false} on:click={forward} />
+	}
+	fn forward() {
+		emit press(name);
+	}
+}
+
+component NamedSegment(string name, string label, string current) {
+	event press(string name);
+	viewnml {
+		<button label={label} icon="" tone="default" presentation="segment" active={name == current} disabled={false} busy={false} on:click={forward} />
+	}
+	fn forward() {
+		emit press(name);
+	}
+}
+
+/** One entry of a list; choosing it answers with its name. **/
+component NamedRow(string name, string primary, string secondary, string status, string icon) {
+	event press(string name);
+	viewnml {
+		<listRow primary={primary} secondary={secondary} status={status} icon={icon} variant="grouped" clickable={true} on:click={forward} />
+	}
+	fn forward() {
+		emit press(name);
+	}
+}
+
+component NamedTile(string name, string primary, string secondary, string description, string icon, string imageUrl, bool selected, string variant) {
+	event press(string name);
+	viewnml {
+		<tile primary={primary} secondary={secondary} description={description} badge="" icon={icon} imageUrl={imageUrl} selected={selected} variant={variant} contextKind="" draggable={false} dropTarget={false} acceptsDrop={false} on:click={forward} />
+	}
+	fn forward() {
+		emit press(name);
+	}
+}
+
+/** Heading, explanation and content of one area of a page. **/
+component Area(string title, string description) {
+	slot content;
+	viewnml {
+		<section title={title} description={description} icon="" variant="group">
+			<stack direction="column" gap="10" variant="">
+				<slot name="content" />
+			</stack>
+		</section>
+	}
+}
+
+/** Restarts whenever it is mounted again: saves a while after the last change. **/
+component SaveDelay() {
+	event due();
+	viewnml {
+		<stack direction="row" gap="0" variant="" />
+	}
+	timer after 1600 {
+		emit due();
+	}
+}
+
+fn lines(string[] values) string {
+	return strings::Join(values, "\n");
+}
+
+/** The translations of several keys, one per line, for the labels of a select. **/
+fn labels(map[string, string] t, string[] keys) string {
+	string[] found = string[]{};
+	for int i = range keys {
+		found = append(found, say(t, keys[i]));
+	}
+	return lines(found);
+}
+
+/** A sentence with the text at the place of `{0}`. **/
+fn phrase(map[string, string] t, string key, string value) string {
+	return strings::ReplaceAll(say(t, key), "{0}", value);
+}
+
+fn isOn(string value) bool {
+	return value == "true";
+}
+
+/** A whole number within the limits, or `otherwise`. **/
+fn wholeNumber(string value, int low, int high, int otherwise) int {
+	int number, error problem = convert::ParseInt(value);
+	if problem != nil || number < low || number > high {
+		return otherwise;
+	}
+	return number;
+}
+
+/** What went wrong with a request, in the words of the interface. **/
+fn failure(map[string, string] t, error problem) string {
+	string text = errorMessage(problem);
+	if strings::Contains(strings::ToLower(text), "conflict") || strings::Contains(text, "409") {
+		return say(t, "This was changed elsewhere in the meantime. Reload and try again.");
+	}
+	return text;
+}

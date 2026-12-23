@@ -1,0 +1,38 @@
+{
+  "schema": "nelvi.app-source/v1",
+  "id": "nelvi.settings",
+  "name": "Settings",
+  "version": "26.12.0.26122316",
+  "publisher": "Nelvi",
+  "description": "Central Nelvi Workspace settings for appearance, account and system.",
+  "icon": "settings",
+  "entry": "ui/settings.nxsh",
+  "launchPermission": "nelvi.settings.read",
+  "permissions": [
+    "nelvi.settings.read",
+    "nelvi.settings.write",
+    "nelvi.system.read"
+  ],
+  "singleInstance": true,
+  "windows": [
+    {
+      "id": "main",
+      "title": "Settings",
+      "initial": true,
+      "singleton": true,
+      "width": 1010,
+      "height": 840,
+      "minWidth": 700,
+      "minHeight": 540,
+      "resizeWidth": false,
+      "resizeHeight": true,
+      "allowMaximize": false
+    }
+  ],
+  "delivery": "prebuilt",
+  "defaultLocale": "en-US",
+  "locales": {
+    "de-DE": "locales/de-DE.json",
+    "en-US": "locales/en-US.json"
+  }
+}

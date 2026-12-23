@@ -1,0 +1,21 @@
+/* Tab Mode: own compact chrome, independent from Desktop topbar and taskbar. */
+.nelvi-tabs-topbar { position:relative; z-index:120000; height:var(--nelvi-topbar-height);display:flex;align-items:stretch;gap:10px;padding:0 12px;background:var(--nelvi-surface-chrome);border-bottom:1px solid var(--nelvi-border);color:var(--nelvi-text); }
+.nelvi-tabs-brand {display:flex;gap:8px;align-items:center;flex-shrink:0;min-width:0;font-size:12px;}
+.nelvi-tabs-logo {display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--nelvi-accent);color:#fff;}
+.nelvi-tabs-app-control {display:flex;align-items:center;position:relative;flex-shrink:0;}
+.nelvi-tabs-apps-button,.nelvi-tabs-tools button {display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:inherit;cursor:default;font-weight:600;font-size:12px;}
+.nelvi-tabs-apps-button:hover,.nelvi-tabs-tools button:hover {background:var(--nelvi-surface-hover);}
+.nelvi-tabs-app-list {position:absolute;top:calc(100% + 6px);left:0;z-index:130000;width:min(320px,calc(100vw - 24px));max-height:65dvh;overflow:auto;display:grid;gap:3px;padding:9px;background:var(--nelvi-surface-overlay);border:1px solid var(--nelvi-border);border-radius:12px;box-shadow:var(--nelvi-shadow-menu);}
+.nelvi-tabs-app-list button {display:flex;align-items:center;gap:10px;padding:11px 12px;text-align:left;border:0;border-radius:8px;background:transparent;color:var(--nelvi-text);cursor:default;}
+.nelvi-tabs-app-list button:hover {background:var(--nelvi-surface-hover);}
+.nelvi-tabs-app-list p {padding:12px;margin:0;color:var(--nelvi-text-secondary);}
+.nelvi-tabs-strip {display:flex;align-items:end;flex:1;min-width:0;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;}
+.nelvi-tabs-entry {flex:0 1 206px;min-width:110px;max-width:230px;display:flex;align-items:center;gap:0;height:calc(100% - 9px);border:1px solid transparent;border-radius:10px 10px 0 0;background:var(--nelvi-surface-raised);color:var(--nelvi-text-secondary);}
+.nelvi-tabs-entry.is-selected {background:var(--nelvi-surface-content);border-color:var(--nelvi-border);border-bottom-color:var(--nelvi-surface-content);color:var(--nelvi-text);}
+.nelvi-tabs-entry>button:first-child {display:flex;flex:1;align-items:center;gap:8px;min-width:0;height:100%;padding:0 10px;border:0;background:none;color:inherit;text-align:left;cursor:default;}
+.nelvi-tabs-entry>button:first-child span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;}
+.nelvi-tabs-close {flex-shrink:0;display:grid;place-items:center;min-width:32px;height:32px;margin-right:3px;border:0;border-radius:7px;background:transparent;color:inherit;cursor:default;}
+.nelvi-tabs-close:hover {background:var(--nelvi-surface-hover);}
+.nelvi-tabs-tools {display:flex;align-items:center;gap:2px;flex-shrink:0;}
+.nelvi-tabs-error {position:absolute;right:10px;top:var(--nelvi-topbar-height);z-index:140000;background:var(--nelvi-danger-strong);color:white;padding:12px;border-radius:8px;font-size:12px;}
+@media(max-width:760px){.nelvi-tabs-topbar{gap:4px;padding:0 6px;}.nelvi-tabs-brand strong{display:none;}.nelvi-tabs-apps-button{padding:0 5px;}.nelvi-tabs-tools button{min-width:44px;min-height:44px;padding:0 5px;}.nelvi-tabs-entry{min-width:96px;flex-basis:135px;}}

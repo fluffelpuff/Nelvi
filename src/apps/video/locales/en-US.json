@@ -1,0 +1,10 @@
+{
+  "app.name": "Video",
+  "app.description": "Video player for video files.",
+  "app.keywords": "video|film|player|mp4|webm",
+  "window.main.title": "Video",
+  "video.title": "Video",
+  "video.folder": "Video folder",
+  "video.emptyTitle": "No video file",
+  "video.emptyText": "Open a video file from Files or put it into the Videos folder."
+}
