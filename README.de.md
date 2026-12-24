@@ -4,10 +4,10 @@
   <img src="src/distributions/nelvi/branding/icon.png" width="96" height="96" alt="Nelvi">
 </p>
 
-<h1 align="center">Nelvi Workspace</h1>
+<h1 align="center">Nelvi</h1>
 
 <p align="center">
-  <strong>Ein selbst gehosteter Desktop im Browser: Apps, Dateien, Organisationen und Websites auf einer Plattform, die du selbst betreibst.</strong>
+  <strong>Ein selbst gehostetes Gesamtsystem für Administration, Arbeit und private Cloud: ein vollständiger Desktop im Browser, interne und öffentliche Websites und eine einfache API für eigene Apps.</strong>
 </p>
 
 <p align="center">

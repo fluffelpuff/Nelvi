@@ -4,10 +4,10 @@
   <img src="src/distributions/nelvi/branding/icon.png" width="96" height="96" alt="Nelvi">
 </p>
 
-<h1 align="center">Nelvi Workspace</h1>
+<h1 align="center">Nelvi</h1>
 
 <p align="center">
-  <strong>浏览器中的自托管桌面：应用、文件、组织和网站，集中在一个由你自己运行的平台上。</strong>
+  <strong>一个用于管理、日常工作和私有云的自托管一体化系统：浏览器中的完整桌面、内部和公开网站，以及用于开发自有应用的简洁 API。</strong>
 </p>
 
 <p align="center">
