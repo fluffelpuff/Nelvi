@@ -238,7 +238,8 @@ func recoverInstallProject(ctx context.Context, reg instances.Registry, cli engi
 		if err != nil || fresh.Status != "prepared" || fresh.ActiveRelease != nil || fresh.SelectedRelease != inst.SelectedRelease || fresh.DockerProject != inst.DockerProject || fresh.Configuration == nil || *fresh.Configuration != *inst.Configuration {
 			return errors.New("INSTALL_PROJECT_RECOVERY_AUTHORITY_CHANGED")
 		}
-		carrier, err := cli.InspectHost(ctx, r.outer)
+		// InspectHost accepts only container IDs; r.outer is the carrier name.
+		carrier, err := cli.InspectHost(ctx, proof.OuterContainerID)
 		if err != nil || carrier.ID != proof.OuterContainerID || !carrier.State.Running || carrier.Config.Labels[installOperationLabel] != proof.InstallOperation || carrier.Config.Labels["org.nelvi.instance"] != inst.ID {
 			return errors.New("INSTALL_PROJECT_RECOVERY_CARRIER_CHANGED")
 		}

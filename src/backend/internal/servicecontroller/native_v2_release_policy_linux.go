@@ -42,7 +42,8 @@ func nativeV2ReleaseKeys(bundle fs.FS, arch string) ([]NativeV2RepositoryKey, er
 	var keys []NativeV2RepositoryKey
 	for _, entry := range entries {
 		name := entry.Name()
-		if name == "README.md" || name == "architecture" {
+		// The README exists in several languages (README.md, README.de.md, …).
+		if (strings.HasPrefix(name, "README.") && strings.HasSuffix(name, ".md")) || name == "architecture" {
 			continue
 		}
 		if !entry.Type().IsRegular() || !nativeV2APKKey.MatchString(name) || len(keys) >= 64 {
