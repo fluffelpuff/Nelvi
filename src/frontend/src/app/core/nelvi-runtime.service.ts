@@ -188,9 +188,8 @@ export class NelviRuntimeService {
   }
 
   readonly setupOrganizationRequired = signal(false);
-  readonly setupTokenRequired = signal(false);
 
-  async completeSetup(username: string, displayName: string, password: string, organizationName = '', setupToken = ''): Promise<void> {
+  async completeSetup(username: string, displayName: string, password: string, organizationName = ''): Promise<void> {
     const loadingStartedAt = performance.now();
     this.error.set('');
     this.workspacePresentationReady.set(false);
@@ -203,8 +202,7 @@ export class NelviRuntimeService {
         username,
         displayName,
         password,
-        organizationName,
-        setupToken
+        organizationName
       });
       try {
         await this.persistSessionCredential(result);
@@ -343,10 +341,9 @@ export class NelviRuntimeService {
   }
 
   private async loadSetupStatus(): Promise<void> {
-    const result = await this.websocket.request<{ required: boolean; setupAllowed?: boolean; organizationRequired?: boolean; setupTokenRequired?: boolean }>('system.setup.status');
+    const result = await this.websocket.request<{ required: boolean; setupAllowed?: boolean; organizationRequired?: boolean }>('system.setup.status');
     this.setupRequired.set(!!result.required && result.setupAllowed !== false);
     this.setupOrganizationRequired.set(!!result.organizationRequired);
-    this.setupTokenRequired.set(!!result.setupTokenRequired);
   }
 
   private requireWorkspaceBuild(welcome: NelviProtocolWelcome): void {

@@ -84,7 +84,7 @@ async function adminLogin(client, requireSetup) {
   const setup = expectOk(await client.request('system.setup.status'), 'setup.status');
   if (requireSetup) {
     check(setup.required === true, 'Integration target must be a newly initialized, disposable instance');
-    const result = expectOk(await client.request('system.setup.complete', { username: adminName, displayName: 'RC10.24 Integration Administrator', password: adminPass, setupToken: process.env.NELVI_INTEGRATION_SETUP_TOKEN, organizationName: 'Nelvi Integration' }), 'setup.complete');
+    const result = expectOk(await client.request('system.setup.complete', { username: adminName, displayName: 'RC10.24 Integration Administrator', password: adminPass, organizationName: 'Nelvi Integration' }), 'setup.complete');
     check(result.user?.role === 'admin' && result.user?.username === adminName && result.token, 'Initial admin provisioning failed');
     return result;
   }

@@ -60,7 +60,7 @@ func TestInitialAdminUsesCoreSetupProtocol(t *testing.T) {
 				finished <- fmt.Errorf("step %d received %s/%s", step, msg.Type, msg.Method)
 				return
 			}
-			if step == 2 && (msg.Params["username"] != "admin" || msg.Params["displayName"] != "Owner" || msg.Params["password"] != "ExamplePassword1234!" || msg.Params["setupToken"] != "some-token" || msg.Params["organizationName"] != "Example Org") {
+			if step == 2 && (msg.Params["username"] != "admin" || msg.Params["displayName"] != "Owner" || msg.Params["password"] != "ExamplePassword1234!" || msg.Params["organizationName"] != "Example Org") {
 				finished <- fmt.Errorf("initial setup payload differs")
 				return
 			}
@@ -83,7 +83,7 @@ func TestInitialAdminUsesCoreSetupProtocol(t *testing.T) {
 		t.Fatal(err)
 	}
 	port, _ := strconv.Atoi(u.Port())
-	err = completeInitialAdmin(context.Background(), port, "http://localhost:"+u.Port(), "Example Org", "some-token", InitialAdmin{Username: "admin", DisplayName: "Owner", Password: "ExamplePassword1234!"})
+	err = completeInitialAdmin(context.Background(), port, "http://localhost:"+u.Port(), "Example Org", InitialAdmin{Username: "admin", DisplayName: "Owner", Password: "ExamplePassword1234!"})
 	if err != nil {
 		t.Fatalf("bootstrap: %v", err)
 	}

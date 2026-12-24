@@ -1286,9 +1286,6 @@ func present(data any, req commands.Request, english bool) string {
 		if v.ConsumerPort != 0 {
 			message += fmt.Sprintf("\n%s: 127.0.0.1:%d\n%s", label("Consumer-HTTPS-Upstream", "Consumer HTTPS upstream", english), v.ConsumerPort, label("Verifizierte Domain und TLS-Reverse-Proxy erforderlich.", "Verified domain and TLS reverse proxy required.", english))
 		}
-		if v.AdminSetup != "created" {
-			message += "\n" + label("Einrichtungsschlüssel in:", "Setup token in:", english) + "\n" + v.SetupTokenFile
-		}
 		if v.AdminError != "" {
 			message += "\n" + label("Grund:", "Reason:", english) + " " + v.AdminError
 		}

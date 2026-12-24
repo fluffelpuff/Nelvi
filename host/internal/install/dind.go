@@ -72,7 +72,6 @@ type DinDResult struct {
 	HostPort                int                      `json:"hostPort"`
 	ComposePort             int                      `json:"composeHostPort,omitempty"`
 	ConsumerPort            int                      `json:"consumerHostPort,omitempty"`
-	SetupTokenFile          string                   `json:"setupTokenFile"`
 	AdminSetup              string                   `json:"adminSetup"`
 	CleanupWarning          string                   `json:"cleanupWarning,omitempty"`
 	AdminError              string                   `json:"adminError,omitempty"`
@@ -122,7 +121,7 @@ func randomHex() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 func installEnv(p DinDOptions, configuration instances.SystemConfiguration) ([]byte, error) {
-	secrets := make([]string, 6)
+	secrets := make([]string, 5)
 	for i := range secrets {
 		v, e := randomHex()
 		if e != nil {
@@ -159,7 +158,6 @@ func installEnv(p DinDOptions, configuration instances.SystemConfiguration) ([]b
 		"NELVI_S3_SECRET_KEY=" + secrets[1], "NELVI_SERVICE_TOKEN=" + secrets[2],
 		"NELVI_SERVICE_CONTROLLER_TOKEN=" + secrets[3], "NELVI_INGRESS_PROXY_SECRET=" + secrets[4],
 		"NELVI_TLS_PROXY_CIDR=127.0.0.1/32", "NELVI_SECRETS_MASTER_KEY=" + base64.StdEncoding.EncodeToString(master),
-		"NELVI_WORKSPACE_SETUP_TOKEN=" + secrets[5],
 	}
 	return []byte(strings.Join(entries, "\n") + "\n"), nil
 }
@@ -1086,24 +1084,14 @@ func finishNativeV2Installation(ctx context.Context, reg instances.Registry, p D
 	if _, e = reg.CommitDeployment(p.Instance, "", p.Release, p.BuildMode, inst.Configuration); e != nil {
 		return out, e
 	}
-	out = DinDResult{Instance: p.Instance, Organization: p.Organization, Origin: p.Origin, Compose: p.Compose, NativeRuntimeDisabled: p.NativeRuntimeDisabled, TerminalRuntimeDisabled: p.TerminalRuntimeDisabled, Engine: "dind", OuterContainer: outer, Release: hostpath.ProductVersion(p.Release), BuildMode: p.BuildMode, Edition: p.Edition, HostPort: port, ComposePort: composePort, ConsumerPort: consumerPort, SetupTokenFile: filepath.Join(base, "config", "deployment.env"), AdminSetup: "browser"}
+	out = DinDResult{Instance: p.Instance, Organization: p.Organization, Origin: p.Origin, Compose: p.Compose, NativeRuntimeDisabled: p.NativeRuntimeDisabled, TerminalRuntimeDisabled: p.TerminalRuntimeDisabled, Engine: "dind", OuterContainer: outer, Release: hostpath.ProductVersion(p.Release), BuildMode: p.BuildMode, Edition: p.Edition, HostPort: port, ComposePort: composePort, ConsumerPort: consumerPort, AdminSetup: "browser"}
 	out.NativeV2Topology = &topology
 	if err := update.CleanupAppliedRuntime(ctx, reg, client, inst.ID, daemon, p.Release); err != nil {
 		out.CleanupWarning = err.Error()
 	}
 	if p.Admin != nil {
 		report("Ersten Administrator über Nelvi-Core einrichten")
-		setupToken := ""
-		for _, line := range strings.Split(string(env), "\n") {
-			if strings.HasPrefix(line, "NELVI_WORKSPACE_SETUP_TOKEN=") {
-				setupToken = strings.TrimPrefix(line, "NELVI_WORKSPACE_SETUP_TOKEN=")
-				break
-			}
-		}
-		if setupToken == "" {
-			out.AdminSetup = "browser-fallback"
-			out.AdminError = "SETUP_TOKEN_UNAVAILABLE"
-		} else if err := completeInitialAdmin(ctx, port, p.Origin, p.Organization, setupToken, *p.Admin); err != nil {
+		if err := completeInitialAdmin(ctx, port, p.Origin, p.Organization, *p.Admin); err != nil {
 			// Installation succeeded. The existing browser setup remains available
 			// if the one-time Core API could not create the administrator.
 			out.AdminSetup = "browser-fallback"

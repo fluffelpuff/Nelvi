@@ -13,7 +13,6 @@ type Config struct {
 	WorkspacePublicOrigin          string
 	WorkspaceAdminAddr             string
 	SystemUIOrigin                 string
-	WorkspaceSetupToken            string
 	PrimaryOrganizationName        string
 	Edition                        string
 	NodeID                         string
@@ -189,7 +188,6 @@ func Load() Config {
 		WorkspacePublicOrigin:          strings.TrimSpace(os.Getenv("NELVI_WORKSPACE_PUBLIC_ORIGIN")),
 		WorkspaceAdminAddr:             strings.TrimSpace(os.Getenv("NELVI_WORKSPACE_ADMIN_ADDR")),
 		SystemUIOrigin:                 systemUIOriginForHost(strings.TrimSpace(os.Getenv("NELVI_SYSTEM_UI_HOST"))),
-		WorkspaceSetupToken:            strings.TrimSpace(os.Getenv("NELVI_WORKSPACE_SETUP_TOKEN")),
 		PrimaryOrganizationName:        strings.TrimSpace(os.Getenv("NELVI_PRIMARY_ORGANIZATION_NAME")),
 		Edition:                        strings.TrimSpace(os.Getenv("NELVI_EDITION")),
 		NodeID:                         strings.TrimSpace(os.Getenv("NELVI_NODE_ID")),

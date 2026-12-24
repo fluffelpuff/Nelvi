@@ -71,7 +71,6 @@ export class NelviBootScreenComponent implements OnInit, OnDestroy{
   }
 
   setupOrganizationName = "";
-  setupToken = "";
 
   async completeSetup():Promise<void>{
     if(this.submitting)return;
@@ -79,10 +78,9 @@ export class NelviBootScreenComponent implements OnInit, OnDestroy{
     if(!u){this.formError=this.runtime.locale.t('boot.usernameRequired');return}
     if(this.setupPassword.length<10){this.formError=this.runtime.locale.t('errors.passwordMin');return}
     if(this.runtime.setupOrganizationRequired() && !this.setupOrganizationName.trim()){this.formError=this.runtime.locale.t('errors.primaryOrganizationRequired');return}
-    if(this.runtime.setupTokenRequired() && !this.setupToken.trim()){this.formError=this.runtime.locale.t('errors.setupTokenRequired');return}
     if(this.setupPassword!==this.setupPasswordConfirm){this.formError=this.runtime.locale.t('errors.passwordMismatch');return}
     this.submitting=true;this.formError='';
-    try{await this.runtime.completeSetup(u,d,this.setupPassword,this.setupOrganizationName.trim(),this.setupToken.trim())}
+    try{await this.runtime.completeSetup(u,d,this.setupPassword,this.setupOrganizationName.trim())}
     catch(e){this.formError=this.message(e,this.runtime.locale.t('errors.setupFailed'))}
     finally{this.submitting=false}
   }

@@ -27,7 +27,7 @@ import (
 
 const wsGUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
-func completeInitialAdmin(ctx context.Context, port int, origin, organization, setupToken string, admin InitialAdmin) error {
+func completeInitialAdmin(ctx context.Context, port int, origin, organization string, admin InitialAdmin) error {
 	u, err := url.Parse(origin)
 	if err != nil || u.Host == "" || port < 1 || port > 65535 {
 		return errors.New("ADMIN_SETUP_INVALID_TARGET")
@@ -91,7 +91,7 @@ func completeInitialAdmin(ctx context.Context, port int, origin, organization, s
 	}
 	return client.rpc("setup-complete", "system.setup.complete", map[string]string{
 		"username": admin.Username, "displayName": admin.DisplayName, "password": admin.Password,
-		"organizationName": organization, "setupToken": setupToken,
+		"organizationName": organization,
 	}, nil)
 }
 

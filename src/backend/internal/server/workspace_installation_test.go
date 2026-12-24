@@ -45,7 +45,7 @@ func TestInstallationHTTPGuardRejectsUnrecognizedHosts(t *testing.T) {
 	}
 }
 
-func TestInstallationSetupKeyRequiredOnConfiguredHost(t *testing.T) {
+func TestInstallationSetupDeniedOnForeignHost(t *testing.T) {
 	db, _, err := store.Open(t.TempDir(), "", "")
 	if err != nil {
 		t.Fatal(err)
@@ -53,17 +53,13 @@ func TestInstallationSetupKeyRequiredOnConfiguredHost(t *testing.T) {
 	if _, err := db.EnsureInstallationWorkspaceDomain(context.Background(), "workspace.gneizieg.de"); err != nil {
 		t.Fatal(err)
 	}
-	key := "Nelvi-Setup-Key-For-This-Test-32bytes!"
-	srv := &Server{store: db, cfg: config.Config{WorkspacePublicOrigin: "https://workspace.gneizieg.de", WorkspaceSetupToken: key}}
-	invoke := func(host, token string) protocol.Response {
-		params, _ := json.Marshal(map[string]string{"username": "admin", "displayName": "Administrator", "password": "LongSecurePassword123!", "organizationName": "Gneizieg", "setupToken": token})
+	srv := &Server{store: db, cfg: config.Config{WorkspacePublicOrigin: "https://workspace.gneizieg.de"}}
+	invoke := func(host string) protocol.Response {
+		params, _ := json.Marshal(map[string]string{"username": "admin", "displayName": "Administrator", "password": "LongSecurePassword123!", "organizationName": "Gneizieg"})
 		rc := &requestContext{Context: context.Background(), client: &client{workspaceHost: host}, server: srv, request: protocol.Request{ID: "install", Method: "system.setup.complete", Params: params}}
 		return srv.dispatch(rc).response
 	}
-	if response := invoke("workspace.gneizieg.de", "wrong"); response.OK || response.Error == nil || response.Error.Code != "SETUP_TOKEN_INVALID" {
-		t.Fatalf("wrong key accepted %+v", response)
-	}
-	if response := invoke("evil.example.org", key); response.OK || response.Error == nil || response.Error.Code != "DOMAIN_ACCESS_DENIED" {
+	if response := invoke("evil.example.org"); response.OK || response.Error == nil || response.Error.Code != "DOMAIN_ACCESS_DENIED" {
 		t.Fatalf("wrong Host accepted %+v", response)
 	}
 	if !func() bool {

@@ -76,14 +76,11 @@
           @if(runtime.setupOrganizationRequired()){
             <label class="is-wide"><span>{{runtime.locale.t('boot.primaryOrganization')}}</span><input class="nelvi-input" name="setupOrganizationName" [(ngModel)]="setupOrganizationName" autocomplete="organization" required></label>
           }
-          @if(runtime.setupTokenRequired()){
-            <label class="is-wide"><span>{{runtime.locale.t('boot.setupToken')}}</span><input class="nelvi-input" type="password" name="setupToken" [(ngModel)]="setupToken" autocomplete="off" required></label>
-          }
           <label class="is-wide"><span>{{runtime.locale.t('boot.password')}}</span><input class="nelvi-input" type="password" name="setupPassword" [(ngModel)]="setupPassword" autocomplete="new-password"></label>
           <label class="is-wide"><span>{{runtime.locale.t('boot.passwordRepeat')}}</span><input class="nelvi-input" type="password" name="setupPasswordConfirm" [(ngModel)]="setupPasswordConfirm" autocomplete="new-password"></label>
         </div>
         <div class="setup-checks"><span [class.is-valid]="passwordLongEnough()"><nelvi-icon name="check"></nelvi-icon>{{runtime.locale.t('boot.passwordMin')}}</span><span [class.is-valid]="passwordsMatch()"><nelvi-icon name="check"></nelvi-icon>{{runtime.locale.t('boot.passwordMatch')}}</span></div>
-        <button class="nelvi-button is-primary is-full boot-primary" type="submit" [disabled]="submitting||!setupUsername.trim()||setupPassword.length<10||setupPassword!==setupPasswordConfirm||(runtime.setupOrganizationRequired()&&!setupOrganizationName.trim())||(runtime.setupTokenRequired()&&!setupToken.trim())">@if(submitting){<span class="nelvi-spinner is-small"></span>}{{runtime.locale.t('boot.finishSetup')}}</button>
+        <button class="nelvi-button is-primary is-full boot-primary" type="submit" [disabled]="submitting||!setupUsername.trim()||setupPassword.length<10||setupPassword!==setupPasswordConfirm||(runtime.setupOrganizationRequired()&&!setupOrganizationName.trim())">@if(submitting){<span class="nelvi-spinner is-small"></span>}{{runtime.locale.t('boot.finishSetup')}}</button>
       </form>
     }
     @else{

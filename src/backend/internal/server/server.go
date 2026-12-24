@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"crypto/rand"
-	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -299,18 +298,6 @@ func New(cfg config.Config, infra Infrastructure) (*Server, error) {
 	}
 	if isPublicInstallation && len(cfg.IngressProxySecret) < 32 {
 		return nil, errors.New("public Workspace requires NELVI_INGRESS_PROXY_SECRET with at least 32 characters")
-	}
-	if (isPublicInstallation || adminWorkspace) && len(cfg.WorkspaceSetupToken) > 0 && len(cfg.WorkspaceSetupToken) < 32 {
-		return nil, fmt.Errorf("NELVI_WORKSPACE_SETUP_TOKEN must be at least 32 characters")
-	}
-	if isPublicInstallation || adminWorkspace {
-		required, err := dataStore.SetupRequired(startupCtx)
-		if err != nil {
-			return nil, fmt.Errorf("installation setup state: %w", err)
-		}
-		if required && cfg.WorkspaceSetupToken == "" {
-			return nil, fmt.Errorf("a public first-start setup requires NELVI_WORKSPACE_SETUP_TOKEN or NELVI_BOOTSTRAP_PASSWORD")
-		}
 	}
 	if !basic && !adminWorkspace && installHost != "" {
 		if _, err := dataStore.EnsureInstallationWorkspaceDomain(startupCtx, installHost); err != nil {
@@ -1314,7 +1301,7 @@ func (s *Server) dispatch(rc *requestContext) dispatchResult {
 		if readErr != nil {
 			return immediate(stateFailure(request.ID, readErr))
 		}
-		return immediate(protocol.OK(request.ID, map[string]any{"required": required, "setupAllowed": !s.isConsumerWorkspace(rc.Context), "organizationRequired": edition != store.EditionBasic && !c.adminWorkspace && s.cfg.WorkspacePublicOrigin != "" && s.cfg.PrimaryOrganizationName == "", "setupTokenRequired": s.cfg.WorkspaceSetupToken != ""}))
+		return immediate(protocol.OK(request.ID, map[string]any{"required": required, "setupAllowed": !s.isConsumerWorkspace(rc.Context), "organizationRequired": edition != store.EditionBasic && !c.adminWorkspace && s.cfg.WorkspacePublicOrigin != "" && s.cfg.PrimaryOrganizationName == ""}))
 	case "system.setup.complete":
 		required, readErr := s.store.SetupRequired(rc.Context)
 		if readErr != nil {
@@ -1328,13 +1315,9 @@ func (s *Server) dispatch(rc *requestContext) dispatchResult {
 			DisplayName      string `json:"displayName"`
 			Password         string `json:"password"`
 			OrganizationName string `json:"organizationName"`
-			SetupToken       string `json:"setupToken"`
 		}
 		if err := decode(request.Params, &input); err != nil {
 			return immediate(invalidParams(request.ID, err))
-		}
-		if s.cfg.WorkspaceSetupToken != "" && subtle.ConstantTimeCompare([]byte(input.SetupToken), []byte(s.cfg.WorkspaceSetupToken)) != 1 {
-			return immediate(protocol.FailWith(request.ID, protocol.Error{Code: "SETUP_TOKEN_INVALID", Message: "Ungültiger Einrichtungs-Schlüssel", Category: "authentication"}))
 		}
 		var user store.PublicUser
 		var err error

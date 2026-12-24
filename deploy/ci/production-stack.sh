@@ -60,10 +60,6 @@ core=$(service_id nelvi-core); files=$(service_id nelvi-file-service)
 pg=$(service_id postgres); redis=$(service_id redis)
 docker exec "$outer_id" docker exec "$pg" psql -U nelvi -d nelvi -tAc 'SELECT 1'
 docker exec "$outer_id" docker exec "$redis" redis-cli PING
-# Read only the exact, manager-generated setup token; never source the env file.
-config="$NELVI_HOME/instances/$instance/config/deployment.env"
-export NELVI_INTEGRATION_SETUP_TOKEN=$(sed -n 's/^NELVI_WORKSPACE_SETUP_TOKEN=//p' "$config")
-[[ ${#NELVI_INTEGRATION_SETUP_TOKEN} -ge 32 ]]
 wait_gateway() {
   for attempt in {1..10}; do
     if node src/tools/check-production-integration.mjs; then return 0; fi
@@ -73,7 +69,6 @@ wait_gateway() {
 }
 wait_gateway
 node src/tools/check-production-authenticated.mjs seed
-unset NELVI_INTEGRATION_SETUP_TOKEN
 verify_owner
 # Restart the exact audited inner service IDs, not the outer daemon or volumes.
 docker exec "$outer_id" docker restart -t 15 "$core" "$files"
