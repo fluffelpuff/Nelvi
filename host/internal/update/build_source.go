@@ -194,6 +194,9 @@ func buildSourceDistribution(ctx context.Context, root, home, version, architect
 	}
 	script := strings.Join([]string{
 		"npm ci --no-audit --no-fund",
+		// The system apps are compiled with the Nexa compiler pinned in nexa-release.json.
+		"CGO_ENABLED=0 go run -C backend ./cmd/nelvi-nexa-fetch -release \"$PWD/nexa-release.json\" -out /tmp/nexa",
+		"export NELVI_NEXAC=/tmp/nexa/nexac",
 		"npm run build:frontend",
 		"npm run build:compose",
 		"npm run generate:system-app-catalog",
