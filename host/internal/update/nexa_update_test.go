@@ -72,6 +72,49 @@ func TestLatestNexaReleaseTakesChecksumsFromSHA256SUMS(t *testing.T) {
 	}
 }
 
+func TestLatestNexaReleaseLabelledTag(t *testing.T) {
+	none := func(string) string { return "" }
+	for _, c := range []struct{ tag, files, want string }{
+		// Nexa's beta: the tag carries the label, the files keep the version.
+		{"v1.0.0-beta.2", "1.0.0", "1.0.0"},
+		// A release candidate that names its files with the full version.
+		{"v1.0.0-rc.1", "1.0.0-rc.1", "1.0.0-rc.1"},
+	} {
+		sums, assets := nexaSums(c.files)
+		fakeNexaGitHub(t, c.tag, sums, none, assets)
+		next, err := latestNexaRelease(context.Background(), "owner/Nexa")
+		if err != nil {
+			t.Fatalf("%s: %v", c.tag, err)
+		}
+		if next.Tag != c.tag || next.Version != c.want || next.Files[0].Name != "nexa-"+c.want+"-x86_64-unknown-linux-gnu.tar.gz" {
+			t.Fatalf("%s: unexpected release %+v", c.tag, next)
+		}
+		if got := next.downloadURL(next.Files[2].Name); got != "https://github.com/owner/Nexa/releases/download/"+c.tag+"/nexa-web-"+c.want+".tgz" {
+			t.Fatalf("%s: download URL %s", c.tag, got)
+		}
+	}
+}
+
+func TestNexaTagMatches(t *testing.T) {
+	for _, c := range []struct {
+		tag, version string
+		ok           bool
+	}{
+		{"v1.0.0", "1.0.0", true},
+		{"v1.0.0-beta.2", "1.0.0", true},
+		{"v1.0.0-rc.1", "1.0.0-rc.1", true},
+		{"v1.0.0-beta.2", "1.0.0-rc.1", false},
+		{"v1.0.1", "1.0.0", false},
+		{"v1.0.0-", "1.0.0", false},
+		{"v1.0.0-beta 2", "1.0.0", false},
+		{"1.0.0", "1.0.0", false},
+	} {
+		if got := nexaTagMatches(c.tag, c.version); got != c.ok {
+			t.Errorf("nexaTagMatches(%q, %q) = %v", c.tag, c.version, got)
+		}
+	}
+}
+
 func TestLatestNexaReleaseRefusesBadReleases(t *testing.T) {
 	sums, assets := nexaSums("1.2.0")
 	none := func(string) string { return "" }

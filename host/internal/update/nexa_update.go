@@ -152,12 +152,27 @@ func (r nexaRelease) encode() []byte {
 	return []byte(out.String())
 }
 
+// nexaTagMatches reports whether a release tag belongs to the version in its file
+// names: the tag is v<version>, or v<version>-<label> for a version without a label
+// of its own. Nexa keeps 1.0.0 during its beta and names only the tag, so
+// v1.0.0-beta.2 publishes nexa-1.0.0-… files; Tag and checksums tell the betas apart.
+func nexaTagMatches(tag, version string) bool {
+	if !nexaVersionPattern.MatchString(version) {
+		return false
+	}
+	if tag == "v"+version {
+		return true
+	}
+	label, ok := strings.CutPrefix(tag, "v"+version+"-")
+	return ok && !strings.Contains(version, "-") && nexaVersionPattern.MatchString(version+"-"+label)
+}
+
 func parseNexaRelease(raw []byte) (nexaRelease, error) {
 	var r nexaRelease
 	if err := json.Unmarshal(raw, &r); err != nil {
 		return r, fmt.Errorf("NEXA_RELEASE_INVALID: %w", err)
 	}
-	if r.Schema != 1 || !nexaRepositoryPattern.MatchString(r.Repository) || !nexaVersionPattern.MatchString(r.Version) || r.Tag != "v"+r.Version {
+	if r.Schema != 1 || !nexaRepositoryPattern.MatchString(r.Repository) || !nexaTagMatches(r.Tag, r.Version) {
 		return r, errors.New("NEXA_RELEASE_INVALID")
 	}
 	return r, nil
@@ -186,6 +201,16 @@ func nexaGet(ctx context.Context, url string, limit int64) ([]byte, error) {
 		return nil, fmt.Errorf("NEXA_DOWNLOAD_TOO_LARGE: %s", url)
 	}
 	return body, nil
+}
+
+// nexaFilesPublished reports whether the release lists every file Nelvi needs for r.Version.
+func nexaFilesPublished(r nexaRelease, digests map[string]string) bool {
+	for _, name := range r.fileNames() {
+		if _, ok := digests[name]; !ok {
+			return false
+		}
+	}
+	return true
 }
 
 // latestNexaRelease reads the newest published release and its SHA256SUMS. Nexa publishes
@@ -217,13 +242,21 @@ func latestNexaRelease(ctx context.Context, repository string) (nexaRelease, err
 		return nexaRelease{}, errors.New("NEXA_RELEASE_NOT_FOUND")
 	}
 	latest := listing[newest]
-	next := nexaRelease{Schema: 1, Repository: repository, Tag: latest.Tag, Version: strings.TrimPrefix(latest.Tag, "v")}
-	if !nexaVersionPattern.MatchString(next.Version) || next.Tag != "v"+next.Version {
+	full := strings.TrimPrefix(latest.Tag, "v")
+	if !nexaTagMatches(latest.Tag, full) {
 		return nexaRelease{}, fmt.Errorf("NEXA_RELEASE_TAG_INVALID: %q", latest.Tag)
 	}
 	digests := map[string]string{}
 	for _, asset := range latest.Assets {
 		digests[asset.Name] = asset.Digest
+	}
+	// The files carry the full version of the tag, or for a labelled tag such as
+	// v1.0.0-beta.2 the version without the label (see nexaTagMatches).
+	next := nexaRelease{Schema: 1, Repository: repository, Tag: latest.Tag, Version: full}
+	if base, _, labelled := strings.Cut(full, "-"); labelled && !nexaFilesPublished(next, digests) {
+		if candidate := (nexaRelease{Version: base}); nexaFilesPublished(candidate, digests) {
+			next.Version = base
+		}
 	}
 	sumsDigest, ok := digests["SHA256SUMS"]
 	if !ok {

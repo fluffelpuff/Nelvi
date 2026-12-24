@@ -93,3 +93,23 @@ func TestLoadValidatesTheShippedReleaseFile(t *testing.T) {
 		t.Fatal("bad repository accepted")
 	}
 }
+
+func TestLoadAcceptsLabelledTagOnly(t *testing.T) {
+	for _, c := range []struct {
+		tag, version string
+		ok           bool
+	}{
+		{"v1.0.0", "1.0.0", true},
+		{"v1.0.0-beta.2", "1.0.0", true}, // Nexa's beta: label on the tag only
+		{"v1.0.0-rc.1", "1.0.0-rc.1", true},
+		{"v1.0.0-beta.2", "1.0.0-rc.1", false},
+		{"v1.0.1", "1.0.0", false},
+		{"v1.0.0-", "1.0.0", false},
+	} {
+		file := filepath.Join(t.TempDir(), "release.json")
+		os.WriteFile(file, []byte(`{"schema":1,"repository":"owner/Nexa","tag":"`+c.tag+`","version":"`+c.version+`","files":[]}`), 0o644)
+		if _, err := Load(file); (err == nil) != c.ok {
+			t.Errorf("tag %q version %q: err=%v", c.tag, c.version, err)
+		}
+	}
+}

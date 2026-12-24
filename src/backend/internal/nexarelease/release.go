@@ -60,6 +60,20 @@ func Compiler() (string, error) {
 
 const maxArchiveBytes = 256 << 20
 
+// tagMatches reports whether a release tag belongs to the version in the file names:
+// v<version>, or v<version>-<label> for a version without a label of its own. Nexa
+// keeps 1.0.0 during its beta, so v1.0.0-beta.2 publishes nexa-1.0.0-… files.
+func tagMatches(tag, version string) bool {
+	if !versionPattern.MatchString(version) {
+		return false
+	}
+	if tag == "v"+version {
+		return true
+	}
+	label, ok := strings.CutPrefix(tag, "v"+version+"-")
+	return ok && !strings.Contains(version, "-") && versionPattern.MatchString(version+"-"+label)
+}
+
 // Load reads and validates the release file.
 func Load(file string) (Release, error) {
 	raw, err := os.ReadFile(file)
@@ -76,7 +90,7 @@ func Load(file string) (Release, error) {
 	if !repositoryPattern.MatchString(release.Repository) {
 		return Release{}, errors.New("nexa release: invalid repository")
 	}
-	if !versionPattern.MatchString(release.Version) || release.Tag != "v"+release.Version {
+	if !tagMatches(release.Tag, release.Version) {
 		return Release{}, errors.New("nexa release: tag and version disagree")
 	}
 	seen := map[string]bool{}

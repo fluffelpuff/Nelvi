@@ -69,7 +69,7 @@ Für Aufbau und Verhalten gilt der [Desktop-UX-Standard](DESKTOP-UX.de.md).
 - Die virtuelle Maschine läuft in der Browser-Sandbox und kennt keine Zugangsdaten. Freier Netzwerkzugriff, Browser-Speicher und Node.js-Module sind nicht erreichbar.
 - Ein Programm darf höchstens 1 MiB groß sein (`MaxNexaProgramBytes`).
 - Nelvi begrenzt Speicher, Laufzeit und Aufrufe je Fenster.
-- Ein Programm läuft nur, wenn es für die Nexa-Version der Nelvi-Installation gebaut wurde. Diese Version steht in `src/nexa-release.json`. `./nelvi.sh update-nexa` holt das neueste Nexa-Release, übernimmt die Prüfsummen aus dessen `SHA256SUMS`, übersetzt alle Apps und Beispiele mit dem neuen Compiler und schreibt die Datei erst danach. Ein Nexa-Update erscheint so immer mit einer neuen Nelvi-Version.
+- Ein Programm läuft nur, wenn es für die Nexa-Version der Nelvi-Installation gebaut wurde. Diese Version steht in `src/nexa-release.json`. `./nelvi.sh update-nexa` holt das neueste Nexa-Release, übernimmt die Prüfsummen aus dessen `SHA256SUMS`, übersetzt alle Apps und Beispiele mit dem neuen Compiler und schreibt die Datei erst danach. Während der Nexa-Beta trägt der Tag die Bezeichnung und die Dateien behalten die Version, zum Beispiel Tag `v1.0.0-beta.2` mit Dateien `nexa-1.0.0-…`; `nexa-release.json` hält beides fest. Ein Nexa-Update erscheint so immer mit einer neuen Nelvi-Version.
 - `ndk validate` übersetzt das Programm und prüft die Berechtigungen seiner Funktionen. Das Verhalten der App muss in Nelvi getestet werden.
 
 Quellcode-Bezug (internes Monorepo): `src/sdk/nexa`, `src/frontend/src/app/apps/nexa`, `src/backend/internal/narsource/nexa.go`.

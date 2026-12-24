@@ -69,7 +69,7 @@ Nexa VM 是 Nexa 发行版中的成品程序。Workspace 在登录后立即在�
 - 虚拟机运行在浏览器沙箱中，不掌握任何访问凭据。无法访问任意网络、浏览器存储和 Node.js 模块。
 - 程序大小最多为 1 MiB（`MaxNexaProgramBytes`）。
 - Nelvi 会限制每个窗口的内存、运行时间和调用次数。
-- 只有为该 Nelvi 安装的 Nexa 版本构建的程序才能运行。该版本记录在 `src/nexa-release.json` 中。`./nelvi.sh update-nexa` 会获取最新的 Nexa 发行版，从其 `SHA256SUMS` 中获取校验和，用新编译器编译所有应用和示例，之后才写入该文件。因此，Nexa 更新总是伴随一个新的 Nelvi 版本。
+- 只有为该 Nelvi 安装的 Nexa 版本构建的程序才能运行。该版本记录在 `src/nexa-release.json` 中。`./nelvi.sh update-nexa` 会获取最新的 Nexa 发行版，从其 `SHA256SUMS` 中获取校验和，用新编译器编译所有应用和示例，之后才写入该文件。在 Nexa 测试版期间，标签带有标识，而文件保留版本号，例如标签 `v1.0.0-beta.2` 对应 `nexa-1.0.0-…` 文件；`nexa-release.json` 同时记录两者。因此，Nexa 更新总是伴随一个新的 Nelvi 版本。
 - `ndk validate` 会编译程序并检查其函数的权限。应用的行为必须在 Nelvi 中测试。
 
 源代码出处（内部单体仓库）：`src/sdk/nexa`、`src/frontend/src/app/apps/nexa`、`src/backend/internal/narsource/nexa.go`。

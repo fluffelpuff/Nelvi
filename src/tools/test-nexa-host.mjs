@@ -327,11 +327,12 @@ try {
   // Release file
   const release = await import(pathToFileURL(path.resolve('tools/nexa-release.mjs')));
   const good = release.loadRelease();
-  assert.equal(good.tag, `v${good.version}`);
+  assert.ok(release.tagMatches(good.tag, good.version), `tag ${good.tag} does not belong to version ${good.version}`);
   const bad = (mutate) => { const copy = structuredClone(good); mutate(copy); const file = path.join(dir, 'bad.json'); writeFileSync(file, JSON.stringify(copy)); return () => release.loadRelease(file); };
   assert.throws(bad(r => { r.files[0].sha256 = 'abc'; }), /invalid entry/);
   assert.throws(bad(r => { r.files.pop(); }), /missing/);
   assert.throws(bad(r => { r.tag = 'v9.9.9'; }), /disagree/);
+  assert.throws(bad(r => { r.tag = `v${r.version}-`; }), /disagree/);
   assert.throws(bad(r => { r.repository = '../x'; }), /repository/);
   release.check();
   console.log('Nexa host layer OK');

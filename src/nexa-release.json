@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "repository": "fluffelpuff/Nexa",
-  "tag": "v1.0.0",
+  "tag": "v1.0.0-beta.2",
   "version": "1.0.0",
   "files": [
-    { "name": "nexa-1.0.0-x86_64-unknown-linux-gnu.tar.gz", "sha256": "7fb402ae30a98bb81445f47cc224ed26c2e31ec56536170f9918ad13d5a4fb8b" },
-    { "name": "nexa-1.0.0-aarch64-unknown-linux-gnu.tar.gz", "sha256": "4bf4f9716c07822f1f40035f73bee1636a23954f50ea9ed0d1cc9a6d566f2d59" },
-    { "name": "nexa-web-1.0.0.tgz", "sha256": "ee6274bc0168b6133c8c03896fab3e1c095f083cb86747dde968d9da765b43a2" },
-    { "name": "nexa-angular-1.0.0.tgz", "sha256": "6f96d33a1f1e31211fbff91ea852ba1a49bf99a47fe88ba8f869cb3876543d52" }
+    { "name": "nexa-1.0.0-x86_64-unknown-linux-gnu.tar.gz", "sha256": "31727d6aee9f0e79b2f83e8182dc437e8350942090a04ae3ed6c3d1f60bdadb9" },
+    { "name": "nexa-1.0.0-aarch64-unknown-linux-gnu.tar.gz", "sha256": "10e71cd93b0f3b25331183658fb199b1d3491e0b8fe880a05cb9a4afd10193c6" },
+    { "name": "nexa-web-1.0.0.tgz", "sha256": "434f5baae56f186e479d774398f3566512440aff8b4b9f7f65b1bd68c804db4f" },
+    { "name": "nexa-angular-1.0.0.tgz", "sha256": "fb4a47b24427c463c4eefbe9009d21391adf355db63d5e24ba84a5911ff4ca04" }
   ]
 }
