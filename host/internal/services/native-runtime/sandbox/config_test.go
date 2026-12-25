@@ -144,7 +144,7 @@ func TestP6NetworkScopeOCIContract(t *testing.T) {
 			t.Fatal("missing " + s)
 		}
 	}
-	for _, s := range []string{providerGatewayDir, providerControlDir, "docker.sock", "ALL_PROXY", "all_proxy"} {
+	for _, s := range []string{"/run/nelvi-native-gateway", "/run/nelvi-native-control", "docker.sock", "ALL_PROXY", "all_proxy"} {
 		if strings.Contains(string(raw), s) {
 			t.Fatal("shared infrastructure exposed: " + s)
 		}
