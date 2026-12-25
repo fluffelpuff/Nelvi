@@ -37,6 +37,10 @@ func RoutedPublicHandler(root, version string, ready func() bool, resolver HostR
 	}
 	assets := PublicHandler(root, version, ready)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Every response, including early 404s, carries a restrictive baseline;
+		// the asset handler replaces the CSP with the document policy.
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
 		if r.URL.Path == "/_nelvi/compose/healthz" || r.URL.Path == "/_nelvi/compose/readyz" {
 			assets.ServeHTTP(w, r)
 			return

@@ -348,10 +348,11 @@ check_source() {
 }
 check_reader() {
   reader_failure=NATIVE_PROFILE_READER_INSPECT_FAILED
-  # CapAdd is nullable in Docker inspect JSON. Avoid len on null.
+  # CapAdd is nullable in Docker inspect JSON. Avoid len on null. Bind mounts
+  # carry no Name key in newer Docker, so read it with index.
   details=$(docker inspect --type container --format '{{.Id}}|{{.Name}}|{{.Image}}|{{index .Config.Labels "org.nelvi.profile-inventory.operation"}}|{{index .Config.Labels "org.nelvi.profile-inventory.daemon"}}
 {{.HostConfig.Privileged}}|{{.HostConfig.ReadonlyRootfs}}|{{.HostConfig.NetworkMode}}|{{.Config.User}}|{{json .HostConfig.CapDrop}}|{{if .HostConfig.CapAdd}}present{{else}}none{{end}}|{{json .HostConfig.SecurityOpt}}|{{.HostConfig.AutoRemove}}|{{json .Config.Entrypoint}}|{{json .Config.Cmd}}
-{{len .Mounts}}|{{range .Mounts}}{{if eq .Destination "/var/lib/nelvi/native"}}{{.Type}}|{{.Name}}|{{.Source}}|{{.Destination}}|{{.RW}}{{end}}{{end}}{{range .Mounts}}{{if ne .Destination "/var/lib/nelvi/native"}}|{{.Type}}|{{.Name}}|{{.Source}}|{{.Destination}}|{{.RW}}{{end}}{{end}}' "$1") || return 1
+{{len .Mounts}}|{{range .Mounts}}{{if eq .Destination "/var/lib/nelvi/native"}}{{.Type}}|{{.Name}}|{{.Source}}|{{.Destination}}|{{.RW}}{{end}}{{end}}{{range .Mounts}}{{if ne .Destination "/var/lib/nelvi/native"}}|{{.Type}}|{{with index . "Name"}}{{.}}{{end}}|{{.Source}}|{{.Destination}}|{{.RW}}{{end}}{{end}}' "$1") || return 1
   reader_failure=NATIVE_PROFILE_READER_IDENTITY_INVALID
   {
     IFS= read -r reader_identity || return 1

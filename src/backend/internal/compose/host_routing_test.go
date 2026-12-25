@@ -66,6 +66,9 @@ func TestRoutedPublicHostAndProxySafety(t *testing.T) {
 		if w.Code != c.code {
 			t.Errorf("%s %s -> %d, want %d", c.host, c.path, w.Code, c.code)
 		}
+		if w.Header().Get("Content-Security-Policy") == "" || w.Header().Get("X-Content-Type-Options") != "nosniff" {
+			t.Errorf("%s %s: missing security headers", c.host, c.path)
+		}
 		if strings.Contains(c.path, "page.json?path=/about") && w.Code == 200 {
 			var decoded store.ComposePublicPage
 			if err := json.Unmarshal(w.Body.Bytes(), &decoded); err != nil || decoded.Title != "About" {

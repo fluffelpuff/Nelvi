@@ -184,7 +184,8 @@ jobs:
                   time.sleep(1)
           else:
               raise SystemExit('Compose did not become ready within 60 seconds')
-          for path, expected in [('/',200),('/_nelvi/compose/healthz',200),('/_nelvi/internal/secret',404),('/api/private',404),('/missing-site',404)]:
+          # Compose serves sites by verified domain; the bare loopback host has none.
+          for path, expected in [('/',404),('/_nelvi/compose/healthz',200),('/_nelvi/internal/secret',404),('/api/private',404),('/missing-site',404)]:
               try:
                   with urllib.request.urlopen(origin + path,timeout=5) as response:
                       code = response.status
