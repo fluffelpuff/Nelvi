@@ -165,7 +165,11 @@ jobs:
             echo "::endgroup::"
           done
       - name: Install project-local integration probe dependencies
-        run: cd src && npm ci --no-audit --no-fund
+        # The browser E2E compiles a Core test package that links these C libraries.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpq-dev libcurl4-openssl-dev libhiredis-dev pkg-config
+          cd src && npm ci --no-audit --no-fund
       - name: Install the pinned Nexa compiler
         run: |
           go run -C src/backend ./cmd/nelvi-nexa-fetch -release "$PWD/src/nexa-release.json" -out "$RUNNER_TEMP/nexa"

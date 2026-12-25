@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -133,6 +134,9 @@ func TestInstallNativeAliasOwnershipBeforeTopologyPublication(t *testing.T) {
 }
 
 func TestDisabledInstallTopologyWithoutImageProofs(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("runs Linux shell tools")
+	}
 	reg, inst, launch, persist := nativeInstallPreparationFixture(t, true)
 	launch["engine"], launch["project"], launch["dindContainer"] = "dind", inst.DockerProject, "nelvi-dind-testhost"
 	persist()

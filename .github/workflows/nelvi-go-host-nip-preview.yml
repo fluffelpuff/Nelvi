@@ -43,7 +43,10 @@ jobs:
         with:
           node-version: '24'
       - name: Go unit tests and static checks
-        run: go test -C host -race ./... && go vet -C host ./...
+        # macOS TMPDIR lies under the /var symlink, which the host path checks reject.
+        run: |
+          export TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+          go test -C host -race ./... && go vet -C host ./...
       - name: Rebuild all four native binaries
         run: sh host/tools/build.sh
       - name: Verify native binary hashes and embedded version

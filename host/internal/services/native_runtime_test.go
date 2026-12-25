@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -221,6 +222,9 @@ func TestRetiringNativeSeccompDoesNotAuthorizeStart(t *testing.T) {
 // Exercise the actual embedded startup functions with fixture mountinfo and a
 // simulated mount syscall. This does not claim Linux namespace acceptance.
 func TestNativeRuntimePrivateMountStartup(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("runs Linux shell tools")
+	}
 	raw, err := nativeAssets.ReadFile("native-runtime/entrypoint.sh")
 	if err != nil {
 		t.Fatal(err)
